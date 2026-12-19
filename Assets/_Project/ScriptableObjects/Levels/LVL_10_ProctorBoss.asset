@@ -23,12 +23,12 @@ MonoBehaviour:
   clearCoinReward: 100
   waves:
   - delaySeconds: 1.5
-    walkers: 3
+    walkers: 2
     runners: 1
     screamers: 0
     spawnBossProctor: 1
-  - delaySeconds: 4
-    walkers: 2
-    runners: 2
+  - delaySeconds: 5
+    walkers: 1
+    runners: 1
     screamers: 0
     spawnBossProctor: 0

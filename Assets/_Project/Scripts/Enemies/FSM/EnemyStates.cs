@@ -95,7 +95,8 @@ namespace SilentSemester.Enemies.FSM
         {
             _enemy.StopMovement();
             _enemy.SetAnimSpeed(0f);
-            _patrolStartTime = Time.time + _enemy.Data.idleWaitSeconds;
+            // Keep zombies roaming right away instead of freezing in place!
+            _patrolStartTime = Time.time + 0.05f;
         }
 
         public void Tick()
@@ -125,12 +126,14 @@ namespace SilentSemester.Enemies.FSM
         public void Exit() { }
     }
 
-    /// <summary>Roams freely across the entire walkable NavMesh (corridors & side rooms) while scanning for the player.</summary>
+    /// <summary>Roams continuously across the entire walkable NavMesh (corridors & side rooms) — never stops or freezes!</summary>
     public class EnemyPatrolState : IEnemyState
     {
         private readonly EnemyController _enemy;
         private float _repathDeadline;
         private float _nextGroanTime;
+        private float _stallTimer;
+        private Vector3 _lastRoamGoal;
 
         public string StateName => "Patrol";
 
@@ -138,33 +141,35 @@ namespace SilentSemester.Enemies.FSM
 
         public void Enter()
         {
-            _enemy.SetMoveSpeed(_enemy.Data.patrolSpeed);
+            _enemy.SetMoveSpeed(Mathf.Max(1.3f, _enemy.Data.patrolSpeed));
             _nextGroanTime = Time.time + Random.Range(3.5f, 10.5f);
+            _stallTimer = 0f;
             PickNextFreeRoamDestination();
         }
 
         private void PickNextFreeRoamDestination()
         {
-            float roamRadius = Mathf.Max(8f, _enemy.Data.patrolRadius);
-            for (int attempt = 0; attempt < 5; attempt++)
+            float roamRadius = Mathf.Max(10f, _enemy.Data.patrolRadius);
+            for (int attempt = 0; attempt < 8; attempt++)
             {
                 Vector3 randomOffset = Random.insideUnitSphere * roamRadius;
                 randomOffset.y = 0f;
-                // Sample freely from the zombie's CURRENT position so it explores across the whole map!
-                Vector3 anchor = attempt < 4 ? _enemy.transform.position : _enemy.SpawnOrigin;
+                Vector3 anchor = attempt < 6 ? _enemy.transform.position : _enemy.SpawnOrigin;
                 Vector3 candidate = anchor + randomOffset;
 
                 if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, roamRadius, NavMesh.AllAreas))
                 {
-                    if (Vector3.Distance(hit.position, _enemy.transform.position) >= 2.2f || attempt == 4)
+                    if (Vector3.Distance(hit.position, _enemy.transform.position) >= 3.2f || attempt >= 6)
                     {
+                        _lastRoamGoal = hit.position;
                         _enemy.MoveTo(hit.position);
-                        _repathDeadline = Time.time + Random.Range(5.5f, 9.5f);
+                        _repathDeadline = Time.time + Random.Range(4.5f, 8.0f);
+                        _stallTimer = 0f;
                         return;
                     }
                 }
             }
-            _repathDeadline = Time.time + 2f;
+            _repathDeadline = Time.time + 1.0f;
         }
 
         public void Tick()
@@ -175,7 +180,15 @@ namespace SilentSemester.Enemies.FSM
                 return;
             }
 
-            _enemy.SetAnimSpeed(_enemy.CurrentVelocityMagnitude);
+            float vel = _enemy.CurrentVelocityMagnitude;
+            _enemy.SetAnimSpeed(vel);
+            _enemy.CheckAntiJamDetour(_lastRoamGoal);
+
+            // Never let a roaming zombie stop dead — if stalled for 0.65s, immediately pick a fresh route!
+            if (vel < 0.2f)
+                _stallTimer += Time.deltaTime;
+            else
+                _stallTimer = 0f;
 
             if (Time.time >= _nextGroanTime)
             {
@@ -183,9 +196,8 @@ namespace SilentSemester.Enemies.FSM
                 _nextGroanTime = Time.time + Random.Range(7f, 14f);
             }
 
-            if (Time.time >= _repathDeadline || _enemy.HasReachedDestination(0.75f))
+            if (_stallTimer >= 0.65f || Time.time >= _repathDeadline || _enemy.HasReachedDestination(0.95f))
             {
-                // Keep zombies walking continuously across corridors & into connected rooms (never freezing!)
                 PickNextFreeRoamDestination();
             }
         }

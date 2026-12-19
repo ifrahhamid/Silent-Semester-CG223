@@ -24,8 +24,8 @@ namespace SilentSemester.Systems.Spawning
         [SerializeField] private RoomSpawnPoint[] roomSpawnPoints;
 
         [Header("Population Cap & Fairness Rules")]
-        [Tooltip("Maximum living zombies active at once (7-8 ideal). When at cap, spawner waits until the player kills one before emerging more!")]
-        [SerializeField] private int maxSimultaneousEnemies = 8;
+        [Tooltip("Maximum living zombies active at once (5-6 keeps every level fair & winnable while steadily sending reinforcements!).")]
+        [SerializeField] private int maxSimultaneousEnemies = 6;
 
         [Tooltip("Preferred minimum horizontal distance from player for normal wave spawns.")]
         [SerializeField] private float preferredMinDistance = 6.0f;

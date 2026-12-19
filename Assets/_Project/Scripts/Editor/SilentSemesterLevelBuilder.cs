@@ -183,10 +183,14 @@ namespace SilentSemester.EditorTools
                 var doorComp = t.GetComponent<InteractiveDoor>() ?? t.gameObject.AddComponent<InteractiveDoor>();
                 if (isRealInterior)
                 {
-                    // Spawn room doorways stay closed until the player presses [E] (Level 1 Dorm 101 & Level 3 Cafeteria Entry Room)
+                    // EVERY level spawns the player inside a dedicated safe starting room behind a manual [E] door!
                     bool isSpawnRoomDoor =
                         (spec.LevelNumber == 1 && Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(-2.0f, -4.0f)) <= 1.2f) ||
-                        (spec.LevelNumber == 3 && Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(-6.0f, 0.0f)) <= 1.8f);
+                        (spec.LevelNumber == 3 && Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(-6.0f, 0.0f)) <= 1.8f) ||
+                        ((spec.LevelNumber == 2 || spec.LevelNumber == 4 || spec.LevelNumber == 5 || spec.LevelNumber == 6 || spec.LevelNumber == 7 || spec.LevelNumber == 10) &&
+                            Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(0.0f, -6.0f)) <= 1.4f) ||
+                        ((spec.LevelNumber == 8 || spec.LevelNumber == 9) &&
+                            Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(0.0f, -2.0f)) <= 1.4f);
 
                     float swingAngle = t.name.Contains("_Leaf_R") ? -88f : 88f;
                     roomDoors++;
@@ -362,6 +366,25 @@ namespace SilentSemester.EditorTools
                     exitPos = ex3.position;
             }
 
+            // Levels 2, 4, 5, 6, 7, 10: Player spawns safely INSIDE the East Entry Room (2, -6) facing West toward the [E] door!
+            if (spec.LevelNumber == 2 || spec.LevelNumber == 4 || spec.LevelNumber == 5 || spec.LevelNumber == 6 || spec.LevelNumber == 7 || spec.LevelNumber == 10)
+            {
+                if (NavMesh.SamplePosition(new Vector3(2.2f, 0.2f, -6.0f), out NavMeshHit eastRoomHit, 1.6f, NavMesh.AllAreas))
+                {
+                    playerSpawn = eastRoomHit.position;
+                    customPlayerLookTarget = new Vector3(-1.5f, 0f, -6.0f);
+                }
+            }
+            // Levels 8 & 9: Player spawns safely INSIDE the East Entry Room (2, -2) facing West toward the [E] door!
+            if (spec.LevelNumber == 8 || spec.LevelNumber == 9)
+            {
+                if (NavMesh.SamplePosition(new Vector3(2.2f, 0.2f, -2.0f), out NavMeshHit eastTopHit, 1.6f, NavMesh.AllAreas))
+                {
+                    playerSpawn = eastTopHit.position;
+                    customPlayerLookTarget = new Vector3(-1.5f, 0f, -2.0f);
+                }
+            }
+
             // 6. Atmospheric lighting + post-processing
             SetupLightingAndVolume(spec.AmbientHex, spec.FogHex, spec.FogDensity);
 
@@ -439,7 +462,9 @@ namespace SilentSemester.EditorTools
                 // 3 Connected Furnished Dorm Rooms (zombies & player can roam right into all 3!)
                 new Vector2Int(0, -2),   // Dorm A South-East (X=[-4..0], Z=[-12..-8])
                 new Vector2Int(-2,-2),   // Dorm B South-Mid  (X=[-12..-8], Z=[-12..-8])
-                new Vector2Int(-2, 1)    // Dorm C North-Mid  (X=[-12..-8], Z=[0..4])
+                new Vector2Int(-2, 1),   // Dorm C North-Mid  (X=[-12..-8], Z=[0..4])
+                // Safe Player Starting Room on East (X=[0..4], Z=[-8..-4])
+                new Vector2Int(1, -1)
             };
 
             var floorOverride = new Dictionary<Vector2Int, string>
@@ -452,13 +477,14 @@ namespace SilentSemester.EditorTools
                 { new Vector2Int(-2, -1), "MOD_Floor_4m_Carpet" }
             };
 
-            // Passable interior doorways into all 3 dorm rooms & the south concrete wing
+            // Passable interior doorways into all 3 dorm rooms, the south concrete wing & Player's East Entry Room
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
                 (new Vector2Int(0, -1),  new Vector2Int(0, -2),  false),
                 (new Vector2Int(-2, -1), new Vector2Int(-2, -2), false),
                 (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
-                (new Vector2Int(-4, -1), new Vector2Int(-4, -2), false)
+                (new Vector2Int(-4, -1), new Vector2Int(-4, -2), false),
+                (new Vector2Int(0, -1),  new Vector2Int(1, -1),  false)
             };
 
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_Lino", floorOverride, interiorDoors,
@@ -547,16 +573,18 @@ namespace SilentSemester.EditorTools
                 }
             }
 
-            // Add 2 enclosed North utility/cold-storage side rooms so zombies emerge through real doorways!
+            // Add 2 enclosed North utility/cold-storage side rooms + Safe East Player Entry Room (1, -1)!
             tiles.Add(new Vector2Int(-2, 1)); floorOverride[new Vector2Int(-2, 1)] = "MOD_Floor_4m_Concrete";
             tiles.Add(new Vector2Int(-4, 1)); floorOverride[new Vector2Int(-4, 1)] = "MOD_Floor_4m_Concrete";
+            tiles.Add(new Vector2Int(1, -1)); floorOverride[new Vector2Int(1, -1)] = "MOD_Floor_4m_CeramicTile";
 
-            // Dividing wall between Kitchen (gx=-2) and Storage Warehouse (gx=-3) + side room doors!
+            // Dividing wall between Kitchen (gx=-2) and Storage Warehouse (gx=-3) + side room doors + Player Entry door!
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
                 (new Vector2Int(-2, 0), new Vector2Int(-3, 0), false),
                 (new Vector2Int(-2, 0), new Vector2Int(-2, 1), false),
-                (new Vector2Int(-4, 0), new Vector2Int(-4, 1), false)
+                (new Vector2Int(-4, 0), new Vector2Int(-4, 1), false),
+                (new Vector2Int(0, -1), new Vector2Int(1, -1), false)
             };
             // Solid divider wall on the lower half (gx=-2, gz=-1) | (gx=-3, gz=-1)
             var solidDividers = new List<(Vector2Int a, Vector2Int b)>
@@ -610,11 +638,12 @@ namespace SilentSemester.EditorTools
             if (FindEmergencyExitSignPosition(root) == null)
                 PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -4.0f), 90f);
 
-            // Attach 4 spacious Library study/archive/reading rooms so players have plenty of room to loop & explore!
+            // Attach 4 spacious Library study/archive/reading rooms + Safe East-South Player Entry Foyer (1, -1)!
             AttachJsonSideRoom(root, new Vector2Int(0, 1),   Vector2Int.down, "MOD_Floor_4m_Carpet", true,  "SM_Bookshelf");
             AttachJsonSideRoom(root, new Vector2Int(-1, 1),  Vector2Int.down, "MOD_Floor_4m_Carpet", false, "SM_Bookshelf");
             AttachJsonSideRoom(root, new Vector2Int(-1, -2), Vector2Int.up,   "MOD_Floor_4m_Carpet", false, "SM_Desk_Student");
             AttachJsonSideRoom(root, new Vector2Int(1, 0),   Vector2Int.left, "MOD_Floor_4m_Carpet", false, "SM_Bookshelf");
+            AttachJsonSideRoom(root, new Vector2Int(1, -1),  Vector2Int.left, "MOD_Floor_4m_Carpet", false, "SM_Desk_Student");
         }
 
         private static void BuildMap06_LibraryArchiveMaze(Transform root)
@@ -632,16 +661,18 @@ namespace SilentSemester.EditorTools
                 }
             }
 
-            // Add 2 enclosed North Study Rooms for room-based zombie emergence!
+            // Add 2 enclosed North Study Rooms + Safe East Player Entry Room (1, -1)!
             tiles.Add(new Vector2Int(-1, 1));
             tiles.Add(new Vector2Int(-2, 1));
+            tiles.Add(new Vector2Int(1, -1));
 
-            // Interior wall dividing the Main Archive (gx=-2) from Private Study Vault (gx=-3) + study room doors!
+            // Interior wall dividing the Main Archive (gx=-2) from Private Study Vault (gx=-3) + study room & Player Entry doors!
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
                 (new Vector2Int(-2, -1), new Vector2Int(-3, -1), false),
                 (new Vector2Int(-1, 0),  new Vector2Int(-1, 1),  false),
-                (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false)
+                (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
+                (new Vector2Int(0, -1),  new Vector2Int(1, -1),  false)
             };
             var solidDividers = new List<(Vector2Int a, Vector2Int b)>
             {
@@ -708,15 +739,17 @@ namespace SilentSemester.EditorTools
                 for (int gz = 0; gz >= -1; gz--)
                     tiles.Add(new Vector2Int(gx, gz));
 
-            // Add 2 enclosed Server/Monitoring Closets for room-based spawning!
+            // Add 2 enclosed Server/Monitoring Closets + Safe East Player Check-In Room (1, 0)!
             tiles.Add(new Vector2Int(-2, 1));
             tiles.Add(new Vector2Int(-1, -2));
+            tiles.Add(new Vector2Int(1, 0));
 
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
                 (new Vector2Int(-1, 0),  new Vector2Int(-2, 0),  false),
                 (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
-                (new Vector2Int(-1, -1), new Vector2Int(-1, -2), false)
+                (new Vector2Int(-1, -1), new Vector2Int(-1, -2), false),
+                (new Vector2Int(0, 0),   new Vector2Int(1, 0),   false)
             };
             var solidDividers = new List<(Vector2Int a, Vector2Int b)>
             {
@@ -762,15 +795,17 @@ namespace SilentSemester.EditorTools
                 }
             }
 
-            // Add 2 Backstage Dressing Rooms for room-based spawning!
+            // Add 2 Backstage Dressing Rooms + Safe East Ticket Booth Player Entry Room (1, 0)!
             tiles.Add(new Vector2Int(-2, 1));  floorOverride[new Vector2Int(-2, 1)] = "MOD_Floor_4m_StageWood";
             tiles.Add(new Vector2Int(-2, -2)); floorOverride[new Vector2Int(-2, -2)] = "MOD_Floor_4m_StageWood";
+            tiles.Add(new Vector2Int(1, 0));   floorOverride[new Vector2Int(1, 0)] = "MOD_Floor_4m_CeramicTile";
 
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
                 (new Vector2Int(-1, 0),  new Vector2Int(-2, 0),  true),
                 (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
-                (new Vector2Int(-2, -1), new Vector2Int(-2, -2), false)
+                (new Vector2Int(-2, -1), new Vector2Int(-2, -2), false),
+                (new Vector2Int(0, 0),   new Vector2Int(1, 0),   false)
             };
             var solidDividers = new List<(Vector2Int a, Vector2Int b)>
             {
@@ -814,11 +849,12 @@ namespace SilentSemester.EditorTools
             PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-12f, 0f, -10.96f), -90f);
             PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -10.0f), 90f);
 
-            // Attach 4 real Auditorium side/backstage/lobby spawn rooms with clear doorways!
+            // Attach 4 real Auditorium side/backstage/lobby spawn rooms + Safe East Entry Prep Room (1, -1) behind existing East door!
             AttachJsonSideRoom(root, new Vector2Int(0, 1),   Vector2Int.down, "MOD_Floor_4m_StageWood", false, "SM_Wardrobe");
             AttachJsonSideRoom(root, new Vector2Int(-1, 1),  Vector2Int.down, "MOD_Floor_4m_Carpet",    true,  "SM_Bench_Corridor");
             AttachJsonSideRoom(root, new Vector2Int(-2, -3), Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "SM_Cabinet_Storage");
             AttachJsonSideRoom(root, new Vector2Int(0, -3),  Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "SM_Desk_Student");
+            AttachJsonSideRoom(root, new Vector2Int(1, -1),  Vector2Int.left, "MOD_Floor_4m_StageWood", true,  "SM_Desk_Student");
         }
 
         /// <summary>
@@ -1422,10 +1458,9 @@ namespace SilentSemester.EditorTools
                     specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_Mid",  RoomCenter = new Vector3(-14f, 0f, -6f), DoorwayExit = new Vector3(-10.7f, 0f, -6f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_North",RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10.7f, 0f, -6f), BoundsSize = std });
                     break;
-                case 7: // 4 attached Computer Lab Prep/Server/Hardware/Tower rooms
+                case 7: // 3 attached Computer Lab Prep/Server/Tower zombie spawn rooms (East-South (2,-6) is Player Safe Entry Room!)
                     specs.Add(new RoomSpawnSpec { RoomId = "Lab_PrepRoom_NE",    RoomCenter = new Vector3(-2f, 0f, 2f),  DoorwayExit = new Vector3(-2f, 0f, -1.3f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Lab_ServerCloset_NW",RoomCenter = new Vector3(-6f, 0f, 2f),  DoorwayExit = new Vector3(-6f, 0f, -1.3f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_Hardware_SE",    RoomCenter = new Vector3(2f, 0f, -6f),  DoorwayExit = new Vector3(-1.3f, 0f, -6f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Lab_TowerRoom_NE",   RoomCenter = new Vector3(2f, 0f, -2f),  DoorwayExit = new Vector3(-1.3f, 0f, -2f), BoundsSize = std });
                     break;
                 case 8: // 2 Closets + 2 Server Vault chambers

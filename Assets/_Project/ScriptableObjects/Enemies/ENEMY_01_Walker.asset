@@ -15,8 +15,8 @@ MonoBehaviour:
   displayName: Walker
   archetype: 0
   maxHealth: 20
-  chaseSpeed: 1.55
-  patrolSpeed: 1.05
+  chaseSpeed: 2.15
+  patrolSpeed: 1.45
   sightRange: 5.2
   coinReward: 2
   attackDamage: 10
@@ -25,7 +25,7 @@ MonoBehaviour:
   attackCooldown: 1.25
   canPatrol: 1
   patrolRadius: 12
-  idleWaitSeconds: 0.9
+  idleWaitSeconds: 0.05
   continuousNoisePerSecond: 0
   screamAnimInterval: 2.8
   scaleSpeedWithNoise: 0

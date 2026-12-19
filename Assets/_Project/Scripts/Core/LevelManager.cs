@@ -318,8 +318,8 @@ namespace SilentSemester.Core
                 case LevelObjectiveType.DefeatBoss:
                     return BossDefeated;
 
-                default: // ClearWavesAndExit
-                    return _allWavesSpawned && CountLivingEnemies() == 0;
+                default: // ClearWavesAndExit -> Exploration escape: find & reach the Emergency Exit door!
+                    return true;
             }
         }
 
@@ -391,13 +391,7 @@ namespace SilentSemester.Core
             }
             else
             {
-                int alive = CountLivingEnemies();
-                if (_allWavesSpawned && alive == 0)
-                    detail = "AREA CLEAR! REACH THE EMERGENCY EXIT";
-                else if (EnemiesKilledInLevel >= TargetEnemyCount && alive > 0)
-                    detail = $"CLEAR SIREN RUNNERS ({alive} LEFT)  →  EXIT";
-                else
-                    detail = $"CLEAR ZOMBIES  ({EnemiesKilledInLevel}/{TargetEnemyCount} KILLED)  →  EXIT";
+                detail = $"FIND THE EMERGENCY EXIT  ({EnemiesKilledInLevel} ZOMBIES KILLED)";
             }
 
             OnObjectiveUpdated?.Invoke(header, detail);
