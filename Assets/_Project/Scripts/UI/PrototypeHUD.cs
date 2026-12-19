@@ -472,10 +472,10 @@ namespace SilentSemester.UI
                 compassHeadingText.text = $"{prev}        |        {cur}        |        {next}";
             }
 
-            if (exitDistanceText != null && _exitTransform != null)
+            if (exitDistanceText != null)
             {
-                int meters = Mathf.RoundToInt(Vector3.Distance(_playerTransform.position, _exitTransform.position));
-                exitDistanceText.text = $"EXIT  {meters} m";
+                bool ready = LevelManager.Instance == null || LevelManager.Instance.IsObjectiveReadyForExit();
+                exitDistanceText.text = ready ? "SEARCH FOR THE EMERGENCY EXIT" : "COMPLETE OBJECTIVE TO UNLOCK EXIT";
             }
         }
 

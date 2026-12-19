@@ -25,10 +25,15 @@ MonoBehaviour:
   - delaySeconds: 1
     walkers: 3
     runners: 2
+    screamers: 1
+    spawnBossProctor: 0
+  - delaySeconds: 2.5
+    walkers: 2
+    runners: 2
     screamers: 0
     spawnBossProctor: 0
-  - delaySeconds: 3.5
-    walkers: 2
-    runners: 1
+  - delaySeconds: 2.5
+    walkers: 1
+    runners: 2
     screamers: 1
     spawnBossProctor: 0

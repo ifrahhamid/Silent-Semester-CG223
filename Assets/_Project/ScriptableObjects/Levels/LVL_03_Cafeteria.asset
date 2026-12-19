@@ -27,8 +27,8 @@ MonoBehaviour:
     runners: 1
     screamers: 0
     spawnBossProctor: 0
-  - delaySeconds: 3.5
+  - delaySeconds: 3
     walkers: 2
-    runners: 1
+    runners: 2
     screamers: 0
     spawnBossProctor: 0

@@ -54,6 +54,7 @@ namespace SilentSemester.Systems.Spawning
 
         public RoomSpawnPoint[] Rooms => roomSpawnPoints;
         public bool HasConfiguredRooms => roomSpawnPoints != null && roomSpawnPoints.Length > 0;
+        public void SetMaxSimultaneousEnemies(int maxActive) => maxSimultaneousEnemies = Mathf.Clamp(maxActive, 3, 10);
 
         /// <summary>Diagnostic event fired whenever a zombie spawns from a room (useful for QA & atmosphere hooks).</summary>
         public event Action<RoomSpawnPoint, EnemyController> OnEnemySpawnedFromRoom;

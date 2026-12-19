@@ -248,7 +248,10 @@ namespace SilentSemester.EditorTools
                 }
             }
 
-            // 2b. Disable physics colliders on lightweight chairs/trays/bins so zombies & players never jam on chair legs!
+            // 2b. Remove any decorative furniture accidentally blocking an Exit Door (2.0m) or Interior Room Door (1.25m)!
+            ClearPropsBlockingAllDoorwaysAndExits(area.transform);
+
+            // 2c. Disable physics colliders on lightweight chairs/trays/bins so zombies & players never jam on chair legs!
             foreach (var t in area.GetComponentsInChildren<Transform>(true))
             {
                 if (t.name.Contains("PF_SM_Chair_") || t.name.Contains("PF_SM_Bench_Cafeteria") ||
@@ -299,7 +302,7 @@ namespace SilentSemester.EditorTools
 
             Vector3 playerSpawn = PickExtremePoint(mainInteriorPts, preferMaxX: true, centerZ: overallFloorBounds.center.z);
             Vector3 exitPos = exitSignPos.HasValue
-                ? PickClosestPoint(mainCluster, exitSignPos.Value)
+                ? SnapExitPointToDoorThreshold(exitSignPos.Value, mainCluster)
                 : PickFarthestPoint(mainCluster, playerSpawn);
             if (Vector3.Distance(exitPos, playerSpawn) < 5f)
                 exitPos = PickFarthestPoint(mainCluster, playerSpawn);
@@ -310,7 +313,7 @@ namespace SilentSemester.EditorTools
                 doorCenters.Add(d.transform.position);
 
             List<Vector3> enemySpawns = PickSpreadPoints(mainCluster, playerSpawn, 5, minDistFromPlayer: 4.8f);
-            FindCleanStationPlacement(mainInteriorPts, playerSpawn, doorCenters, envLayer, out Vector3 stationPos, out Quaternion stationRot);
+            FindCleanStationPlacement(mainInteriorPts, playerSpawn, exitPos, doorCenters, envLayer, out Vector3 stationPos, out Quaternion stationRot);
             Vector3 quietPos = FindCleanOpenFloorSpot(mainInteriorPts, playerSpawn, doorCenters, envLayer, 3.6f, 8.5f, stationPos);
             Vector3? customPlayerLookTarget = null;
 
@@ -361,9 +364,6 @@ namespace SilentSemester.EditorTools
                 }
                 if (hallPts.Count >= 5)
                     enemySpawns = PickSpreadPoints(hallPts, new Vector3(-6f, 0f, 0f), 5, minDistFromPlayer: 3.5f);
-
-                if (NavMesh.SamplePosition(new Vector3(-10.5f, 0.2f, -6.5f), out NavMeshHit ex3, 2.0f, NavMesh.AllAreas))
-                    exitPos = ex3.position;
             }
 
             // Levels 2, 4, 5, 6, 7, 10: Player spawns safely INSIDE the East Entry Room (2, -6) facing West toward the [E] door!
@@ -501,10 +501,11 @@ namespace SilentSemester.EditorTools
             PlaceProp(root, "SM_Desk_Student", new Vector3(-11.1f, 0f, -10.9f), 0f);
             PlaceProp(root, "SM_Wardrobe", new Vector3(-8.55f, 0f, -8.8f), -90f);
 
-            // Furnish Dorm C (-2, 1)
+            // Furnish Dorm C (-2, 1) & Safe East Entry Room (1, -1)
             PlaceProp(root, "SM_Bed_Single", new Vector3(-11.0f, 0f, 2.8f), 180f);
             PlaceProp(root, "SM_Desk_Student", new Vector3(-8.9f, 0f, 2.8f), 180f);
             PlaceProp(root, "SM_Wardrobe", new Vector3(-11.4f, 0f, 0.9f), 90f);
+            FurnishRoomByTheme(root, new Vector3(2f, 0f, -6f), Vector2Int.left, "Hostel");
 
             // Spacious Wing & Common Lounge Props (plenty of room to maneuver!)
             PlaceProp(root, "MOD_Column_Square", new Vector3(-8.0f, 0f, -4.0f), 0f);
@@ -545,17 +546,24 @@ namespace SilentSemester.EditorTools
             PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-7.4f, 0f, 2.6f), 90f);
             PlaceProp(root, "SM_TrashBin", new Vector3(-7.5f, 0f, 0.7f), 0f);
 
-            // Place physical Emergency Exit double doors + Exit Sign cleanly on the far South-West wall of the Cafeteria
+            // Replace plain South-West wall (-12, -4) with a proper double-doorway + physical Emergency Exit double doors!
+            var exitWallRem = new List<GameObject>();
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name.Contains("PF_MOD_Wall_4m_Plain") && Vector2.Distance(new Vector2(GetHierarchyBounds(t).center.x, GetHierarchyBounds(t).center.z), new Vector2(-12f, -6f)) < 0.9f)
+                    exitWallRem.Add(t.gameObject);
+            foreach (var w in exitWallRem) Object.DestroyImmediate(w);
+
+            PlaceEnvPiece(root, "MOD_Wall_4m_DoubleDoor", new Vector3(-12f, 0f, -4f), -90f);
             PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-12f, 0f, -4f), -90f);
             PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-12f, 0f, -5.05f), -90f);
             PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-12f, 0f, -6.96f), -90f);
             PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -6.0f), 90f);
 
-            // Attach 3 real furnished zombie spawn rooms + an open connected East Service Wing for extra exploration & kiting space!
-            AttachJsonSideRoom(root, new Vector2Int(-2, 1), Vector2Int.down, "MOD_Floor_4m_Concrete", false, "SM_Cabinet_Storage");
-            AttachJsonSideRoom(root, new Vector2Int(0, 1),  Vector2Int.down, "MOD_Floor_4m_CeramicTile", false, "SM_Cabinet_Storage");
-            AttachJsonSideRoom(root, new Vector2Int(1, -1), Vector2Int.left, "MOD_Floor_4m_Concrete", false, "SM_Cabinet_Filing");
-            AttachJsonSideRoom(root, new Vector2Int(1, 0),  Vector2Int.left, "MOD_Floor_4m_Concrete", false, "SM_VendingMachine");
+            // Attach 4 richly furnished Cafeteria side rooms (Pantry, Kitchen, Storage, Service)!
+            AttachJsonSideRoom(root, new Vector2Int(-2, 1), Vector2Int.down, "MOD_Floor_4m_Concrete",    false, "Cafeteria");
+            AttachJsonSideRoom(root, new Vector2Int(0, 1),  Vector2Int.down, "MOD_Floor_4m_CeramicTile", false, "Cafeteria");
+            AttachJsonSideRoom(root, new Vector2Int(1, -1), Vector2Int.left, "MOD_Floor_4m_Concrete",    false, "Cafeteria");
+            AttachJsonSideRoom(root, new Vector2Int(1, 0),  Vector2Int.left, "MOD_Floor_4m_Concrete",    false, "Cafeteria");
         }
 
         private static void BuildMap04_KitchenAndStorageWing(Transform root)
@@ -606,149 +614,223 @@ namespace SilentSemester.EditorTools
             PlaceProp(root, "SM_Tray_Food", new Vector3(-2.5f, 0.92f, -3.8f), 15f);
             PlaceProp(root, "SM_Siren_Alarm", new Vector3(-6.0f, 0f, -0.14f), 180f);
 
-            // Storage Warehouse props (X=[-20..-12], Z=[-8..0]) — kept clear of (-18, 0) LoadingAnnex doorway!
-            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-14.0f, 0f, -6.9f), 0f);
-            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-16.0f, 0f, -6.9f), 0f);
-            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-19.2f, 0f, -5.8f), 90f);
-            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-14.5f, 0f, -3.8f), 90f);
+            // Storage Warehouse props (X=[-20..-12], Z=[-8..0]) — kept well clear of West Exit Door (-20, -6)!
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-14.0f, 0f, -7.1f), 0f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-16.2f, 0f, -7.1f), 0f);
+            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-14.5f, 0f, -3.6f), 90f);
             PlaceProp(root, "SM_Locker_Bank_4", new Vector3(-16.2f, 0f, -0.5f), 0f);
             PlaceProp(root, "SM_TrashBin", new Vector3(-12.6f, 0f, -7.2f), 0f);
             PlaceProp(root, "SM_FireExtinguisher", new Vector3(-12.2f, 0f, -4.5f), -90f);
+
+            // Furnish extra North ColdStorage, LoadingAnnex & Safe East Entry Room!
+            FurnishRoomByTheme(root, new Vector3(-10f, 0f, 2f), Vector2Int.down, "Cafeteria");
+            FurnishRoomByTheme(root, new Vector3(-18f, 0f, 2f), Vector2Int.down, "Cafeteria");
+            FurnishRoomByTheme(root, new Vector3(2f, 0f, -6f),  Vector2Int.left, "Cafeteria");
         }
 
         private static void BuildMap05_MainLibrary(Transform root)
         {
-            InstantiateLayoutJson("Layout_Library.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
+            // BIG Grand Silent Library (20m x 12m Reading Hall + 4 Furnished Study/Archive Rooms + Safe East Entry Foyer!)
+            var tiles = new HashSet<Vector2Int>();
+            var floorOverride = new Dictionary<Vector2Int, string>();
+            for (int gx = 0; gx >= -4; gx--)
+                for (int gz = 0; gz >= -2; gz--)
+                    tiles.Add(new Vector2Int(gx, gz));
 
-            // Widen the center Library aisle slightly by nudging center reading tables apart so zombies never jam!
-            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            // 4 enclosed Study/Archive Side Rooms + Safe East Entry Foyer (1, -1)
+            tiles.Add(new Vector2Int(-1, 1));
+            tiles.Add(new Vector2Int(-3, 1));
+            tiles.Add(new Vector2Int(-1, -3));
+            tiles.Add(new Vector2Int(-3, -3));
+            tiles.Add(new Vector2Int(1, -1));
+            floorOverride[new Vector2Int(1, -1)] = "MOD_Floor_4m_StageWood";
+
+            var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
-                if (t.name.Contains("PF_SM_Table_Library"))
-                {
-                    Vector3 p = t.position;
-                    if (p.z > -4.2f) t.position = new Vector3(p.x, p.y, p.z + 0.55f);
-                    else t.position = new Vector3(p.x, p.y, p.z - 0.55f);
-                }
-            }
+                (new Vector2Int(-1, 0),  new Vector2Int(-1, 1),  false),
+                (new Vector2Int(-3, 0),  new Vector2Int(-3, 1),  false),
+                (new Vector2Int(-1, -2), new Vector2Int(-1, -3), false),
+                (new Vector2Int(-3, -2), new Vector2Int(-3, -3), false),
+                (new Vector2Int(0, -1),  new Vector2Int(1, -1),  false)
+            };
 
-            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-6.0f, 0f, -0.14f), 180f);
-            PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-12f, 0f, -2f), -90f);
-            PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-12f, 0f, -3.05f), -90f);
-            PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-12f, 0f, -4.96f), -90f);
-            if (FindEmergencyExitSignPosition(root) == null)
-                PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -4.0f), 90f);
+            BuildModularTileMap(root, tiles, "MOD_Floor_4m_Carpet", floorOverride, interiorDoors,
+                exitTile: new Vector2Int(-4, -2), exitDir: Vector2Int.left);
 
-            // Attach 4 spacious Library study/archive/reading rooms + Safe East-South Player Entry Foyer (1, -1)!
-            AttachJsonSideRoom(root, new Vector2Int(0, 1),   Vector2Int.down, "MOD_Floor_4m_Carpet", true,  "SM_Bookshelf");
-            AttachJsonSideRoom(root, new Vector2Int(-1, 1),  Vector2Int.down, "MOD_Floor_4m_Carpet", false, "SM_Bookshelf");
-            AttachJsonSideRoom(root, new Vector2Int(-1, -2), Vector2Int.up,   "MOD_Floor_4m_Carpet", false, "SM_Desk_Student");
-            AttachJsonSideRoom(root, new Vector2Int(1, 0),   Vector2Int.left, "MOD_Floor_4m_Carpet", false, "SM_Bookshelf");
-            AttachJsonSideRoom(root, new Vector2Int(1, -1),  Vector2Int.left, "MOD_Floor_4m_Carpet", false, "SM_Desk_Student");
+            // Wide breathable reading aisles & library furniture across the 20m x 12m Main Hall!
+            PlaceProp(root, "MOD_Column_Square", new Vector3(-8.0f, 0f, -4.0f), 0f);
+            PlaceProp(root, "MOD_Column_Square", new Vector3(-14.0f, 0f, -8.0f), 0f);
+            PlaceProp(root, "SM_Table_Library", new Vector3(-4.0f, 0f, -2.2f), 0f);
+            PlaceProp(root, "SM_Lamp_Desk", new Vector3(-4.0f, 0.78f, -2.2f), 0f);
+            PlaceProp(root, "SM_Chair_Student", new Vector3(-4.0f, 0f, -3.2f), 0f);
+            PlaceProp(root, "SM_Table_Library", new Vector3(-4.0f, 0f, -9.6f), 0f);
+            PlaceProp(root, "SM_Lamp_Desk", new Vector3(-4.0f, 0.78f, -9.6f), 0f);
+            PlaceProp(root, "SM_Chair_Student", new Vector3(-4.0f, 0f, -8.6f), 180f);
+
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-10.0f, 0f, -2.5f), 0f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-10.0f, 0f, -9.2f), 180f);
+            PlaceProp(root, "SM_Table_Library", new Vector3(-10.5f, 0f, -5.8f), 90f);
+            PlaceProp(root, "SM_Lamp_Desk", new Vector3(-10.5f, 0.78f, -5.8f), 0f);
+
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-16.0f, 0f, -2.4f), 0f);
+            PlaceProp(root, "SM_Bookshelf_Empty", new Vector3(-16.0f, 0f, -6.0f), 90f);
+            PlaceProp(root, "SM_Table_Library", new Vector3(-15.5f, 0f, -9.8f), 0f);
+            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-10.0f, 0f, -0.14f), 180f);
+
+            // Richly furnish all 4 Study Rooms + Safe Entry Foyer!
+            FurnishRoomByTheme(root, new Vector3(-6f, 0f, 2f),   Vector2Int.down, "Library");
+            FurnishRoomByTheme(root, new Vector3(-14f, 0f, 2f),  Vector2Int.down, "Library");
+            FurnishRoomByTheme(root, new Vector3(-6f, 0f, -14f), Vector2Int.up,   "Library");
+            FurnishRoomByTheme(root, new Vector3(-14f, 0f, -14f),Vector2Int.up,   "Library");
+            FurnishRoomByTheme(root, new Vector3(2f, 0f, -6f),   Vector2Int.left, "Library");
         }
 
         private static void BuildMap06_LibraryArchiveMaze(Transform root)
         {
-            // Distinct 16m x 12m Bookshelf Labyrinth + Connected Private Reading Vault
+            // Expanded 20m x 12m Bookshelf Labyrinth + Connected Private Reading Vault + 2 Study Rooms + Safe Entry!
             var tiles = new HashSet<Vector2Int>();
             var floorOverride = new Dictionary<Vector2Int, string>();
-            for (int gx = 0; gx >= -3; gx--)
+            for (int gx = 0; gx >= -4; gx--)
             {
                 for (int gz = 0; gz >= -2; gz--)
                 {
                     var cell = new Vector2Int(gx, gz);
                     tiles.Add(cell);
-                    if (gx == -3) floorOverride[cell] = "MOD_Floor_4m_StageWood";
+                    if (gx == -4) floorOverride[cell] = "MOD_Floor_4m_StageWood";
                 }
             }
 
-            // Add 2 enclosed North Study Rooms + Safe East Player Entry Room (1, -1)!
             tiles.Add(new Vector2Int(-1, 1));
-            tiles.Add(new Vector2Int(-2, 1));
+            tiles.Add(new Vector2Int(-3, 1));
             tiles.Add(new Vector2Int(1, -1));
 
-            // Interior wall dividing the Main Archive (gx=-2) from Private Study Vault (gx=-3) + study room & Player Entry doors!
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
-                (new Vector2Int(-2, -1), new Vector2Int(-3, -1), false),
+                (new Vector2Int(-3, -1), new Vector2Int(-4, -1), false),
                 (new Vector2Int(-1, 0),  new Vector2Int(-1, 1),  false),
-                (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
+                (new Vector2Int(-3, 0),  new Vector2Int(-3, 1),  false),
                 (new Vector2Int(0, -1),  new Vector2Int(1, -1),  false)
             };
             var solidDividers = new List<(Vector2Int a, Vector2Int b)>
             {
-                (new Vector2Int(-2, 0),  new Vector2Int(-3, 0)),
-                (new Vector2Int(-2, -2), new Vector2Int(-3, -2))
+                (new Vector2Int(-3, 0),  new Vector2Int(-4, 0)),
+                (new Vector2Int(-3, -2), new Vector2Int(-4, -2))
+            };
+
+            BuildModularTileMap(root, tiles, "MOD_Floor_4m_Carpet", floorOverride, interiorDoors,
+                exitTile: new Vector2Int(-4, -2), exitDir: Vector2Int.left, solidDividers: solidDividers);
+
+            // Bookshelf Labyrinth rows across the 16m x 12m Main Archive (X=[-16..0], Z=[-12..0])
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-3.5f, 0f, -2.5f), 0f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-7.5f, 0f, -2.5f), 0f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-12.5f, 0f, -2.5f), 0f);
+
+            PlaceProp(root, "SM_Bookshelf_Empty", new Vector3(-3.5f, 0f, -6.2f), 180f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-8.0f, 0f, -6.2f), 180f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-12.2f, 0f, -6.2f), 90f);
+
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-4.5f, 0f, -9.8f), 0f);
+            PlaceProp(root, "SM_Table_Library", new Vector3(-9.5f, 0f, -9.6f), 0f);
+            PlaceProp(root, "SM_Lamp_Desk", new Vector3(-9.5f, 0.78f, -9.6f), 0f);
+            PlaceProp(root, "SM_Chair_Student", new Vector3(-9.5f, 0f, -8.5f), 180f);
+            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-8.0f, 0f, -0.14f), 180f);
+
+            // Private Reading Vault (X=[-20..-16], Z=[-12..0])
+            PlaceProp(root, "SM_Table_Library", new Vector3(-18.0f, 0f, -2.2f), 90f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-18.8f, 0f, -2.2f), 90f);
+            PlaceProp(root, "SM_Lamp_Desk", new Vector3(-18.0f, 0.78f, -2.2f), 0f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-19.3f, 0f, -6.0f), 90f);
+            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-17.5f, 0f, -11.2f), 0f);
+
+            FurnishRoomByTheme(root, new Vector3(-6f, 0f, 2f),  Vector2Int.down, "Library");
+            FurnishRoomByTheme(root, new Vector3(-14f, 0f, 2f), Vector2Int.down, "Library");
+            FurnishRoomByTheme(root, new Vector3(2f, 0f, -6f),  Vector2Int.left, "Library");
+        }
+
+        private static void BuildMap07_ComputerLabAndAnnex(Transform root)
+        {
+            // BIG 16m x 12m Dual-Wing Computer Lab Complex (East PC Lab + West Network Lab + 3 Side Rooms + Safe Entry!)
+            var tiles = new HashSet<Vector2Int>();
+            var floorOverride = new Dictionary<Vector2Int, string>();
+            for (int gx = 0; gx >= -3; gx--)
+                for (int gz = 0; gz >= -2; gz--)
+                {
+                    var cell = new Vector2Int(gx, gz);
+                    tiles.Add(cell);
+                    if (gx <= -2) floorOverride[cell] = "MOD_Floor_4m_Concrete";
+                }
+
+            // 3 Server/Prep Side Rooms + Safe East Entry Room (1, -1)
+            tiles.Add(new Vector2Int(0, 1));   floorOverride[new Vector2Int(0, 1)] = "MOD_Floor_4m_Concrete";
+            tiles.Add(new Vector2Int(-2, 1));  floorOverride[new Vector2Int(-2, 1)] = "MOD_Floor_4m_Concrete";
+            tiles.Add(new Vector2Int(-2, -3)); floorOverride[new Vector2Int(-2, -3)] = "MOD_Floor_4m_Concrete";
+            tiles.Add(new Vector2Int(1, -1));  floorOverride[new Vector2Int(1, -1)] = "MOD_Floor_4m_Lino";
+
+            // Divider between East PC Lab (gx=-1) and West Hardware/Network Lab (gx=-2) with 2 passable doorways!
+            var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
+            {
+                (new Vector2Int(-1, 0),  new Vector2Int(-2, 0),  false),
+                (new Vector2Int(-1, -2), new Vector2Int(-2, -2), false),
+                (new Vector2Int(0, 0),   new Vector2Int(0, 1),   false),
+                (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
+                (new Vector2Int(-2, -2), new Vector2Int(-2, -3), false),
+                (new Vector2Int(0, -1),  new Vector2Int(1, -1),  false)
+            };
+            var solidDividers = new List<(Vector2Int a, Vector2Int b)>
+            {
+                (new Vector2Int(-1, -1), new Vector2Int(-2, -1))
             };
 
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_Carpet", floorOverride, interiorDoors,
                 exitTile: new Vector2Int(-3, -2), exitDir: Vector2Int.left, solidDividers: solidDividers);
 
-            // Bookshelf Labyrinth rows in Main Archive (X=[-12..0], Z=[-12..0])
-            PlaceProp(root, "SM_Bookshelf", new Vector3(-3.2f, 0f, -2.5f), 0f);
-            PlaceProp(root, "SM_Bookshelf", new Vector3(-5.8f, 0f, -2.5f), 0f);
-            PlaceProp(root, "SM_Bookshelf", new Vector3(-8.8f, 0f, -2.5f), 0f);
+            // East Main Computer Lab Workstations (clean rows with wide walkable lanes!)
+            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-3.0f, 0f, -2.4f), 0f);
+            PlaceProp(root, "SM_Monitor", new Vector3(-3.0f, 0.78f, -2.4f), 0f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-3.0f, 0f, -3.5f), 0f);
+            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-5.8f, 0f, -2.4f), 0f);
+            PlaceProp(root, "SM_Monitor", new Vector3(-5.8f, 0.78f, -2.4f), 0f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-5.8f, 0f, -3.5f), 0f);
 
-            PlaceProp(root, "SM_Bookshelf_Empty", new Vector3(-3.2f, 0f, -6.2f), 180f);
-            PlaceProp(root, "SM_Bookshelf", new Vector3(-6.2f, 0f, -6.2f), 180f);
-            PlaceProp(root, "SM_Bookshelf", new Vector3(-9.5f, 0f, -6.2f), 90f);
-
-            PlaceProp(root, "SM_Bookshelf", new Vector3(-4.2f, 0f, -9.8f), 0f);
-            PlaceProp(root, "SM_Table_Library", new Vector3(-8.6f, 0f, -9.6f), 0f);
-            PlaceProp(root, "SM_Chair_Student", new Vector3(-8.6f, 0f, -8.5f), 180f);
-            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-6.0f, 0f, -0.14f), 180f);
-
-            // Private Reading Vault (X=[-16..-12], Z=[-12..0])
-            PlaceProp(root, "SM_Table_Library", new Vector3(-14.0f, 0f, -2.2f), 90f);
-            PlaceProp(root, "SM_Chair_Office", new Vector3(-14.8f, 0f, -2.2f), 90f);
-            PlaceProp(root, "SM_Lamp_Desk", new Vector3(-14.0f, 0.78f, -2.2f), 0f);
-            PlaceProp(root, "SM_Bookshelf", new Vector3(-15.4f, 0f, -6.0f), 90f);
-            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-14.0f, 0f, -11.2f), 0f);
-        }
-
-        private static void BuildMap07_ComputerLabAndAnnex(Transform root)
-        {
-            // Base 8m x 8m Computer Lab (X=[-8..0], Z=[-8..0])
-            InstantiateLayoutJson("Layout_ComputerLab.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
+            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-3.2f, 0f, -9.2f), 180f);
+            PlaceProp(root, "SM_Monitor", new Vector3(-3.2f, 0.78f, -9.2f), 180f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-3.2f, 0f, -8.1f), 180f);
+            PlaceProp(root, "SM_FuseBox", new Vector3(-0.15f, 0f, -2.0f), -90f);
             PlaceProp(root, "SM_Siren_Alarm", new Vector3(-4.0f, 0f, -0.14f), 180f);
-            PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-8f, 0f, -2f), -90f);
-            PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-8f, 0f, -3.05f), -90f);
-            PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-8f, 0f, -4.96f), -90f);
-            if (FindEmergencyExitSignPosition(root) == null)
-                PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-7.86f, 0f, -4.0f), 90f);
 
-            // Clear any filing/storage cabinet blocking the new East-South doorway at (0, -6)
-            var blockers = new List<GameObject>();
-            foreach (var t in root.GetComponentsInChildren<Transform>(true))
-                if ((t.name.Contains("PF_SM_Cabinet_Filing") || t.name.Contains("PF_SM_Cabinet_Storage")) &&
-                    Vector2.Distance(new Vector2(t.position.x, t.position.z), new Vector2(-0.35f, -6.0f)) < 1.3f)
-                    blockers.Add(t.gameObject);
-            foreach (var b in blockers) Object.DestroyImmediate(b);
+            // West Network & Hardware Lab (X=[-16..-8], Z=[-12..0])
+            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-11.5f, 0f, -4.5f), 90f);
+            PlaceProp(root, "SM_Monitor", new Vector3(-11.5f, 0.78f, -4.5f), 90f);
+            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-14.6f, 0f, -1.8f), 0f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-14.6f, 0f, -5.8f), 90f);
+            PlaceProp(root, "SM_Computer_Tower", new Vector3(-10.5f, 0f, -10.8f), 0f);
+            PlaceProp(root, "SM_FuseBox", new Vector3(-15.85f, 0f, -2.0f), 90f);
 
-            // Attach 4 spacious Lab side rooms & annex corridor for better fuse-hunting & exploration space!
-            AttachJsonSideRoom(root, new Vector2Int(0, 1),  Vector2Int.down, "MOD_Floor_4m_Concrete", true,  "SM_Cabinet_Storage");
-            AttachJsonSideRoom(root, new Vector2Int(-1, 1), Vector2Int.down, "MOD_Floor_4m_Concrete", false, "SM_Cabinet_Filing");
-            AttachJsonSideRoom(root, new Vector2Int(1, -1), Vector2Int.left, "MOD_Floor_4m_Concrete", false, "SM_Desk_ComputerLab");
-            AttachJsonSideRoom(root, new Vector2Int(1, 0),  Vector2Int.left, "MOD_Floor_4m_Concrete", false, "SM_Computer_Tower");
+            // Furnish all 3 Side Rooms + Safe East Entry Room!
+            FurnishRoomByTheme(root, new Vector3(-2f, 0f, 2f),   Vector2Int.down, "ComputerLab");
+            FurnishRoomByTheme(root, new Vector3(-10f, 0f, 2f),  Vector2Int.down, "ComputerLab");
+            FurnishRoomByTheme(root, new Vector3(-10f, 0f, -14f),Vector2Int.up,   "ComputerLab");
+            FurnishRoomByTheme(root, new Vector3(2f, 0f, -6f),   Vector2Int.left, "ComputerLab");
         }
 
         private static void BuildMap08_ServerTwinChambers(Transform root)
         {
-            // Brand-new Twin-Chamber 16m x 8m Monitoring Room + Server Vault connected by a central swinging door!
+            // Expanded 20m x 12m Monitoring Center + Twin Server Vaults + 2 Server Closets + Safe Entry!
             var tiles = new HashSet<Vector2Int>();
-            for (int gx = 0; gx >= -3; gx--)
-                for (int gz = 0; gz >= -1; gz--)
+            for (int gx = 0; gx >= -4; gx--)
+                for (int gz = 0; gz >= -2; gz--)
                     tiles.Add(new Vector2Int(gx, gz));
 
-            // Add 2 enclosed Server/Monitoring Closets + Safe East Player Check-In Room (1, 0)!
             tiles.Add(new Vector2Int(-2, 1));
-            tiles.Add(new Vector2Int(-1, -2));
+            tiles.Add(new Vector2Int(-1, -3));
             tiles.Add(new Vector2Int(1, 0));
 
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
                 (new Vector2Int(-1, 0),  new Vector2Int(-2, 0),  false),
+                (new Vector2Int(-1, -2), new Vector2Int(-2, -2), false),
                 (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
-                (new Vector2Int(-1, -1), new Vector2Int(-1, -2), false),
+                (new Vector2Int(-1, -2), new Vector2Int(-1, -3), false),
                 (new Vector2Int(0, 0),   new Vector2Int(1, 0),   false)
             };
             var solidDividers = new List<(Vector2Int a, Vector2Int b)>
@@ -757,37 +839,40 @@ namespace SilentSemester.EditorTools
             };
 
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_Concrete", null, interiorDoors,
-                exitTile: new Vector2Int(-3, -1), exitDir: Vector2Int.left, solidDividers: solidDividers);
+                exitTile: new Vector2Int(-4, -2), exitDir: Vector2Int.left, solidDividers: solidDividers);
 
-            // Chamber 1: Monitoring Room (X=[-8..0], Z=[-8..0])
-            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-2.5f, 0f, -2.0f), 0f);
-            PlaceProp(root, "SM_Monitor", new Vector3(-2.5f, 0.78f, -2.0f), 0f);
-            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-5.5f, 0f, -2.0f), 0f);
-            PlaceProp(root, "SM_Monitor", new Vector3(-5.5f, 0.78f, -2.0f), 0f);
-            PlaceProp(root, "SM_Chair_Office", new Vector3(-2.5f, 0f, -3.1f), 0f);
-            PlaceProp(root, "SM_Chair_Office", new Vector3(-5.5f, 0f, -3.1f), 0f);
-            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-4.0f, 0f, -6.2f), 180f);
+            // Chamber 1: Monitoring Center (X=[-8..0], Z=[-12..0])
+            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-3.0f, 0f, -2.4f), 0f);
+            PlaceProp(root, "SM_Monitor", new Vector3(-3.0f, 0.78f, -2.4f), 0f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-3.0f, 0f, -3.5f), 0f);
+            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-4.5f, 0f, -7.2f), 180f);
+            PlaceProp(root, "SM_Monitor", new Vector3(-4.5f, 0.78f, -7.2f), 180f);
             PlaceProp(root, "SM_FuseBox", new Vector3(-0.15f, 0f, -6.0f), -90f);
             PlaceProp(root, "SM_Siren_Alarm", new Vector3(-4.0f, 0f, -0.14f), 180f);
 
-            // Chamber 2: Main Server Vault (X=[-16..-8], Z=[-8..0])
-            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-10.5f, 0f, -2.2f), 0f);
-            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-12.5f, 0f, -2.2f), 0f);
-            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-10.5f, 0f, -5.8f), 180f);
-            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-12.5f, 0f, -5.8f), 180f);
-            PlaceProp(root, "SM_Computer_Tower", new Vector3(-14.6f, 0f, -1.6f), 90f);
-            PlaceProp(root, "SM_FuseBox", new Vector3(-15.85f, 0f, -2.0f), 90f);
+            // Chamber 2: Main Server Vault (X=[-20..-8], Z=[-12..0])
+            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-11.0f, 0f, -2.5f), 0f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-14.0f, 0f, -2.5f), 0f);
+            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-11.0f, 0f, -6.5f), 180f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-14.5f, 0f, -6.5f), 180f);
+            PlaceProp(root, "SM_Computer_Tower", new Vector3(-17.8f, 0f, -2.0f), 90f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-17.8f, 0f, -6.0f), 90f);
+            PlaceProp(root, "SM_FuseBox", new Vector3(-19.85f, 0f, -2.0f), 90f);
             PlaceProp(root, "SM_FireExtinguisher", new Vector3(-8.2f, 0f, -6.6f), -90f);
+
+            FurnishRoomByTheme(root, new Vector3(-10f, 0f, 2f),   Vector2Int.down, "ComputerLab");
+            FurnishRoomByTheme(root, new Vector3(-6f, 0f, -14f),  Vector2Int.up,   "ComputerLab");
+            FurnishRoomByTheme(root, new Vector3(2f, 0f, -2f),    Vector2Int.left, "ComputerLab");
         }
 
         private static void BuildMap09_AuditoriumFoyerAndBackstage(Transform root)
         {
-            // Grand 16m x 8m Foyer (CeramicTile) opening through double doors into Backstage Wing (StageWood)
+            // Expanded 20m x 12m Grand Foyer opening through double doors into Huge Backstage Complex + Dressing Rooms!
             var tiles = new HashSet<Vector2Int>();
             var floorOverride = new Dictionary<Vector2Int, string>();
-            for (int gx = 0; gx >= -3; gx--)
+            for (int gx = 0; gx >= -4; gx--)
             {
-                for (int gz = 0; gz >= -1; gz--)
+                for (int gz = 0; gz >= -2; gz--)
                 {
                     var cell = new Vector2Int(gx, gz);
                     tiles.Add(cell);
@@ -795,16 +880,16 @@ namespace SilentSemester.EditorTools
                 }
             }
 
-            // Add 2 Backstage Dressing Rooms + Safe East Ticket Booth Player Entry Room (1, 0)!
             tiles.Add(new Vector2Int(-2, 1));  floorOverride[new Vector2Int(-2, 1)] = "MOD_Floor_4m_StageWood";
-            tiles.Add(new Vector2Int(-2, -2)); floorOverride[new Vector2Int(-2, -2)] = "MOD_Floor_4m_StageWood";
+            tiles.Add(new Vector2Int(-2, -3)); floorOverride[new Vector2Int(-2, -3)] = "MOD_Floor_4m_StageWood";
             tiles.Add(new Vector2Int(1, 0));   floorOverride[new Vector2Int(1, 0)] = "MOD_Floor_4m_CeramicTile";
 
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
                 (new Vector2Int(-1, 0),  new Vector2Int(-2, 0),  true),
+                (new Vector2Int(-1, -2), new Vector2Int(-2, -2), false),
                 (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
-                (new Vector2Int(-2, -1), new Vector2Int(-2, -2), false),
+                (new Vector2Int(-2, -2), new Vector2Int(-2, -3), false),
                 (new Vector2Int(0, 0),   new Vector2Int(1, 0),   false)
             };
             var solidDividers = new List<(Vector2Int a, Vector2Int b)>
@@ -813,24 +898,29 @@ namespace SilentSemester.EditorTools
             };
 
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_CeramicTile", floorOverride, interiorDoors,
-                exitTile: new Vector2Int(-3, -1), exitDir: Vector2Int.left, solidDividers: solidDividers);
+                exitTile: new Vector2Int(-4, -2), exitDir: Vector2Int.left, solidDividers: solidDividers);
 
-            // Grand Foyer (X=[-8..0], Z=[-8..0])
+            // Grand Foyer (X=[-8..0], Z=[-12..0])
             PlaceProp(root, "MOD_Column_Square", new Vector3(-4.0f, 0f, -4.0f), 0f);
+            PlaceProp(root, "MOD_Column_Square", new Vector3(-4.0f, 0f, -8.0f), 0f);
             PlaceProp(root, "SM_Bench_Corridor", new Vector3(-2.0f, 0f, -0.6f), 0f);
-            PlaceProp(root, "SM_Bench_Corridor", new Vector3(-2.0f, 0f, -7.4f), 180f);
-            PlaceProp(root, "SM_NoticeBoard_University", new Vector3(-5.5f, 0f, -7.86f), 0f);
+            PlaceProp(root, "SM_Bench_Corridor", new Vector3(-2.0f, 0f, -11.4f), 180f);
+            PlaceProp(root, "SM_NoticeBoard_University", new Vector3(-5.5f, 0f, -11.86f), 0f);
             PlaceProp(root, "SM_VendingMachine", new Vector3(-0.6f, 0f, -6.2f), -90f);
             PlaceProp(root, "SM_Siren_Alarm", new Vector3(-4.0f, 0f, -0.14f), 180f);
 
-            // Backstage Prep Wing (X=[-16..-8], Z=[-8..0])
+            // Backstage Prep Complex (X=[-20..-8], Z=[-12..0])
             PlaceProp(root, "SM_Locker_Bank_4", new Vector3(-11.0f, 0f, -0.5f), 0f);
-            PlaceProp(root, "SM_Wardrobe", new Vector3(-14.6f, 0f, -0.6f), 0f);
-            PlaceProp(root, "SM_Desk_Student", new Vector3(-11.0f, 0f, -6.8f), 180f);
-            PlaceProp(root, "SM_Chair_Office", new Vector3(-11.0f, 0f, -5.8f), 0f);
-            PlaceProp(root, "SM_Lectern", new Vector3(-13.8f, 0f, -4.0f), 90f);
-            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-8.6f, 0f, -6.8f), -90f);
-            PlaceProp(root, "SM_FireExtinguisher", new Vector3(-15.85f, 0f, -2.0f), 90f);
+            PlaceProp(root, "SM_Wardrobe", new Vector3(-16.0f, 0f, -0.6f), 0f);
+            PlaceProp(root, "SM_Desk_Student", new Vector3(-11.5f, 0f, -7.2f), 180f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-11.5f, 0f, -6.2f), 0f);
+            PlaceProp(root, "SM_Lectern", new Vector3(-15.5f, 0f, -5.8f), 90f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-18.5f, 0f, -2.5f), 90f);
+            PlaceProp(root, "SM_FireExtinguisher", new Vector3(-19.85f, 0f, -4.0f), 90f);
+
+            FurnishRoomByTheme(root, new Vector3(-10f, 0f, 2f),   Vector2Int.down, "Auditorium");
+            FurnishRoomByTheme(root, new Vector3(-10f, 0f, -14f), Vector2Int.up,   "Auditorium");
+            FurnishRoomByTheme(root, new Vector3(2f, 0f, -2f),    Vector2Int.left, "Auditorium");
         }
 
         private static void BuildMap10_AuditoriumBossArena(Transform root)
@@ -843,18 +933,77 @@ namespace SilentSemester.EditorTools
                 if (t.name.Contains("PF_SM_Sign_EmergencyExit")) oldSigns.Add(t.gameObject);
             foreach (var s in oldSigns) Object.DestroyImmediate(s);
 
-            // Dedicated physical Emergency Exit double doors + Exit Sign on the West-South wall (-12, -8..-12)
+            // Replace plain West-South wall (-12, -8) with a proper double-doorway + physical Emergency Exit double doors!
+            var audExitWallRem = new List<GameObject>();
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name.Contains("PF_MOD_Wall_4m_Plain") && Vector2.Distance(new Vector2(GetHierarchyBounds(t).center.x, GetHierarchyBounds(t).center.z), new Vector2(-12f, -10f)) < 0.9f)
+                    audExitWallRem.Add(t.gameObject);
+            foreach (var w in audExitWallRem) Object.DestroyImmediate(w);
+
+            PlaceEnvPiece(root, "MOD_Wall_4m_DoubleDoor", new Vector3(-12f, 0f, -8f), -90f);
             PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-12f, 0f, -8f), -90f);
             PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-12f, 0f, -9.05f), -90f);
             PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-12f, 0f, -10.96f), -90f);
             PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -10.0f), 90f);
 
-            // Attach 4 real Auditorium side/backstage/lobby spawn rooms + Safe East Entry Prep Room (1, -1) behind existing East door!
-            AttachJsonSideRoom(root, new Vector2Int(0, 1),   Vector2Int.down, "MOD_Floor_4m_StageWood", false, "SM_Wardrobe");
-            AttachJsonSideRoom(root, new Vector2Int(-1, 1),  Vector2Int.down, "MOD_Floor_4m_Carpet",    true,  "SM_Bench_Corridor");
-            AttachJsonSideRoom(root, new Vector2Int(-2, -3), Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "SM_Cabinet_Storage");
-            AttachJsonSideRoom(root, new Vector2Int(0, -3),  Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "SM_Desk_Student");
-            AttachJsonSideRoom(root, new Vector2Int(1, -1),  Vector2Int.left, "MOD_Floor_4m_StageWood", true,  "SM_Desk_Student");
+            // Attach 4 richly furnished Auditorium side/backstage/lobby spawn rooms + Safe East Entry Prep Room (1, -1)!
+            AttachJsonSideRoom(root, new Vector2Int(0, 1),   Vector2Int.down, "MOD_Floor_4m_StageWood", false, "Auditorium");
+            AttachJsonSideRoom(root, new Vector2Int(-1, 1),  Vector2Int.down, "MOD_Floor_4m_Carpet",    true,  "Auditorium");
+            AttachJsonSideRoom(root, new Vector2Int(-2, -3), Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "Auditorium");
+            AttachJsonSideRoom(root, new Vector2Int(0, -3),  Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "Auditorium");
+            AttachJsonSideRoom(root, new Vector2Int(1, -1),  Vector2Int.left, "MOD_Floor_4m_StageWood", true,  "Auditorium");
+        }
+
+        /// <summary>
+        /// Furnishes an attached 4m x 4m room with map-appropriate furniture tucked neatly against the
+        /// non-doorway walls so every extra room looks inhabited while leaving a clean NavMesh center!
+        /// </summary>
+        private static void FurnishRoomByTheme(Transform root, Vector3 center, Vector2Int dirToMain, string theme)
+        {
+            // Back wall is opposite dirToMain; side wall is perpendicular to dirToMain
+            Vector3 back = new Vector3(-dirToMain.x, 0f, -dirToMain.y);
+            Vector3 side = new Vector3(-dirToMain.y, 0f, dirToMain.x);
+            float backYaw = Mathf.Atan2(dirToMain.x, dirToMain.y) * Mathf.Rad2Deg;
+            float sideYaw = Mathf.Atan2(-side.x, -side.z) * Mathf.Rad2Deg;
+
+            Vector3 backLeft = center + back * 1.25f + side * 0.95f;
+            Vector3 backRight = center + back * 1.25f - side * 0.95f;
+            Vector3 sideSpot = center + side * 1.35f;
+
+            switch (theme)
+            {
+                case "Hostel":
+                    PlaceProp(root, "SM_Desk_Student", backLeft, backYaw);
+                    PlaceProp(root, "SM_Chair_Student", backLeft - back * 0.7f, backYaw + 180f);
+                    PlaceProp(root, "SM_Wardrobe", backRight, backYaw);
+                    break;
+                case "Cafeteria":
+                    PlaceProp(root, "SM_Cabinet_Storage", backLeft, backYaw);
+                    PlaceProp(root, "SM_Counter_Serving", backRight, backYaw);
+                    PlaceProp(root, "SM_TrashBin", sideSpot, sideYaw);
+                    break;
+                case "Library":
+                    PlaceProp(root, "SM_Bookshelf", backLeft, backYaw);
+                    PlaceProp(root, "SM_Desk_Student", backRight, backYaw);
+                    PlaceProp(root, "SM_Lamp_Desk", backRight + Vector3.up * 0.78f, backYaw);
+                    PlaceProp(root, "SM_Chair_Student", backRight - back * 0.68f, backYaw + 180f);
+                    break;
+                case "ComputerLab":
+                    PlaceProp(root, "SM_Desk_ComputerLab", backLeft, backYaw);
+                    PlaceProp(root, "SM_Monitor", backLeft + Vector3.up * 0.78f, backYaw);
+                    PlaceProp(root, "SM_Chair_Office", backLeft - back * 0.72f, backYaw + 180f);
+                    PlaceProp(root, "SM_Cabinet_Filing", backRight, backYaw);
+                    break;
+                case "Auditorium":
+                    PlaceProp(root, "SM_Wardrobe", backLeft, backYaw);
+                    PlaceProp(root, "SM_Desk_Student", backRight, backYaw);
+                    PlaceProp(root, "SM_Chair_Office", backRight - back * 0.7f, backYaw + 180f);
+                    break;
+                default:
+                    PlaceProp(root, "SM_Cabinet_Storage", backLeft, backYaw);
+                    PlaceProp(root, "SM_Desk_Student", backRight, backYaw);
+                    break;
+            }
         }
 
         /// <summary>
@@ -908,13 +1057,72 @@ namespace SilentSemester.EditorTools
                 PlaceEnvPiece(root, "SM_Door_Hostel_Leaf", leafPos, wallYaw);
             }
 
-            // Light corner prop away from the doorway so the room feels inhabited without obstructing NavMesh
+            // Furnish the attached room cleanly using its map theme (3-4 props tucked away from the doorway!)
             if (!string.IsNullOrEmpty(propAsset))
             {
-                Vector3 cornerOffset = new Vector3(-dirToMain.x * 1.15f, 0f, -dirToMain.y * 1.15f);
-                if (cornerOffset.sqrMagnitude < 0.01f) cornerOffset = new Vector3(1.1f, 0f, 1.1f);
-                PlaceProp(root, propAsset, new Vector3(x - 2f, 0f, z - 2f) + cornerOffset, 0f);
+                FurnishRoomByTheme(root, new Vector3(x - 2f, 0f, z - 2f), dirToMain, propAsset);
             }
+        }
+
+        /// <summary>
+        /// Automatically clears any blocking furniture (vending machines, cabinets, bookshelves, tables, desks, etc.)
+        /// that sits too close to ANY Emergency Exit Door (<= 2.0m) or Passable Room Door (<= 1.25m).
+        /// </summary>
+        private static void ClearPropsBlockingAllDoorwaysAndExits(Transform areaRoot)
+        {
+            var exitDoors = new List<Vector3>();
+            var roomDoors = new List<Vector3>();
+            foreach (var d in areaRoot.GetComponentsInChildren<InteractiveDoor>(true))
+            {
+                var db = GetHierarchyBounds(d.transform);
+                if (d.Behavior == DoorBehavior.LevelExitDoor) exitDoors.Add(db.center);
+                else if (d.Behavior == DoorBehavior.PassableRoomDoor) roomDoors.Add(db.center);
+            }
+
+            string[] propPrefixes = {
+                "PF_SM_VendingMachine", "PF_SM_Cabinet_", "PF_SM_Bookshelf", "PF_SM_Locker_",
+                "PF_SM_Table_", "PF_SM_Desk_", "PF_SM_Counter_", "PF_SM_Wardrobe", "PF_SM_Bed_", "PF_SM_Bench_"
+            };
+
+            var toRemove = new List<GameObject>();
+            foreach (Transform t in areaRoot.GetComponentsInChildren<Transform>(true))
+            {
+                bool isProp = false;
+                for (int i = 0; i < propPrefixes.Length; i++)
+                    if (t.name.StartsWith(propPrefixes[i])) { isProp = true; break; }
+                if (!isProp) continue;
+
+                var pb = GetHierarchyBounds(t);
+                bool blocked = false;
+                for (int i = 0; i < exitDoors.Count; i++)
+                {
+                    if (Vector2.Distance(new Vector2(pb.center.x, pb.center.z), new Vector2(exitDoors[i].x, exitDoors[i].z)) <= 2.05f)
+                    { blocked = true; break; }
+                }
+                if (!blocked)
+                {
+                    for (int i = 0; i < roomDoors.Count; i++)
+                    {
+                        if (Vector2.Distance(new Vector2(pb.center.x, pb.center.z), new Vector2(roomDoors[i].x, roomDoors[i].z)) <= 1.15f)
+                        { blocked = true; break; }
+                    }
+                }
+                if (blocked) toRemove.Add(t.gameObject);
+            }
+            foreach (var go in toRemove) Object.DestroyImmediate(go);
+        }
+
+        private static Vector3 SnapExitPointToDoorThreshold(Vector3 signPos, List<Vector3> mainCluster)
+        {
+            // Keep LevelExit_Zone tight right against the Exit Door threshold (only 0.35m inward) so it NEVER triggers early!
+            Vector3 nearestWalk = PickClosestPoint(mainCluster, signPos);
+            Vector3 inward = nearestWalk - signPos;
+            inward.y = 0f;
+            Vector3 threshold = inward.sqrMagnitude > 0.01f
+                ? signPos + inward.normalized * 0.35f
+                : signPos;
+            threshold.y = nearestWalk.y;
+            return threshold;
         }
 
         // =========================================================================================
@@ -1446,34 +1654,35 @@ namespace SilentSemester.EditorTools
                     specs.Add(new RoomSpawnSpec { RoomId = "Warehouse_Entry",     RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10.7f, 0f, -2f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Warehouse_FarSW",     RoomCenter = new Vector3(-18f, 0f, -6f), DoorwayExit = new Vector3(-14f, 0f, -2f),   BoundsSize = std });
                     break;
-                case 5: // 4 attached Library Study/Archive/Reading/East Annex rooms
-                    specs.Add(new RoomSpawnSpec { RoomId = "Library_Study_NE",       RoomCenter = new Vector3(-2f, 0f, 2f),   DoorwayExit = new Vector3(-2f, 0f, -1.3f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Library_Archive_NM",     RoomCenter = new Vector3(-6f, 0f, 2f),   DoorwayExit = new Vector3(-6f, 0f, -1.3f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Library_Reading_South",  RoomCenter = new Vector3(-6f, 0f, -10f), DoorwayExit = new Vector3(-6f, 0f, -6.7f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Library_Annex_East",     RoomCenter = new Vector3(2f, 0f, -2f),   DoorwayExit = new Vector3(-1.3f, 0f, -2f),  BoundsSize = std });
+                case 5: // 4 Study/Archive Side Rooms around the BIG 20m x 12m Silent Library!
+                    specs.Add(new RoomSpawnSpec { RoomId = "Library_Study_NE",      RoomCenter = new Vector3(-6f, 0f, 2f),   DoorwayExit = new Vector3(-6f, 0f, -1.3f),   BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Library_Study_NW",      RoomCenter = new Vector3(-14f, 0f, 2f),  DoorwayExit = new Vector3(-14f, 0f, -1.3f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Library_Archive_SE",    RoomCenter = new Vector3(-6f, 0f, -14f), DoorwayExit = new Vector3(-6f, 0f, -10.7f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Library_Archive_SW",    RoomCenter = new Vector3(-14f, 0f, -14f),DoorwayExit = new Vector3(-14f, 0f, -10.7f), BoundsSize = std });
                     break;
-                case 6: // 2 North Study Rooms + 2 Private Vault zones
-                    specs.Add(new RoomSpawnSpec { RoomId = "Archive_Study_NE",  RoomCenter = new Vector3(-6f, 0f, 2f),   DoorwayExit = new Vector3(-6f, 0f, -1.3f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Archive_Study_NW",  RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_Mid",  RoomCenter = new Vector3(-14f, 0f, -6f), DoorwayExit = new Vector3(-10.7f, 0f, -6f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_North",RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10.7f, 0f, -6f), BoundsSize = std });
+                case 6: // 2 North Study Rooms + 2 Private Vault zones in Expanded 20m x 12m Archive
+                    specs.Add(new RoomSpawnSpec { RoomId = "Archive_Study_NE",  RoomCenter = new Vector3(-6f, 0f, 2f),   DoorwayExit = new Vector3(-6f, 0f, -1.3f),   BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Archive_Study_NW",  RoomCenter = new Vector3(-14f, 0f, 2f),  DoorwayExit = new Vector3(-14f, 0f, -1.3f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_Mid",  RoomCenter = new Vector3(-18f, 0f, -6f), DoorwayExit = new Vector3(-14.7f, 0f, -6f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_North",RoomCenter = new Vector3(-18f, 0f, -2f), DoorwayExit = new Vector3(-14.7f, 0f, -6f),  BoundsSize = std });
                     break;
-                case 7: // 3 attached Computer Lab Prep/Server/Tower zombie spawn rooms (East-South (2,-6) is Player Safe Entry Room!)
-                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_PrepRoom_NE",    RoomCenter = new Vector3(-2f, 0f, 2f),  DoorwayExit = new Vector3(-2f, 0f, -1.3f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_ServerCloset_NW",RoomCenter = new Vector3(-6f, 0f, 2f),  DoorwayExit = new Vector3(-6f, 0f, -1.3f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_TowerRoom_NE",   RoomCenter = new Vector3(2f, 0f, -2f),  DoorwayExit = new Vector3(-1.3f, 0f, -2f), BoundsSize = std });
+                case 7: // 3 Server/Prep Side Rooms + West Hardware Lab in BIG 16m x 12m Computer Lab
+                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_PrepRoom_NE",    RoomCenter = new Vector3(-2f, 0f, 2f),   DoorwayExit = new Vector3(-2f, 0f, -1.3f),   BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_ServerCloset_NW",RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_Storage_SW",     RoomCenter = new Vector3(-10f, 0f, -14f),DoorwayExit = new Vector3(-10f, 0f, -10.7f), BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_NetworkWing_NW", RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10f, 0f, -2f),    BoundsSize = std });
                     break;
-                case 8: // 2 Closets + 2 Server Vault chambers
-                    specs.Add(new RoomSpawnSpec { RoomId = "ServerAnnex_North",      RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "MonitoringCloset_South", RoomCenter = new Vector3(-6f, 0f, -10f), DoorwayExit = new Vector3(-6f, 0f, -6.7f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "ServerVault_North",      RoomCenter = new Vector3(-10f, 0f, -2f), DoorwayExit = new Vector3(-6.7f, 0f, -2f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "ServerVault_FarSW",      RoomCenter = new Vector3(-14f, 0f, -6f), DoorwayExit = new Vector3(-10f, 0f, -2f),   BoundsSize = std });
+                case 8: // 2 Closets + 2 Server Vault chambers in Expanded 20m x 12m Server Wing
+                    specs.Add(new RoomSpawnSpec { RoomId = "ServerAnnex_North",      RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "MonitoringCloset_South", RoomCenter = new Vector3(-6f, 0f, -14f), DoorwayExit = new Vector3(-6f, 0f, -10.7f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "ServerVault_North",      RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10f, 0f, -2f),    BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "ServerVault_FarSW",      RoomCenter = new Vector3(-18f, 0f, -6f), DoorwayExit = new Vector3(-14f, 0f, -6f),    BoundsSize = std });
                     break;
-                case 9: // 2 Backstage Dressing Rooms + 2 Backstage Wing chambers
-                    specs.Add(new RoomSpawnSpec { RoomId = "DressingRoom_North", RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "GreenRoom_South",    RoomCenter = new Vector3(-10f, 0f, -10f),DoorwayExit = new Vector3(-10f, 0f, -6.7f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Backstage_North",    RoomCenter = new Vector3(-10f, 0f, -2f), DoorwayExit = new Vector3(-6.7f, 0f, -2f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Backstage_FarWest",  RoomCenter = new Vector3(-14f, 0f, -6f), DoorwayExit = new Vector3(-10f, 0f, -2f),   BoundsSize = std });
+                case 9: // 2 Backstage Dressing Rooms + 2 Backstage Wing chambers in Expanded 20m x 12m Auditorium Hall
+                    specs.Add(new RoomSpawnSpec { RoomId = "DressingRoom_North", RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "GreenRoom_South",    RoomCenter = new Vector3(-10f, 0f, -14f),DoorwayExit = new Vector3(-10f, 0f, -10.7f), BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Backstage_North",    RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10f, 0f, -2f),    BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Backstage_FarWest",  RoomCenter = new Vector3(-18f, 0f, -6f), DoorwayExit = new Vector3(-14f, 0f, -6f),    BoundsSize = std });
                     break;
                 case 10: // 4 Auditorium Side/Backstage/Lobby Rooms (North Lobby & SW GreenRoom support Boss Proctor!)
                     specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_Backstage_NE",   RoomCenter = new Vector3(-2f, 0f, 2f),   DoorwayExit = new Vector3(-2f, 0f, -1.4f),  BoundsSize = std, AllowBoss = false });
@@ -1655,10 +1864,10 @@ namespace SilentSemester.EditorTools
         /// backed neatly against a nearby interior wall so its front pegboard & laptop face into the room.
         /// </summary>
         private static void FindCleanStationPlacement(
-            List<Vector3> candidates, Vector3 playerSpawn, List<Vector3> doorCenters, int envLayer,
+            List<Vector3> candidates, Vector3 playerSpawn, Vector3 exitPos, List<Vector3> doorCenters, int envLayer,
             out Vector3 bestPos, out Quaternion bestRot)
         {
-            bestPos = PickPointAtDistance(candidates, playerSpawn, 2.2f, 5.5f);
+            bestPos = PickPointAtDistance(candidates, playerSpawn, 2.2f, 5.5f, avoidPos: exitPos);
             bestRot = Quaternion.identity;
             if (candidates == null || candidates.Count == 0) return;
 
@@ -1669,7 +1878,10 @@ namespace SilentSemester.EditorTools
             foreach (var p in candidates)
             {
                 float distToPlayer = Vector3.Distance(p, playerSpawn);
-                if (distToPlayer < 2.2f || distToPlayer > 10.0f) continue;
+                if (distToPlayer < 2.2f || distToPlayer > 11.0f) continue;
+
+                // NEVER place UpgradeStation right next to the Emergency Exit Door!
+                if (Vector3.Distance(p, exitPos) < 5.0f) continue;
 
                 // Never block any doorway
                 bool nearDoor = false;
@@ -1766,13 +1978,13 @@ namespace SilentSemester.EditorTools
             Object.DestroyImmediate(pad.GetComponent<Collider>()); pad.GetComponent<Renderer>().sharedMaterial = matTeal;
 
             var exitGo = new GameObject("LevelExit_Zone"); exitGo.transform.SetParent(propsRoot.transform, false); exitGo.transform.position = exitPos;
-            var exCol = exitGo.AddComponent<BoxCollider>(); exCol.isTrigger = true; exCol.size = new Vector3(2.6f, 2.6f, 2.6f); exCol.center = new Vector3(0f, 1.3f, 0f);
+            var exCol = exitGo.AddComponent<BoxCollider>(); exCol.isTrigger = true; exCol.size = new Vector3(1.35f, 2.4f, 1.35f); exCol.center = new Vector3(0f, 1.2f, 0f);
             exitGo.AddComponent<LevelExitZone>();
             var exMarker = GameObject.CreatePrimitive(PrimitiveType.Cube); exMarker.name = "Exit_FloorBeacon"; exMarker.transform.SetParent(exitGo.transform, false);
-            exMarker.transform.localPosition = new Vector3(0f, 0.03f, 0f); exMarker.transform.localScale = new Vector3(2.0f, 0.04f, 2.0f);
+            exMarker.transform.localPosition = new Vector3(0f, 0.03f, 0f); exMarker.transform.localScale = new Vector3(1.15f, 0.04f, 1.15f);
             Object.DestroyImmediate(exMarker.GetComponent<Collider>()); exMarker.GetComponent<Renderer>().sharedMaterial = matGreen;
             var exLightGo = new GameObject("Exit_GreenLight"); exLightGo.transform.SetParent(exitGo.transform, false); exLightGo.transform.localPosition = new Vector3(0f, 2.2f, 0f);
-            var exLight = exLightGo.AddComponent<Light>(); exLight.type = LightType.Point; exLight.color = new Color(0.25f, 0.9f, 0.45f); exLight.intensity = 4.2f; exLight.range = 6f; exLight.shadows = LightShadows.None;
+            var exLight = exLightGo.AddComponent<Light>(); exLight.type = LightType.Point; exLight.color = new Color(0.25f, 0.9f, 0.45f); exLight.intensity = 3.8f; exLight.range = 5.5f; exLight.shadows = LightShadows.None;
 
             var medPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Pickups/Pickup_Health.prefab");
             if (medPrefab != null)

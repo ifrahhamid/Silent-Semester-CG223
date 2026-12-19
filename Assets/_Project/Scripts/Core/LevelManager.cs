@@ -87,6 +87,14 @@ namespace SilentSemester.Core
                 NoiseSystem.Instance?.SetSirenEnabled(CurrentLevel.sirenEnabled);
                 TargetEnemyCount = CurrentLevel.GetTotalPlannedEnemies();
 
+                // Progressive intensity scaling across Levels 1..10 (harder each level, always fair & playable!)
+                if (roomSpawner != null)
+                {
+                    int lvl = CurrentLevel.levelNumber;
+                    int activeCap = lvl <= 2 ? 4 : (lvl <= 5 ? 5 : (lvl <= 8 ? 6 : 7));
+                    roomSpawner.SetMaxSimultaneousEnemies(activeCap);
+                }
+
                 if (EconomyManager.Instance != null)
                     EconomyManager.Instance.OnFusesChanged += HandleFusesChanged;
 
