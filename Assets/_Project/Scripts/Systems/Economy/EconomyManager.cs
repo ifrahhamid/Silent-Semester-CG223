@@ -29,8 +29,10 @@ namespace SilentSemester.Systems.Economy
         [Tooltip("Kills required to earn the Assault Rifle (slot 4, unlocks from Level 3 onward).")]
         [SerializeField] private int killsForAssaultRifle = 12;
 
-        [Header("Loot Drop Prefab")]
+        [Header("Loot Drop Prefabs")]
         [SerializeField] private GameObject coinPickupPrefab;
+        [SerializeField] private GameObject ammoPickupPrefab;
+        [Range(0f, 1f)] [SerializeField] private float ammoDropChance = 0.38f;
 
         public UpgradeData[] Upgrades => upgrades;
         public int Coins { get; private set; }
@@ -85,6 +87,10 @@ namespace SilentSemester.Systems.Economy
             if (coinPickupPrefab != null && PoolManager.Instance != null)
             {
                 PoolManager.Instance.Prewarm(coinPickupPrefab, 20);
+            }
+            if (ammoPickupPrefab != null && PoolManager.Instance != null)
+            {
+                PoolManager.Instance.Prewarm(ammoPickupPrefab, 8);
             }
 
             ApplyAllUpgradesToPlayer();
@@ -202,6 +208,17 @@ namespace SilentSemester.Systems.Economy
 
                 var pickup = coinObj.GetComponent<PickupItem>();
                 if (pickup != null) pickup.Initialize(PickupKind.Coin, reward);
+
+                // Chance to drop a pooled Ammo Box so fast-paced combat stays flowing without ammo starvation!
+                if (ammoPickupPrefab != null && UnityEngine.Random.value <= ammoDropChance)
+                {
+                    Vector3 ammoPos = enemy.transform.position + new Vector3(0.45f, 0.12f, 0.35f);
+                    GameObject ammoObj = PoolManager.Instance != null
+                        ? PoolManager.Instance.Spawn(ammoPickupPrefab, ammoPos, Quaternion.identity)
+                        : Instantiate(ammoPickupPrefab, ammoPos, Quaternion.identity);
+                    var ammoPick = ammoObj.GetComponent<PickupItem>();
+                    if (ammoPick != null) ammoPick.Initialize(PickupKind.AmmoBox, 1);
+                }
             }
             else
             {

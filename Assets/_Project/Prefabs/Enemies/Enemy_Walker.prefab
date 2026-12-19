@@ -94,6 +94,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Combat.Health
   maxHealth: 20
+  invulnerabilitySeconds: 0
 --- !u!114 &6997337735582251483
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -110,6 +111,75 @@ MonoBehaviour:
   obstacleLayer:
     serializedVersion: 2
     m_Bits: 2048
+  bossShockwavePrefab: {fileID: 0}
+--- !u!1 &7128967602455557743
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6279738337624075818}
+  - component: {fileID: 4285880179233016478}
+  - component: {fileID: 2789546655936549477}
+  m_Layer: 9
+  m_Name: HeadHitbox
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6279738337624075818
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7128967602455557743}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.08, z: 0.02}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 215760770864535031}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!135 &4285880179233016478
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7128967602455557743}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.21
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &2789546655936549477
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7128967602455557743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdc9f418d36765840b9533ba88b38b12, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Enemies.ZombieHitbox
+  isHead: 1
+  owner: {fileID: 6997337735582251483}
 --- !u!1001 &2614766876452172863
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -452,9 +522,17 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -6433658312742673976, guid: ba10f30181b430041b7f64835d1b5b6d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6279738337624075818}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ba10f30181b430041b7f64835d1b5b6d, type: 3}
+--- !u!4 &215760770864535031 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -6433658312742673976, guid: ba10f30181b430041b7f64835d1b5b6d, type: 3}
+  m_PrefabInstance: {fileID: 2614766876452172863}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &2576971459769324500 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ba10f30181b430041b7f64835d1b5b6d, type: 3}

@@ -20,6 +20,12 @@ namespace SilentSemester.Enemies
         /// <summary>Global event fired whenever any enemy dies (used by WaveManager, Economy, HUD).</summary>
         public static event Action<EnemyController> OnAnyEnemyKilled;
 
+        /// <summary>Global event fired whenever any player bullet or melee strike hits an enemy: (isHeadshot).</summary>
+        public static event Action<bool> OnAnyHitConfirmed;
+
+        /// <summary>Global event fired when Boss Proctor spawns so HUD activates the Boss Health Bar.</summary>
+        public static event Action<EnemyController> OnBossActivated;
+
         /// <summary>Zero-GC live registry of active EnemyControllers (replaces per-frame FindObjectsByType calls).</summary>
         public static readonly System.Collections.Generic.List<EnemyController> ActiveEnemies = new System.Collections.Generic.List<EnemyController>(32);
 
@@ -29,6 +35,9 @@ namespace SilentSemester.Enemies
         [Header("Detection Layers")]
         [SerializeField] private LayerMask obstacleLayer;
 
+        [Header("Boss VFX (Optional)")]
+        [SerializeField] private GameObject bossShockwavePrefab;
+
         private NavMeshAgent _agent;
         private Health _health;
         private Collider _collider;
@@ -36,6 +45,14 @@ namespace SilentSemester.Enemies
         private AudioSource _audioSource;
         private Transform _playerTransform;
         private Health _playerHealth;
+
+        private Vector3 _knockbackVel;
+        private float _knockbackEndTime;
+        private float _staggerEndTime;
+        private float _nextAllowedStaggerTime;
+        private float _nextFootstepTime;
+        private float _nextChargeTime;
+        private float _nextSlamTime;
 
         private static readonly int AnimSpeed = Animator.StringToHash("Speed");
         private static readonly int AnimAttack = Animator.StringToHash("Attack");
@@ -64,6 +81,16 @@ namespace SilentSemester.Enemies
         public EnemyAttackState AttackState { get; private set; }
         public EnemyScreamState ScreamState { get; private set; }
         public EnemyDeadState DeadState { get; private set; }
+        public BossChargeState BossChargeState { get; private set; }
+        public BossSlamState BossSlamState { get; private set; }
+
+        public Health EnemyHealth => _health;
+        public bool IsStaggered => Time.time < _staggerEndTime;
+        public bool CanBossCharge => enemyData != null && enemyData.archetype == EnemyArchetype.ProctorBoss && BossPhase >= 2 && Time.time >= _nextChargeTime;
+        public bool CanBossSlam => enemyData != null && enemyData.archetype == EnemyArchetype.ProctorBoss && BossPhase >= 3 && Time.time >= _nextSlamTime;
+        public void ConsumeChargeCooldown() => _nextChargeTime = Time.time + (enemyData != null ? enemyData.chargeCooldown : 8.5f);
+        public void ConsumeSlamCooldown() => _nextSlamTime = Time.time + (enemyData != null ? enemyData.slamCooldown : 10f);
+        public LayerMask ObstacleLayerMask => obstacleLayer.value != 0 ? obstacleLayer.value : (1 << LayerMask.NameToLayer("Environment"));
 
         public bool IsDead => _health != null && _health.IsDead;
         public bool IsPlayerDead => _playerHealth != null && _playerHealth.IsDead;
@@ -96,6 +123,8 @@ namespace SilentSemester.Enemies
             AttackState = new EnemyAttackState(this);
             ScreamState = new EnemyScreamState(this);
             DeadState = new EnemyDeadState(this);
+            BossChargeState = new BossChargeState(this);
+            BossSlamState = new BossSlamState(this);
         }
 
         private void OnEnable()
@@ -151,7 +180,17 @@ namespace SilentSemester.Enemies
             SpawnOrigin = transform.position;
             BossPhase = 1;
             IsSirenBonusEnemy = false;
+            _knockbackVel = Vector3.zero;
+            _knockbackEndTime = 0f;
+            _staggerEndTime = 0f;
+            _nextAllowedStaggerTime = 0f;
+            _nextFootstepTime = Time.time + UnityEngine.Random.Range(0.2f, 0.7f);
+            _nextChargeTime = Time.time + 3.5f;
+            _nextSlamTime = Time.time + 5.0f;
             _health.SetMaxHealth(enemyData.maxHealth, refill: true);
+
+            if (enemyData.archetype == EnemyArchetype.ProctorBoss)
+                OnBossActivated?.Invoke(this);
 
             if (_collider != null) _collider.enabled = true;
             if (_agent != null)
@@ -200,7 +239,101 @@ namespace SilentSemester.Enemies
         private void Update()
         {
             if (enemyData == null) return;
+
+            // NavMesh-safe physical knockback decay (never pushes zombies through walls or off NavMesh!)
+            if (Time.time < _knockbackEndTime && _agent != null && _agent.enabled && _agent.isOnNavMesh)
+            {
+                _agent.Move(_knockbackVel * Time.deltaTime);
+                _knockbackVel = Vector3.Lerp(_knockbackVel, Vector3.zero, Time.deltaTime * 12f);
+            }
+
+            if (IsStaggered && !IsDead)
+            {
+                StopMovement();
+                SetAnimSpeed(0f);
+                return;
+            }
+
             FSM.Tick();
+            UpdateZombieFootsteps();
+        }
+
+        private void UpdateZombieFootsteps()
+        {
+            if (IsDead || _audioSource == null) return;
+            float vel = CurrentVelocityMagnitude;
+            if (vel < 0.45f) return;
+            if (Time.time < _nextFootstepTime) return;
+
+            float interval = Mathf.Clamp(0.68f / Mathf.Max(0.8f, vel), 0.24f, 0.75f);
+            _nextFootstepTime = Time.time + interval;
+
+            // Audible only when reasonably close (<= 9.5m) so distant zombies don't clutter audio
+            if (DistanceToPlayer() <= 9.5f)
+            {
+                float vol = enemyData.archetype == EnemyArchetype.ProctorBoss ? 0.65f : 0.28f;
+                _audioSource.pitch = (enemyData.archetype == EnemyArchetype.ProctorBoss ? 0.68f : 0.95f) + UnityEngine.Random.Range(-0.08f, 0.08f);
+                _audioSource.PlayOneShot(ProceduralSfx.GetZombieFootstep(), vol * SaveManager.SfxVolume);
+            }
+        }
+
+        /// <summary>
+        /// Applies weapon damage with headshot multiplier, NavMesh-safe knockback, and brief hit stagger.
+        /// </summary>
+        public void ApplyHitImpact(float rawDamage, Vector3 hitDirection, float knockbackForce, bool isHeadshot)
+        {
+            if (IsDead || _health == null) return;
+
+            float mult = (isHeadshot && enemyData != null) ? Mathf.Max(1f, enemyData.headshotMultiplier) : 1f;
+            float finalDamage = rawDamage * mult;
+
+            OnAnyHitConfirmed?.Invoke(isHeadshot);
+            if (isHeadshot)
+                AudioManager.Instance?.PlayOneShotSfx(ProceduralSfx.GetHeadshotPop(), 0.72f);
+
+            // Apply NavMesh-safe knockback scaled by knockbackResistance
+            float resist = enemyData != null ? enemyData.knockbackResistance : 0f;
+            float effForce = knockbackForce * (1f - resist);
+            if (effForce > 0.15f)
+            {
+                Vector3 flatDir = hitDirection; flatDir.y = 0f;
+                if (flatDir.sqrMagnitude > 0.001f)
+                {
+                    _knockbackVel = flatDir.normalized * effForce;
+                    _knockbackEndTime = Time.time + 0.16f;
+                }
+            }
+
+            // Brief stagger interruption (respecting cooldown so rapid SMG doesn't permanently stunlock)
+            float stagDur = enemyData != null ? enemyData.staggerDuration : 0f;
+            if (stagDur > 0.02f && Time.time >= _nextAllowedStaggerTime && (isHeadshot || effForce >= 2.0f))
+            {
+                _staggerEndTime = Time.time + stagDur;
+                _nextAllowedStaggerTime = Time.time + 0.95f;
+            }
+
+            _health.TakeDamage(finalDamage, PlayerPosition);
+        }
+
+        public void ExecuteBossShockwaveVfx()
+        {
+            if (_audioSource != null)
+            {
+                _audioSource.pitch = 0.95f;
+                _audioSource.PlayOneShot(ProceduralSfx.GetBossSlam(), SaveManager.SfxVolume);
+            }
+            if (bossShockwavePrefab != null && PoolManager.Instance != null)
+            {
+                PoolManager.Instance.Spawn(bossShockwavePrefab, transform.position + Vector3.up * 0.12f, Quaternion.identity);
+            }
+            var imp = FindFirstObjectByType<Unity.Cinemachine.CinemachineImpulseSource>();
+            if (imp != null) imp.GenerateImpulseWithForce(0.45f);
+        }
+
+        public void MoveAgentDirect(Vector3 worldDisplacement)
+        {
+            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+                _agent.Move(worldDisplacement);
         }
 
         /// <summary>
@@ -311,7 +444,7 @@ namespace SilentSemester.Enemies
         public void DamagePlayer(float amount)
         {
             if (_playerHealth != null && !_playerHealth.IsDead)
-                _playerHealth.TakeDamage(amount);
+                _playerHealth.TakeDamage(amount, transform.position);
         }
 
         public void SetAnimSpeed(float speed)

@@ -19,6 +19,48 @@ namespace SilentSemester.Systems
         private static AudioClip _zombieAttackClip;
         private static AudioClip _zombieHitClip;
         private static AudioClip _zombieGroanClip;
+        private static AudioClip _reloadStartClip;
+        private static AudioClip _reloadFinishClip;
+        private static AudioClip _dryFireClip;
+        private static AudioClip _headshotClip;
+        private static AudioClip _batHitClip;
+        private static AudioClip _coinClip;
+        private static AudioClip _medkitClip;
+        private static AudioClip _fuseClip;
+        private static AudioClip _playerHurtClip;
+        private static AudioClip _playerDeathClip;
+        private static AudioClip _stepTileClip;
+        private static AudioClip _stepCarpetClip;
+        private static AudioClip _stepWoodClip;
+        private static AudioClip _zombieStepClip;
+        private static AudioClip _doorCreakClip;
+        private static AudioClip _bossSlamClip;
+
+        public static AudioClip GetReloadStart() => _reloadStartClip ?? (_reloadStartClip = BuildMetallicClick("SFX_ReloadStart", 0.14f, 520f, 340f));
+        public static AudioClip GetReloadFinish() => _reloadFinishClip ?? (_reloadFinishClip = BuildMetallicClick("SFX_ReloadFinish", 0.16f, 680f, 940f));
+        public static AudioClip GetDryFireClick() => _dryFireClip ?? (_dryFireClip = BuildMetallicClick("SFX_DryFire", 0.06f, 1100f, 820f));
+        public static AudioClip GetHeadshotPop() => _headshotClip ?? (_headshotClip = BuildHeadshotPop("SFX_HeadshotPop", 0.14f));
+        public static AudioClip GetBatImpact() => _batHitClip ?? (_batHitClip = BuildThump("SFX_BatHit", 0.18f, 145f, 0.85f));
+        public static AudioClip GetCoinPickup() => _coinClip ?? (_coinClip = BuildTonePair("SFX_Coin", 0.16f, 980f, 1480f, 0.45f));
+        public static AudioClip GetMedkitPickup() => _medkitClip ?? (_medkitClip = BuildTonePair("SFX_Medkit", 0.24f, 440f, 660f, 0.48f));
+        public static AudioClip GetFusePickup() => _fuseClip ?? (_fuseClip = BuildTonePair("SFX_Fuse", 0.28f, 320f, 760f, 0.55f));
+        public static AudioClip GetPlayerHurt() => _playerHurtClip ?? (_playerHurtClip = BuildPlayerHurt("SFX_PlayerHurt", 0.24f));
+        public static AudioClip GetPlayerDeath() => _playerDeathClip ?? (_playerDeathClip = BuildPlayerHurt("SFX_PlayerDeath", 0.65f));
+        public static AudioClip GetDoorCreak() => _doorCreakClip ?? (_doorCreakClip = BuildDoorCreak("SFX_DoorCreak", 0.34f));
+        public static AudioClip GetBossSlam() => _bossSlamClip ?? (_bossSlamClip = BuildThump("SFX_BossSlam", 0.55f, 68f, 0.98f));
+        public static AudioClip GetZombieFootstep() => _zombieStepClip ?? (_zombieStepClip = BuildFootstep("SFX_ZombieStep", 0.11f, 0.12f, 95f, 0.32f));
+
+        public static AudioClip GetFootstep(string surfaceHint)
+        {
+            if (!string.IsNullOrEmpty(surfaceHint))
+            {
+                if (surfaceHint.Contains("Carpet"))
+                    return _stepCarpetClip ?? (_stepCarpetClip = BuildFootstep("SFX_StepCarpet", 0.09f, 0.08f, 85f, 0.28f));
+                if (surfaceHint.Contains("Wood") || surfaceHint.Contains("Stage"))
+                    return _stepWoodClip ?? (_stepWoodClip = BuildFootstep("SFX_StepWood", 0.10f, 0.18f, 155f, 0.40f));
+            }
+            return _stepTileClip ?? (_stepTileClip = BuildFootstep("SFX_StepTile", 0.085f, 0.26f, 210f, 0.38f));
+        }
 
         public static AudioClip GetGunshot(float pitchProfile = 1f)
         {
@@ -275,6 +317,147 @@ namespace SilentSemester.Systems
             AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);
             clip.SetData(data, 0);
             return clip;
+        }
+
+        private static AudioClip BuildMetallicClick(string name, float duration, float f0, float f1)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            var rng = new System.Random(name.GetHashCode());
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float norm = t / duration;
+                float f = Mathf.Lerp(f0, f1, norm);
+                float env = Mathf.Exp(-t * 26f);
+                float clack = Mathf.Sin(2f * Mathf.PI * f * t) * 0.55f + (float)(rng.NextDouble() * 2.0 - 1.0) * 0.45f;
+                data[i] = Mathf.Clamp(clack * env * 0.7f, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildHeadshotPop(string name, float duration)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            var rng = new System.Random(777);
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float env = Mathf.Exp(-t * 28f);
+                float crunch = (float)(rng.NextDouble() * 2.0 - 1.0) * 0.5f;
+                float ping = Mathf.Sin(2f * Mathf.PI * 1320f * t) * 0.45f + Mathf.Sin(2f * Mathf.PI * 195f * t) * 0.55f;
+                data[i] = Mathf.Clamp((crunch + ping) * env * 0.85f, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildThump(string name, float duration, float bassHz, float gain)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            var rng = new System.Random(name.GetHashCode());
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float env = Mathf.Exp(-t * (6.5f / Mathf.Max(0.12f, duration)));
+                float boom = Mathf.Sin(2f * Mathf.PI * bassHz * t * Mathf.Exp(-t * 4.5f));
+                lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), 0.16f);
+                data[i] = Mathf.Clamp((boom * 0.78f + lp * 0.42f) * env * gain, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildTonePair(string name, float duration, float hzA, float hzB, float gain)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float norm = t / duration;
+                float f = norm < 0.45f ? hzA : hzB;
+                float env = Mathf.Sin(norm * Mathf.PI) * Mathf.Exp(-t * 4f);
+                data[i] = Mathf.Clamp(Mathf.Sin(2f * Mathf.PI * f * t) * env * gain, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildPlayerHurt(string name, float duration)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            var rng = new System.Random(name.GetHashCode());
+            float phase = 0f, lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float norm = t / duration;
+                float f = Mathf.Lerp(155f, 88f, norm);
+                phase += 2f * Mathf.PI * f / sr;
+                lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), 0.2f);
+                float env = Mathf.Clamp01(norm / 0.1f) * Mathf.Pow(1f - norm, 1.4f);
+                data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.55f + lp * 0.45f) * env * 0.85f, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildFootstep(string name, float duration, float crispness, float bassHz, float gain)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            var rng = new System.Random(name.GetHashCode());
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float env = Mathf.Exp(-t * 32f);
+                lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), crispness);
+                float thud = Mathf.Sin(2f * Mathf.PI * bassHz * t * Mathf.Exp(-t * 16f));
+                data[i] = Mathf.Clamp((lp * 0.72f + thud * 0.45f) * env * gain, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildDoorCreak(string name, float duration)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            var rng = new System.Random(419);
+            float phase = 0f, lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float norm = t / duration;
+                float f = Mathf.Lerp(210f, 340f, Mathf.Sin(norm * Mathf.PI)) + Mathf.Sin(t * 42f) * 18f;
+                phase += 2f * Mathf.PI * f / sr;
+                lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), 0.14f);
+                float env = Mathf.Sin(norm * Mathf.PI);
+                data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.25f + lp * 0.35f) * env * 0.42f, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
         }
     }
 }

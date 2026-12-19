@@ -8,7 +8,8 @@ namespace SilentSemester.Systems.Economy
     {
         Coin,
         HealthMedkit,
-        Fuse
+        Fuse,
+        AmmoBox
     }
 
     /// <summary>
@@ -102,7 +103,15 @@ namespace SilentSemester.Systems.Economy
                 case PickupKind.Fuse:
                     EconomyManager.Instance?.NotifyFuseCollected();
                     break;
+
+                case PickupKind.AmmoBox:
+                    var wpn = playerObj != null ? playerObj.GetComponent<FirstPersonWeapon>() : null;
+                    if (wpn != null) wpn.RefillReserveAmmo(0.55f);
+                    EconomyManager.Instance?.NotifyToast("+AMMO REFILLED");
+                    break;
             }
+
+            Systems.AudioManager.Instance?.PlayPickupSfx(pickupKind);
 
             if (PoolManager.Instance != null)
                 PoolManager.Instance.Despawn(gameObject);

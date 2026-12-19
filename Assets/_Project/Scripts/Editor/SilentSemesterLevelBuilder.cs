@@ -461,6 +461,12 @@ namespace SilentSemester.EditorTools
             // Base 12m x 8m University Cafeteria (X=[-12..0], Z=[-8..0])
             InstantiateLayoutJson("Layout_Cafeteria.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
 
+            // Remove the layout's old North exit sign (since the North double doors now connect to our Staff Entry spawn room)
+            var oldSigns = new List<GameObject>();
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name.Contains("PF_SM_Sign_EmergencyExit")) oldSigns.Add(t.gameObject);
+            foreach (var s in oldSigns) Object.DestroyImmediate(s);
+
             // Attach a REAL furnished 4m x 4m Staff Entry Room behind Cafeteria's North double doors (X=[-8..-4], Z=[0..+4])
             // so the player spawns safely INSIDE this side room and presses [E] to step out into the Cafeteria!
             PlaceEnvPiece(root, "MOD_Floor_4m_CeramicTile", new Vector3(-4f, 0f, 4f), 0f);
@@ -1219,6 +1225,7 @@ namespace SilentSemester.EditorTools
             var screamerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Enemy_Screamer.prefab");
             var bossPrefab     = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Enemy_ProctorBoss.prefab");
             var coinPrefab     = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Pickups/Pickup_Coin.prefab");
+            var ammoPrefab     = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Pickups/Pickup_Ammo.prefab");
 
             var sSo = new SerializedObject(sirenSys);
             sSo.FindProperty("runnerPrefab").objectReferenceValue = runnerPrefab;
@@ -1238,6 +1245,8 @@ namespace SilentSemester.EditorTools
             };
             var eSo = new SerializedObject(econ);
             eSo.FindProperty("coinPickupPrefab").objectReferenceValue = coinPrefab;
+            var ammoProp = eSo.FindProperty("ammoPickupPrefab");
+            if (ammoProp != null) ammoProp.objectReferenceValue = ammoPrefab;
             var uProp = eSo.FindProperty("upgrades"); uProp.arraySize = upgPaths.Length;
             for (int i = 0; i < upgPaths.Length; i++) uProp.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<UpgradeData>(upgPaths[i]);
             eSo.ApplyModifiedPropertiesWithoutUndo();
@@ -1331,6 +1340,19 @@ namespace SilentSemester.EditorTools
             {
                 var med = (GameObject)PrefabUtility.InstantiatePrefab(medPrefab, propsRoot.transform);
                 med.transform.position = PickPointAtDistance(walkable, playerSpawn, 4.5f, 10.0f, avoidPos: quietPos) + Vector3.up * 0.02f;
+            }
+
+            // Place 2 collectible Campus Ammo Crates per level (balances finite magazines & reload gameplay!)
+            var ammoPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Pickups/Pickup_Ammo.prefab");
+            if (ammoPrefab != null)
+            {
+                var ammoPts = PickSpreadPoints(walkable, playerSpawn, 2, minDistFromPlayer: 3.5f);
+                for (int i = 0; i < ammoPts.Count; i++)
+                {
+                    var ab = (GameObject)PrefabUtility.InstantiatePrefab(ammoPrefab, propsRoot.transform);
+                    ab.name = $"Pickup_Ammo_{i + 1}";
+                    ab.transform.position = ammoPts[i] + Vector3.up * 0.02f;
+                }
             }
 
             if (placeFuses)
@@ -1643,6 +1665,29 @@ namespace SilentSemester.EditorTools
 
             Color cardDark = Hex("#0D1118", 0.86f);
 
+            // 0. FULL-SCREEN PLAYER DAMAGE VIGNETTE & DIRECTIONAL HIT ARROWS (Behind HUD cards, non-blocking)
+            var dmgVignetteSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/UI/Sprites/UI_DamageVignette.png");
+            var dmgVigGo = new GameObject("HUD_DamageVignette"); dmgVigGo.layer = LayerMask.NameToLayer("UI"); dmgVigGo.transform.SetParent(canvasGo.transform, false);
+            var dmgVigImg = dmgVigGo.AddComponent<Image>();
+            dmgVigImg.sprite = dmgVignetteSprite != null ? dmgVignetteSprite : whiteSprite;
+            dmgVigImg.color = new Color(0.85f, 0.08f, 0.10f, 0f);
+            dmgVigImg.raycastTarget = false;
+            dmgVigImg.rectTransform.anchorMin = Vector2.zero; dmgVigImg.rectTransform.anchorMax = Vector2.one;
+            dmgVigImg.rectTransform.offsetMin = dmgVigImg.rectTransform.offsetMax = Vector2.zero;
+
+            Image MakeDmgArrow(string n, Vector2 pos, Vector2 size)
+            {
+                var img = MakeImg(n, canvasGo.transform, new Color(0.95f, 0.16f, 0.18f, 0f));
+                img.raycastTarget = false;
+                img.rectTransform.anchoredPosition = pos;
+                img.rectTransform.sizeDelta = size;
+                return img;
+            }
+            var dmgArrowTop = MakeDmgArrow("DmgArrow_Top", new Vector2(0f, 165f), new Vector2(88f, 10f));
+            var dmgArrowBot = MakeDmgArrow("DmgArrow_Bottom", new Vector2(0f, -165f), new Vector2(88f, 10f));
+            var dmgArrowLft = MakeDmgArrow("DmgArrow_Left", new Vector2(-185f, 0f), new Vector2(10f, 88f));
+            var dmgArrowRgt = MakeDmgArrow("DmgArrow_Right", new Vector2(185f, 0f), new Vector2(10f, 88f));
+
             // 1. TOP-LEFT OBJECTIVE CARD
             var objCard = MakeImg("HUD_ObjectiveCard", canvasGo.transform, cardDark);
             objCard.rectTransform.anchorMin = objCard.rectTransform.anchorMax = objCard.rectTransform.pivot = new Vector2(0f, 1f);
@@ -1683,6 +1728,24 @@ namespace SilentSemester.EditorTools
             var bTxt = MakeTxt("Banner_Text", banner.transform, "!  CAMPUS SIREN TRIGGERED  —  6 RUNNERS INCOMING  !", 19, Hex("#FFF4E6"), TextAnchor.MiddleCenter);
             bTxt.rectTransform.anchorMin = Vector2.zero; bTxt.rectTransform.anchorMax = Vector2.one; bTxt.rectTransform.offsetMin = bTxt.rectTransform.offsetMax = Vector2.zero;
             banner.gameObject.SetActive(false);
+
+            // 2b. TOP-CENTER BOSS PROCTOR HEALTH BAR (Hidden until Boss activates on Level 10)
+            var bossBar = MakeImg("HUD_BossBar", canvasGo.transform, Hex("#0D1118", 0.92f));
+            bossBar.rectTransform.anchorMin = bossBar.rectTransform.anchorMax = bossBar.rectTransform.pivot = new Vector2(0.5f, 1f);
+            bossBar.rectTransform.anchoredPosition = new Vector2(0f, -76f); bossBar.rectTransform.sizeDelta = new Vector2(560f, 56f);
+            var bossNameTxt = MakeTxt("Boss_Name", bossBar.transform, "THE PROCTOR  —  PHASE I", 16, Hex("#F5C249"), TextAnchor.MiddleLeft);
+            bossNameTxt.rectTransform.anchorMin = bossNameTxt.rectTransform.anchorMax = bossNameTxt.rectTransform.pivot = new Vector2(0f, 1f);
+            bossNameTxt.rectTransform.anchoredPosition = new Vector2(14f, -6f); bossNameTxt.rectTransform.sizeDelta = new Vector2(360f, 22f);
+            var bossHpTxt = MakeTxt("Boss_HP", bossBar.transform, "450 / 450 HP", 15, Hex("#F3F4F6"), TextAnchor.MiddleRight);
+            bossHpTxt.rectTransform.anchorMin = bossHpTxt.rectTransform.anchorMax = bossHpTxt.rectTransform.pivot = new Vector2(1f, 1f);
+            bossHpTxt.rectTransform.anchoredPosition = new Vector2(-14f, -6f); bossHpTxt.rectTransform.sizeDelta = new Vector2(160f, 22f);
+            var bossTrack = MakeImg("Boss_Track", bossBar.transform, Hex("#241926"));
+            bossTrack.rectTransform.anchorMin = new Vector2(0f, 0f); bossTrack.rectTransform.anchorMax = new Vector2(1f, 0f); bossTrack.rectTransform.pivot = new Vector2(0.5f, 0f);
+            bossTrack.rectTransform.anchoredPosition = new Vector2(0f, 10f); bossTrack.rectTransform.sizeDelta = new Vector2(-28f, 14f);
+            var bossFill = MakeImg("Boss_Fill", bossTrack.transform, Hex("#D9383E"));
+            bossFill.type = Image.Type.Filled; bossFill.fillMethod = Image.FillMethod.Horizontal; bossFill.fillAmount = 1f;
+            bossFill.rectTransform.anchorMin = Vector2.zero; bossFill.rectTransform.anchorMax = Vector2.one; bossFill.rectTransform.offsetMin = bossFill.rectTransform.offsetMax = Vector2.zero;
+            bossBar.gameObject.SetActive(false);
 
             // 3. TOP-RIGHT COINS & KILLS PILLS
             var coinsPill = MakeImg("HUD_CoinsPill", canvasGo.transform, cardDark);
@@ -1787,9 +1850,13 @@ namespace SilentSemester.EditorTools
                 tabBgs[i] = tb; tabTxts[i] = tt;
             }
 
-            var wName = MakeTxt("Weapon_Name", wCard.transform, "CRICKET BAT", 26, Hex("#F9FAFB"));
+            var wName = MakeTxt("Weapon_Name", wCard.transform, "CRICKET BAT", 24, Hex("#F9FAFB"));
             wName.rectTransform.anchorMin = wName.rectTransform.anchorMax = wName.rectTransform.pivot = new Vector2(0f, 1f);
-            wName.rectTransform.anchoredPosition = new Vector2(18f, -48f); wName.rectTransform.sizeDelta = new Vector2(360f, 34f);
+            wName.rectTransform.anchoredPosition = new Vector2(18f, -48f); wName.rectTransform.sizeDelta = new Vector2(235f, 34f);
+
+            var wAmmo = MakeTxt("Weapon_Ammo", wCard.transform, "MELEE  ∞", 22, Hex("#38D98E"), TextAnchor.MiddleRight);
+            wAmmo.rectTransform.anchorMin = wAmmo.rectTransform.anchorMax = wAmmo.rectTransform.pivot = new Vector2(1f, 1f);
+            wAmmo.rectTransform.anchoredPosition = new Vector2(-18f, -48f); wAmmo.rectTransform.sizeDelta = new Vector2(160f, 34f);
 
             var wNoise = MakeTxt("Weapon_Noise", wCard.transform, "25 DMG   |   0 NOISE   |   SILENT", 14, Hex("#38D98E"));
             wNoise.rectTransform.anchorMin = wNoise.rectTransform.anchorMax = wNoise.rectTransform.pivot = new Vector2(0f, 1f);
@@ -1813,6 +1880,22 @@ namespace SilentSemester.EditorTools
             Tick("Lft", new Vector2(-10f, 0f), new Vector2(8f, 2f));
             Tick("Rgt", new Vector2(10f, 0f), new Vector2(8f, 2f));
 
+            // Crosshair Hitmarker X (flashes white on hit, gold on 2x headshot!)
+            var hmGo = new GameObject("Hitmarker"); hmGo.layer = LayerMask.NameToLayer("UI"); hmGo.transform.SetParent(canvasGo.transform, false);
+            var hmRt = hmGo.AddComponent<RectTransform>(); hmRt.sizeDelta = new Vector2(36f, 36f);
+            var hmImgs = new Image[4];
+            Vector2[] hmPos = { new Vector2(8f, 8f), new Vector2(-8f, 8f), new Vector2(8f, -8f), new Vector2(-8f, -8f) };
+            float[] hmRot = { -45f, 45f, 45f, -45f };
+            for (int i = 0; i < 4; i++)
+            {
+                var h = MakeImg($"HM_{i}", hmGo.transform, new Color(1f, 1f, 1f, 0f));
+                h.raycastTarget = false;
+                h.rectTransform.anchoredPosition = hmPos[i];
+                h.rectTransform.sizeDelta = new Vector2(11f, 2.5f);
+                h.rectTransform.localRotation = Quaternion.Euler(0f, 0f, hmRot[i]);
+                hmImgs[i] = h;
+            }
+
             // Floating Toast + Station Prompt + Controls
             var toastTxt = MakeTxt("Toast_Text", canvasGo.transform, "", 22, Hex("#F5C249"), TextAnchor.MiddleCenter);
             toastTxt.rectTransform.anchorMin = toastTxt.rectTransform.anchorMax = toastTxt.rectTransform.pivot = new Vector2(0.5f, 0f);
@@ -1829,8 +1912,8 @@ namespace SilentSemester.EditorTools
             var ctrlOv = MakeImg("Controls_Overlay", canvasGo.transform, Hex("#0A0E16", 0.92f));
             ctrlOv.rectTransform.sizeDelta = new Vector2(540f, 360f);
             var ctrlTxt = MakeTxt("Txt", ctrlOv.transform,
-                "CONTROLS\n\nWASD / Arrows : Move\nShift : Sprint (Uses Stamina)\nMouse + LMB : Swing Bat / Shoot Gun\n1-4 / Scroll : Switch Weapons (Earn Guns by Killing Zombies)\nG : Throw Alarm-Clock Decoy\nF : Toggle Flashlight\nB / E : Open Upgrade Shop\nESC : Pause & Settings",
-                18, Hex("#E5E7EB"), TextAnchor.MiddleCenter, FontStyle.Normal);
+                "CONTROLS\n\nWASD / Arrows : Move  |  Shift : Sprint  |  C / Ctrl : Crouch\nMouse + LMB : Swing Bat / Shoot Gun  |  R : Reload\n1-4 / Scroll : Switch Weapons  |  I : Inspect Weapon\nG : Throw Alarm-Clock Decoy  |  F : Toggle Flashlight\nE : Open Doors / Shop Station  |  B : Upgrade Shop\nESC : Pause & Settings",
+                17, Hex("#E5E7EB"), TextAnchor.MiddleCenter, FontStyle.Normal);
             ctrlTxt.rectTransform.anchorMin = Vector2.zero; ctrlTxt.rectTransform.anchorMax = Vector2.one; ctrlTxt.rectTransform.offsetMin = ctrlTxt.rectTransform.offsetMax = Vector2.zero;
             ctrlOv.gameObject.SetActive(false);
 
@@ -1951,10 +2034,23 @@ namespace SilentSemester.EditorTools
             hSo.FindProperty("compassHeadingText").objectReferenceValue = compassTxt;
             hSo.FindProperty("exitDistanceText").objectReferenceValue = exitDistTxt;
             hSo.FindProperty("crosshairRect").objectReferenceValue = chRt;
+            hSo.FindProperty("hitmarkerRect").objectReferenceValue = hmRt;
+            var hmProp = hSo.FindProperty("hitmarkerImages"); hmProp.arraySize = hmImgs.Length;
+            for (int i = 0; i < hmImgs.Length; i++) hmProp.GetArrayElementAtIndex(i).objectReferenceValue = hmImgs[i];
+            hSo.FindProperty("damageVignetteImage").objectReferenceValue = dmgVigImg;
+            hSo.FindProperty("dmgArrowTop").objectReferenceValue = dmgArrowTop;
+            hSo.FindProperty("dmgArrowBottom").objectReferenceValue = dmgArrowBot;
+            hSo.FindProperty("dmgArrowLeft").objectReferenceValue = dmgArrowLft;
+            hSo.FindProperty("dmgArrowRight").objectReferenceValue = dmgArrowRgt;
+            hSo.FindProperty("bossBarRoot").objectReferenceValue = bossBar.gameObject;
+            hSo.FindProperty("bossBarFill").objectReferenceValue = bossFill;
+            hSo.FindProperty("bossNameText").objectReferenceValue = bossNameTxt;
+            hSo.FindProperty("bossHpText").objectReferenceValue = bossHpTxt;
             var tbProp = hSo.FindProperty("weaponTabBgs"); tbProp.arraySize = tabBgs.Length;
             var ttProp = hSo.FindProperty("weaponTabTexts"); ttProp.arraySize = tabTxts.Length;
             for (int i = 0; i < 4; i++) { tbProp.GetArrayElementAtIndex(i).objectReferenceValue = tabBgs[i]; ttProp.GetArrayElementAtIndex(i).objectReferenceValue = tabTxts[i]; }
             hSo.FindProperty("weaponNameText").objectReferenceValue = wName;
+            hSo.FindProperty("weaponAmmoText").objectReferenceValue = wAmmo;
             hSo.FindProperty("weaponNoiseText").objectReferenceValue = wNoise;
             hSo.FindProperty("decoyStatusText").objectReferenceValue = decoyTxt;
             hSo.FindProperty("torchStatusText").objectReferenceValue = torchTxt;

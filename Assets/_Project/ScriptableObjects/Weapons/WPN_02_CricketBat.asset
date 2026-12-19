@@ -21,6 +21,11 @@ MonoBehaviour:
   range: 1.45
   spreadDegrees: 0.5
   meleeRadius: 0.3
+  knockbackForce: 4.5
+  magazineSize: 0
+  startingReserveAmmo: 0
+  maxReserveAmmo: 0
+  reloadDuration: 0
   noisePerShot: 0
   hearingRadius: 0
   impulseForce: 0.14
@@ -29,9 +34,10 @@ MonoBehaviour:
   unlockedByDefault: 1
   minUnlockLevel: 1
   viewModelPrefab: {fileID: 2076587541341681163, guid: 28aa52196369d224d8acc00f4eba9639, type: 3}
-  viewModelOffset: {x: 0.1, y: -0.32, z: 0.12}
-  viewModelEuler: {x: 108, y: -15, z: 12}
-  viewModelScale: {x: 0.65, y: 0.65, z: 0.65}
+  fpAnimatorOverride: {fileID: 22100000, guid: 515e1f660e810b044a14c1b89ebd4939, type: 2}
+  viewModelOffset: {x: 0.05, y: -0.06, z: 0.04}
+  viewModelEuler: {x: 60, y: 0, z: -24}
+  viewModelScale: {x: 0.58, y: 0.58, z: 0.58}
   muzzleColor: {r: 1, g: 0.67, b: 0.27, a: 1}
   fireClip: {fileID: 0}
   synthPitch: 1

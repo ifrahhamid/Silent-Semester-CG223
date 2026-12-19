@@ -40,6 +40,13 @@ In accordance with the CG223 Semester Project Academic Integrity & AI-Use Disclo
 7. **Unity Profiler Optimization & Final Windows Build**
    - Used `ProfilerRecorder` on Level 10 to identify URP shadow-atlas overflow (`2,669` draw calls, `64` shadow maps) and per-frame `FindObjectsByType` allocations.
    - Reduced draw calls by **67.0%** (`2,669 → 881`), SetPass calls by **55.0%** (`109 → 49`), triangles by **69.4%**, and frame time by **37.9%** (`3.01 ms → 1.87 ms`) with zero shadow-atlas warnings.
+8. **Complete Mechanics Audit & 6-Phase FPS Polish Pass**
+   - Produced a full read-only audit ([Silent_Semester_Existing_Mechanics_Audit.md](Silent_Semester_Existing_Mechanics_Audit.md)) and executed a 6-phase in-place upgrade preserving all 10 existing levels and core GDD rules:
+     - **Phase 1 (Bug Fixes):** Fixed Pistol semi-auto input, Shop weapon level-tier sync, full `SFX` volume slider routing, dynamic Boss HP objective string (`450 HP`), Siren Runner kill-counter separation, missing Siren props (L5/L7), physical exit double doors (L3/L5/L7), medkit trigger deduplication, Dorm 101 dynamic `NavMeshLink`, and Firebase RTDB JSON parsing.
+     - **Phase 2 (FPS Arms & Combat):** Integrated `SK_FP_Arms` with `AC_FP_Weapons` / `AOC_*` overrides (fixed Blender 180° Y rig orientation + verified all 4 weapons visually in Play Mode), finite magazines & `[R]` reload, `Pickup_Ammo` crates + 38% zombie ammo drops, `ZombieHitbox` 2× headshots, crosshair hitmarkers, and NavMesh-safe knockback + stagger.
+     - **Phase 3 (Player Experience):** Added red damage vignette + 4-way directional damage arrows, `0.45s` player i-frames, smooth `[C]`/`Left Ctrl` crouch with ceiling clearance check, surface-aware player footsteps, zombie footsteps, door creaks, and pickup/hurt/death SFX.
+     - **Phase 4 (Boss Proctor):** Added top-center Boss Health Bar (`PHASE I / II / III`), Phase 2 `BossChargeState` (telegraph + charge + wall-stun window), and Phase 3 `BossSlamState` (shockwave AoE + noise burst).
+     - **Phase 5 & 6 (Visual Polish & QA):** Repaired URP `Volume_NightCampus.asset` (`ACES` + `Bloom` + `Vignette` + `ColorAdjustments`), added pooled `BloodImpactVFX`, `MuzzleFlashVFX`, `BossShockwaveVFX`, and bullet tracer `TrailRenderer`, added subtle *Zombieland*-inspired survival rule toasts, verified all 10 levels (`MissingScripts=0`), and rebuilt `SilentSemester.exe`.
 
 ---
 

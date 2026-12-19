@@ -22,7 +22,7 @@
    - **Screamers** emit **+4 noise/sec** while alive until eliminated.
    - Throw an **Alarm-Clock Decoy (`[G]`)** using `Rigidbody` physics to lure nearby zombies away from your position.
 3. **Economy & Upgrade Shop (`[B]` or `[E]` at Upgrade Station):** Collect dropped coins and purchase **4 ScriptableObject upgrades** (Damage, Max Health, Move Speed, Fire Rate) persisted via `PlayerPrefs`.
-4. **Unlock the Emergency Exit & Defeat The Proctor:** Clear each level's waves or collect 3 Fuses (`Levels 7 & 8`) to unlock the green Emergency Exit doors, culminating in a 3-phase boss fight against **The Proctor (600 HP)** in the Grand Auditorium (`Level 10`).
+4. **Unlock the Emergency Exit & Defeat The Proctor:** Clear each level's waves or collect 3 Fuses (`Levels 7 & 8`) to unlock the green Emergency Exit doors, culminating in a 3-phase boss fight against **The Proctor (450 HP)** with Charge and Ground Slam special attacks in the Grand Auditorium (`Level 10`).
 
 ---
 
@@ -32,8 +32,11 @@
 | :--- | :--- |
 | **W A S D / Arrow Keys** | Move |
 | **Left Shift** | Sprint (uses Stamina bar) |
+| **C (toggle) / Left Ctrl (hold)** | Crouch (stealth movement & low headroom check) |
 | **Mouse** | First-person look |
-| **Left Click (LMB)** | Swing Cricket Bat / Shoot firearm |
+| **Left Click (LMB)** | Swing Cricket Bat / Shoot firearm (Semi-auto Pistol, Full-auto SMG/Rifle) |
+| **R** | Reload current firearm (finite magazines & reserve ammo) |
+| **I** | Inspect equipped weapon |
 | **1 – 4 / Mouse Scroll** | Switch unlocked weapons (`1 Bat`, `2 Pistol`, `3 SMG`, `4 Rifle`) |
 | **E** | Open Dorm Spawn Door / Open Upgrade Station Shop |
 | **B** | Open Upgrade Shop anywhere |
@@ -67,10 +70,11 @@ Every level has its own dedicated Unity scene, distinct 3D architecture, NavMesh
 
 | CG223 Topic | Implementation in Silent Semester |
 | :--- | :--- |
-| **Physics / Collisions & Triggers** | `AlarmClockDecoy` (`Rigidbody` ballistic throw & bounce), `PickupItem` (`OnTriggerEnter` for Coins/Medkits/Fuses), `QuietZone`, `LevelExitZone`, `UpgradeStationTrigger` |
-| **Responsive FPS Controller** | [FirstPersonController.cs](Assets/_Project/Scripts/Player/FirstPersonController.cs) (`CharacterController`, sprint stamina, headbob, Mouse Sensitivity/FOV hooks, fall-recovery safety) |
-| **Cinemachine 3 Follow & Shake** | `CinemachineCamera` + `CinemachineHardLockToTarget` + `CinemachineRotateWithFollowTarget` + `CinemachineImpulseListener` driven by weapon recoil & Siren blasts |
-| **FSM + NavMesh Enemy AI** | Modular `IEnemyState` FSM ([EnemyStateMachine.cs](Assets/_Project/Scripts/Enemies/FSM/EnemyStateMachine.cs), [EnemyStates.cs](Assets/_Project/Scripts/Enemies/FSM/EnemyStates.cs)): `Idle`, `Patrol` (free NavMesh roaming), `Investigate` (Decoy/Gunshot), `Chase` (Proctor speed = `base * (1 + noise/100) * phase`), `Attack` (impact-frame delay + growl/hit SFX), `Scream` (`+4 noise/s`), `Dead` |
+| **Physics / Collisions & Triggers** | `AlarmClockDecoy` (`Rigidbody` ballistic throw & bounce), `PickupItem` (`OnTriggerEnter` for Coins/Medkits/Fuses/Ammo Crates), `ZombieHitbox` (headshot collider on `mixamorig:Head`), `QuietZone`, `LevelExitZone`, `UpgradeStationTrigger` |
+| **Responsive FPS Controller** | [FirstPersonController.cs](Assets/_Project/Scripts/Player/FirstPersonController.cs) (`CharacterController`, sprint stamina, smooth Crouch with ceiling SphereCast clearance, headbob, surface-aware footsteps, 0.45s hurt i-frames, Mouse Sensitivity/FOV hooks, fall-recovery safety) |
+| **First-Person Arms & Combat** | [FirstPersonWeapon.cs](Assets/_Project/Scripts/Combat/FirstPersonWeapon.cs) (`SK_FP_Arms` + `AC_FP_Weapons` / `AOC_*` overrides for Idle/Run/Shoot/Reload/Inspect/Death, weapon sway/bob, finite magazines & `[R]` reload, 2× headshot multiplier, crosshair hitmarker, knockback & stagger, blood/muzzle flash/tracer VFX) |
+| **Cinemachine 3 Follow & Shake** | `CinemachineCamera` + `CinemachineHardLockToTarget` + `CinemachineRotateWithFollowTarget` + `CinemachineImpulseListener` driven by weapon recoil, player hurt punch, Boss slam, & Siren blasts |
+| **FSM + NavMesh Enemy AI** | Modular `IEnemyState` FSM ([EnemyStateMachine.cs](Assets/_Project/Scripts/Enemies/FSM/EnemyStateMachine.cs), [EnemyStates.cs](Assets/_Project/Scripts/Enemies/FSM/EnemyStates.cs)): `Idle`, `Patrol` (free NavMesh roaming), `Investigate` (Decoy/Gunshot), `Chase` (Proctor speed = `base * (1 + noise/100) * phase`), `Attack`, `Scream` (`+4 noise/s`), `BossChargeState` (Phase 2+ telegraph + rush + wall-stun window), `BossSlamState` (Phase 3 shockwave AoE + noise burst), `Dead` |
 | **Animator (3+ States)** | Rigged Humanoid `AnimatorController`s for all 4 zombies (`Idle`, `Walk`/`Run`, `Attack`/`Scream`, `Hit`, `Death`) and player arms |
 | **ScriptableObjects** | `WeaponData` (`WPN_01..04`), `EnemyData` (`ENEMY_01..04`), `UpgradeData` (`UPG_01..04`), `LevelData` (`LVL_01..10`) |
 | **Object Pooling** | [PoolManager.cs](Assets/_Project/Scripts/Systems/Pooling/PoolManager.cs) + `IPoolable` prewarming and recycling enemies, projectiles, hit sparks, decoys, and coins |
@@ -114,6 +118,9 @@ Captured live in Play Mode on the heaviest scene (**Level 10 — Grand Auditoriu
 - **Editor Utilities:**
   - `Tools → Silent Semester → Build All 10 Unique Campus Levels` — Rebuilds all 10 unique campus scenes, NavMesh, static batching, and Build Settings.
   - `Tools → Silent Semester → Reset Saved Progress (Fresh Bat-Only Run)` — Clears `PlayerPrefs` for a fresh Level 1 demonstration.
+- **Configuring a Live Online Leaderboard (Optional):**
+  - By default, `OnlineLeaderboardService.cs` runs cleanly in **Offline Fallback (`PlayerPrefs`)** mode with zero hardcoded credentials.
+  - To enable live cloud scores, create a free Firebase Realtime Database, set `leaderboardEndpointUrl` on `OnlineLeaderboardService` to `https://<your-project-id>-default-rtdb.firebaseio.com/leaderboard.json`, and configure database read/write rules. Both Firebase keyed-object JSON and `{"entries":[...]}` REST JSON payloads are supported automatically.
 
 ---
 

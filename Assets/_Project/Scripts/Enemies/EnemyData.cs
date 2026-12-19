@@ -55,6 +55,27 @@ namespace SilentSemester.Enemies
         public float phase3SpeedMultiplier = 1.4f;
         public float phaseTransitionNoiseBurst = 15f;
 
+        [Header("Combat & Hit Reactions")]
+        [Tooltip("Damage multiplier when hit in the head hitbox.")]
+        public float headshotMultiplier = 2.0f;
+
+        [Tooltip("0 = full knockback, 1 = immune (Boss Proctor = 0.85).")]
+        [Range(0f, 1f)] public float knockbackResistance = 0f;
+
+        [Tooltip("Brief movement stagger seconds when hit (0 for Boss).")]
+        public float staggerDuration = 0.22f;
+
+        [Header("Boss Special Attacks (Phase 2+ Charge, Phase 3 Ground Slam)")]
+        public float chargeCooldown = 8.5f;
+        public float chargeTelegraphDuration = 0.85f;
+        public float chargeDuration = 1.15f;
+        public float chargeSpeedMultiplier = 2.4f;
+        public float chargeDamage = 24f;
+        public float slamCooldown = 10f;
+        public float slamTelegraphDuration = 1.0f;
+        public float slamRadius = 4.2f;
+        public float slamDamage = 22f;
+
         [Header("Death & Pooling")]
         public float deathDespawnDelay = 3.0f;
     }

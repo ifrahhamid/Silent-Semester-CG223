@@ -2,6 +2,7 @@ using SilentSemester.Core;
 using SilentSemester.Enemies;
 using SilentSemester.Systems;
 using SilentSemester.Systems.Economy;
+using SilentSemester.Systems.Persistence;
 using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -46,6 +47,7 @@ namespace SilentSemester.Environment
         private Quaternion _closedRotation;
         private Quaternion _openRotation;
         private Collider[] _colliders;
+        private AudioSource _doorAudio;
         private Transform _player;
         private bool _isOpen;
         private bool _manualOpenState;
@@ -70,6 +72,17 @@ namespace SilentSemester.Environment
             _colliders = GetComponentsInChildren<Collider>(true);
             if (dynamicNavLink != null && requireInteractKey)
                 dynamicNavLink.enabled = false;
+
+            if (behavior != DoorBehavior.LockedExteriorDoor)
+            {
+                _doorAudio = GetComponent<AudioSource>();
+                if (_doorAudio == null) _doorAudio = gameObject.AddComponent<AudioSource>();
+                _doorAudio.spatialBlend = 0.9f;
+                _doorAudio.rolloffMode = AudioRolloffMode.Linear;
+                _doorAudio.minDistance = 2f;
+                _doorAudio.maxDistance = 16f;
+                _doorAudio.playOnAwake = false;
+            }
         }
 
         private void Start()
@@ -156,6 +169,16 @@ namespace SilentSemester.Environment
                 }
                 if (dynamicNavLink != null && requireInteractKey)
                     dynamicNavLink.enabled = _isOpen;
+
+                if (_doorAudio != null)
+                {
+                    float vol = 0.45f * SaveManager.SfxVolume;
+                    if (vol > 0.005f)
+                    {
+                        _doorAudio.pitch = _isOpen ? Random.Range(0.95f, 1.08f) : Random.Range(0.78f, 0.88f);
+                        _doorAudio.PlayOneShot(ProceduralSfx.GetDoorCreak(), vol);
+                    }
+                }
             }
 
             Quaternion target = _isOpen ? _openRotation : _closedRotation;

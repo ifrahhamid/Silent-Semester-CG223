@@ -200,6 +200,22 @@ namespace SilentSemester.Enemies.FSM
                 return;
             }
 
+            // Boss Proctor Special Attacks: Phase 3 Ground Slam (close-mid) & Phase 2+ Bull Charge (mid-range)
+            if (_enemy.Data.archetype == EnemyArchetype.ProctorBoss)
+            {
+                float dist = _enemy.DistanceToPlayer();
+                if (_enemy.CanBossSlam && dist <= _enemy.Data.slamRadius * 1.1f)
+                {
+                    _enemy.FSM.ChangeState(_enemy.BossSlamState);
+                    return;
+                }
+                if (_enemy.CanBossCharge && dist >= 3.5f && dist <= 13f && _enemy.CanSeePlayer())
+                {
+                    _enemy.FSM.ChangeState(_enemy.BossChargeState);
+                    return;
+                }
+            }
+
             if (Time.time >= _nextRepath)
             {
                 _enemy.MoveTo(_enemy.PlayerPosition);
@@ -343,6 +359,146 @@ namespace SilentSemester.Enemies.FSM
             {
                 _enemy.ReturnToPool();
             }
+        }
+
+        public void Exit() { }
+    }
+
+    /// <summary>
+    /// Boss Proctor Phase 2+ Attack: telegraphs with a loud roar & HUD warning, then bull-charges
+    /// straight toward the player's locked position. Stuns briefly if slamming into a wall!
+    /// </summary>
+    public class BossChargeState : IEnemyState
+    {
+        private readonly EnemyController _enemy;
+        private float _chargeStartTime;
+        private float _chargeEndTime;
+        private float _stunEndTime;
+        private Vector3 _chargeDir;
+        private bool _charging;
+        private bool _stunned;
+        private bool _hitPlayer;
+
+        public string StateName => "BossCharge";
+        public BossChargeState(EnemyController enemy) => _enemy = enemy;
+
+        public void Enter()
+        {
+            _enemy.ConsumeChargeCooldown();
+            _enemy.StopMovement();
+            _enemy.SetAnimSpeed(0f);
+            _enemy.PlayScreamSfx();
+            Systems.Economy.EconomyManager.Instance?.NotifyToast("! THE PROCTOR IS CHARGING — DODGE SIDEWAYS !");
+
+            _charging = false;
+            _stunned = false;
+            _hitPlayer = false;
+            _chargeStartTime = Time.time + _enemy.Data.chargeTelegraphDuration;
+            _chargeEndTime = _chargeStartTime + _enemy.Data.chargeDuration;
+        }
+
+        public void Tick()
+        {
+            if (_enemy.IsPlayerDead) { _enemy.FSM.ChangeState(_enemy.IdleState); return; }
+
+            if (_stunned)
+            {
+                _enemy.SetAnimSpeed(0f);
+                if (Time.time >= _stunEndTime) _enemy.FSM.ChangeState(_enemy.ChaseState);
+                return;
+            }
+
+            if (!_charging)
+            {
+                _enemy.FaceTarget(_enemy.PlayerPosition, 14f);
+                if (Time.time >= _chargeStartTime)
+                {
+                    _charging = true;
+                    _chargeDir = (_enemy.PlayerPosition - _enemy.transform.position);
+                    _chargeDir.y = 0f;
+                    _chargeDir = _chargeDir.sqrMagnitude > 0.01f ? _chargeDir.normalized : _enemy.transform.forward;
+                    _enemy.PlayAttackGrowlSfx(1.0f);
+                }
+                return;
+            }
+
+            float speed = _enemy.ComputeCurrentChaseSpeed() * _enemy.Data.chargeSpeedMultiplier;
+            _enemy.SetAnimSpeed(speed);
+
+            // Check for wall collision ahead -> brief stun opening!
+            if (Physics.Raycast(_enemy.transform.position + Vector3.up * 1.1f, _chargeDir, 0.95f, _enemy.ObstacleLayerMask, QueryTriggerInteraction.Ignore))
+            {
+                _stunned = true;
+                _stunEndTime = Time.time + 1.1f;
+                _enemy.ExecuteBossShockwaveVfx();
+                Systems.Economy.EconomyManager.Instance?.NotifyToast("PROCTOR STUNNED! AIM FOR THE HEAD!");
+                return;
+            }
+
+            _enemy.MoveAgentDirect(_chargeDir * (speed * Time.deltaTime));
+
+            if (!_hitPlayer && _enemy.DistanceToPlayer() <= 1.85f)
+            {
+                _hitPlayer = true;
+                _enemy.PlayHitImpactSfx();
+                _enemy.DamagePlayer(_enemy.Data.chargeDamage);
+            }
+
+            if (Time.time >= _chargeEndTime)
+                _enemy.FSM.ChangeState(_enemy.ChaseState);
+        }
+
+        public void Exit() { }
+    }
+
+    /// <summary>
+    /// Boss Proctor Phase 3 Attack: telegraphs for 1s with a roar & warning, then slams the floor
+    /// creating a 4.2m shockwave + camera shake + +15 noise burst!
+    /// </summary>
+    public class BossSlamState : IEnemyState
+    {
+        private readonly EnemyController _enemy;
+        private float _slamTime;
+        private float _finishTime;
+        private bool _slammed;
+
+        public string StateName => "BossSlam";
+        public BossSlamState(EnemyController enemy) => _enemy = enemy;
+
+        public void Enter()
+        {
+            _enemy.ConsumeSlamCooldown();
+            _enemy.StopMovement();
+            _enemy.SetAnimSpeed(0f);
+            _enemy.PlayScreamSfx();
+            Systems.Economy.EconomyManager.Instance?.NotifyToast("! GROUND SLAM INCOMING — GET BACK !");
+
+            _slammed = false;
+            _slamTime = Time.time + _enemy.Data.slamTelegraphDuration;
+            _finishTime = _slamTime + 0.65f;
+        }
+
+        public void Tick()
+        {
+            if (_enemy.IsPlayerDead) { _enemy.FSM.ChangeState(_enemy.IdleState); return; }
+
+            _enemy.FaceTarget(_enemy.PlayerPosition, 10f);
+
+            if (!_slammed && Time.time >= _slamTime)
+            {
+                _slammed = true;
+                _enemy.TriggerAttackAnim();
+                _enemy.ExecuteBossShockwaveVfx();
+                NoiseSystem.Instance?.AddNoise(15f, _enemy.transform.position, 24f);
+
+                if (_enemy.DistanceToPlayer() <= _enemy.Data.slamRadius)
+                {
+                    _enemy.DamagePlayer(_enemy.Data.slamDamage);
+                }
+            }
+
+            if (Time.time >= _finishTime)
+                _enemy.FSM.ChangeState(_enemy.ChaseState);
         }
 
         public void Exit() { }

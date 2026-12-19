@@ -16,7 +16,7 @@ MonoBehaviour:
   archetype: 3
   maxHealth: 450
   chaseSpeed: 1.75
-  patrolSpeed: 1.0
+  patrolSpeed: 1
   sightRange: 20
   coinReward: 50
   attackDamage: 18
@@ -34,4 +34,16 @@ MonoBehaviour:
   phase2SpeedMultiplier: 1.2
   phase3SpeedMultiplier: 1.4
   phaseTransitionNoiseBurst: 15
+  headshotMultiplier: 1.5
+  knockbackResistance: 0.85
+  staggerDuration: 0
+  chargeCooldown: 8.5
+  chargeTelegraphDuration: 0.85
+  chargeDuration: 1.15
+  chargeSpeedMultiplier: 2.4
+  chargeDamage: 24
+  slamCooldown: 10
+  slamTelegraphDuration: 1
+  slamRadius: 4.2
+  slamDamage: 22
   deathDespawnDelay: 4

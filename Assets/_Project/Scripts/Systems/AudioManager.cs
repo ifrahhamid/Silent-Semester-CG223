@@ -55,6 +55,25 @@ namespace SilentSemester.Systems
                 _sfxSource.PlayOneShot(ProceduralSfx.GetMeleeSwing(), 0.25f * SaveManager.SfxVolume);
         }
 
+        public void PlayPickupSfx(Economy.PickupKind kind)
+        {
+            if (_sfxSource == null) return;
+            AudioClip clip = kind switch
+            {
+                Economy.PickupKind.Coin => ProceduralSfx.GetCoinPickup(),
+                Economy.PickupKind.AmmoBox => ProceduralSfx.GetReloadFinish(),
+                Economy.PickupKind.Fuse => ProceduralSfx.GetFusePickup(),
+                _ => ProceduralSfx.GetMedkitPickup()
+            };
+            _sfxSource.PlayOneShot(clip, 0.72f * SaveManager.SfxVolume);
+        }
+
+        public void PlayOneShotSfx(AudioClip clip, float volumeScale = 1f)
+        {
+            if (_sfxSource != null && clip != null)
+                _sfxSource.PlayOneShot(clip, Mathf.Clamp01(volumeScale) * SaveManager.SfxVolume);
+        }
+
         private static AudioClip BuildCampusAmbienceDrone()
         {
             const int sampleRate = 22050;

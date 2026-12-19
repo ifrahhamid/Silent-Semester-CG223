@@ -1,5 +1,6 @@
 using SilentSemester.Combat;
 using SilentSemester.Core;
+using SilentSemester.Enemies;
 using SilentSemester.Player;
 using SilentSemester.Systems;
 using SilentSemester.Systems.Economy;
@@ -46,13 +47,29 @@ namespace SilentSemester.UI
         [SerializeField] private Text compassHeadingText;
         [SerializeField] private Text exitDistanceText;
 
-        [Header("Crosshair (Center)")]
+        [Header("Crosshair & Hitmarker (Center)")]
         [SerializeField] private RectTransform crosshairRect;
+        [SerializeField] private RectTransform hitmarkerRect;
+        [SerializeField] private Image[] hitmarkerImages;
+
+        [Header("Player Damage Feedback")]
+        [SerializeField] private Image damageVignetteImage;
+        [SerializeField] private Image dmgArrowTop;
+        [SerializeField] private Image dmgArrowBottom;
+        [SerializeField] private Image dmgArrowLeft;
+        [SerializeField] private Image dmgArrowRight;
+
+        [Header("Boss Proctor HUD (Top-Center)")]
+        [SerializeField] private GameObject bossBarRoot;
+        [SerializeField] private Image bossBarFill;
+        [SerializeField] private Text bossNameText;
+        [SerializeField] private Text bossHpText;
 
         [Header("Weapon & Decoy Card (Bottom-Right)")]
         [SerializeField] private Image[] weaponTabBgs;
         [SerializeField] private Text[] weaponTabTexts;
         [SerializeField] private Text weaponNameText;
+        [SerializeField] private Text weaponAmmoText;
         [SerializeField] private Text weaponNoiseText;
         [SerializeField] private Text decoyStatusText;
         [SerializeField] private Text torchStatusText;
@@ -85,11 +102,20 @@ namespace SilentSemester.UI
         private Transform _exitTransform;
         private Light _playerFlashlight;
         private float _toastHideTime;
+        private float _hitmarkerAlpha;
+        private Color _hitmarkerColor = Color.white;
+        private float _damageVignetteAlpha;
+        private float _arrowTopAlpha;
+        private float _arrowBottomAlpha;
+        private float _arrowLeftAlpha;
+        private float _arrowRightAlpha;
+        private EnemyController _activeBoss;
 
         private static readonly Color EmeraldGood = new Color(0.22f, 0.85f, 0.56f, 1f);
         private static readonly Color TealHero = new Color(0.165f, 0.659f, 0.608f, 1f);
         private static readonly Color AlarmOrange = new Color(0.910f, 0.52f, 0.21f, 1f);
         private static readonly Color SirenRed = new Color(0.86f, 0.24f, 0.24f, 1f);
+        private static readonly Color HeadshotGold = new Color(1f, 0.84f, 0.22f, 1f);
         private static readonly Color DimSegment = new Color(0.18f, 0.21f, 0.27f, 0.9f);
 
         private void Awake()
@@ -108,6 +134,13 @@ namespace SilentSemester.UI
             }
             if (victoryPanel != null) victoryPanel.SetActive(false);
             if (controlsOverlay != null) controlsOverlay.SetActive(false);
+            if (bossBarRoot != null) bossBarRoot.SetActive(false);
+            SetAlpha(damageVignetteImage, 0f);
+            SetAlpha(dmgArrowTop, 0f);
+            SetAlpha(dmgArrowBottom, 0f);
+            SetAlpha(dmgArrowLeft, 0f);
+            SetAlpha(dmgArrowRight, 0f);
+            SetHitmarkerAlpha(0f);
 
             if (restartButton != null) restartButton.onClick.AddListener(RestartScene);
             if (nextLevelButton != null) nextLevelButton.onClick.AddListener(() => LevelManager.Instance?.LoadNextLevel());
@@ -119,6 +152,7 @@ namespace SilentSemester.UI
             if (playerHealth != null)
             {
                 playerHealth.OnHealthChanged += UpdateHealthUI;
+                playerHealth.OnDamagedFrom += HandlePlayerDamaged;
                 playerHealth.OnDied += ShowGameOver;
             }
             if (noiseSystem != null)
@@ -131,7 +165,10 @@ namespace SilentSemester.UI
             {
                 fpsWeapon.OnShotFired += PulseCrosshair;
                 fpsWeapon.OnWeaponChanged += UpdateWeaponUI;
+                fpsWeapon.OnAmmoChanged += UpdateAmmoUI;
             }
+            EnemyController.OnAnyHitConfirmed += ShowHitmarker;
+            EnemyController.OnBossActivated += BindBossHud;
             UpgradeStationTrigger.OnStationProximityChanged += UpdateStationPrompt;
         }
 
@@ -140,6 +177,7 @@ namespace SilentSemester.UI
             if (playerHealth != null)
             {
                 playerHealth.OnHealthChanged -= UpdateHealthUI;
+                playerHealth.OnDamagedFrom -= HandlePlayerDamaged;
                 playerHealth.OnDied -= ShowGameOver;
             }
             if (noiseSystem != null)
@@ -152,7 +190,11 @@ namespace SilentSemester.UI
             {
                 fpsWeapon.OnShotFired -= PulseCrosshair;
                 fpsWeapon.OnWeaponChanged -= UpdateWeaponUI;
+                fpsWeapon.OnAmmoChanged -= UpdateAmmoUI;
             }
+            EnemyController.OnAnyHitConfirmed -= ShowHitmarker;
+            EnemyController.OnBossActivated -= BindBossHud;
+            UnbindBossHud();
             UpgradeStationTrigger.OnStationProximityChanged -= UpdateStationPrompt;
 
             if (EconomyManager.Instance != null)
@@ -213,6 +255,19 @@ namespace SilentSemester.UI
             if (fpsWeapon != null && fpsWeapon.CurrentWeapon != null)
             {
                 UpdateWeaponUI(fpsWeapon.CurrentWeapon, fpsWeapon.CurrentSlotNumber);
+                UpdateAmmoUI(fpsWeapon.CurrentMagAmmo, fpsWeapon.CurrentReserveAmmo,
+                    fpsWeapon.CurrentWeapon.weaponKind == WeaponKind.Melee, fpsWeapon.IsReloading);
+            }
+
+            // Catch any boss already spawned before HUD Start().
+            for (int i = 0; i < EnemyController.ActiveEnemies.Count; i++)
+            {
+                var e = EnemyController.ActiveEnemies[i];
+                if (e != null && !e.IsDead && e.Data != null && e.Data.archetype == EnemyArchetype.ProctorBoss)
+                {
+                    BindBossHud(e);
+                    break;
+                }
             }
 
             if (EconomyManager.Instance != null)
@@ -255,9 +310,151 @@ namespace SilentSemester.UI
                 controlsOverlay.SetActive(!controlsOverlay.activeSelf);
 
             UpdateCompass();
+            UpdateCombatFeedbackOverlays();
 
             if (gameOverPanel != null && gameOverPanel.activeSelf && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
                 RestartScene();
+        }
+
+        private void UpdateCombatFeedbackOverlays()
+        {
+            float dt = Time.unscaledDeltaTime;
+
+            // Crosshair hitmarker fade
+            if (_hitmarkerAlpha > 0f)
+            {
+                _hitmarkerAlpha = Mathf.Max(0f, _hitmarkerAlpha - dt * 5.2f);
+                SetHitmarkerAlpha(_hitmarkerAlpha);
+                if (hitmarkerRect != null)
+                    hitmarkerRect.localScale = Vector3.Lerp(hitmarkerRect.localScale, Vector3.one, dt * 16f);
+            }
+
+            // Red damage vignette + subtle low-HP pulse (< 25%)
+            if (_damageVignetteAlpha > 0f)
+                _damageVignetteAlpha = Mathf.Max(0f, _damageVignetteAlpha - dt * 1.65f);
+
+            float lowHpPulse = 0f;
+            if (playerHealth != null && !playerHealth.IsDead && playerHealth.NormalizedHealth <= 0.25f)
+            {
+                lowHpPulse = 0.14f + 0.08f * Mathf.Sin(Time.unscaledTime * 5.2f);
+            }
+            SetAlpha(damageVignetteImage, Mathf.Clamp01(Mathf.Max(_damageVignetteAlpha, lowHpPulse)));
+
+            // Directional damage indicator arrows
+            if (_arrowTopAlpha > 0f) { _arrowTopAlpha = Mathf.Max(0f, _arrowTopAlpha - dt * 1.45f); SetAlpha(dmgArrowTop, _arrowTopAlpha); }
+            if (_arrowBottomAlpha > 0f) { _arrowBottomAlpha = Mathf.Max(0f, _arrowBottomAlpha - dt * 1.45f); SetAlpha(dmgArrowBottom, _arrowBottomAlpha); }
+            if (_arrowLeftAlpha > 0f) { _arrowLeftAlpha = Mathf.Max(0f, _arrowLeftAlpha - dt * 1.45f); SetAlpha(dmgArrowLeft, _arrowLeftAlpha); }
+            if (_arrowRightAlpha > 0f) { _arrowRightAlpha = Mathf.Max(0f, _arrowRightAlpha - dt * 1.45f); SetAlpha(dmgArrowRight, _arrowRightAlpha); }
+        }
+
+        private void ShowHitmarker(bool isHeadshot)
+        {
+            _hitmarkerAlpha = 1f;
+            _hitmarkerColor = isHeadshot ? HeadshotGold : Color.white;
+            SetHitmarkerAlpha(1f);
+            if (hitmarkerRect != null)
+                hitmarkerRect.localScale = Vector3.one * (isHeadshot ? 1.42f : 1.15f);
+        }
+
+        private void SetHitmarkerAlpha(float alpha)
+        {
+            if (hitmarkerImages == null) return;
+            Color c = _hitmarkerColor;
+            c.a = alpha;
+            for (int i = 0; i < hitmarkerImages.Length; i++)
+            {
+                if (hitmarkerImages[i] != null) hitmarkerImages[i].color = c;
+            }
+        }
+
+        private void HandlePlayerDamaged(float amount, Vector3? sourcePos)
+        {
+            _damageVignetteAlpha = Mathf.Clamp(0.32f + amount * 0.008f, 0.30f, 0.52f);
+            SetAlpha(damageVignetteImage, _damageVignetteAlpha);
+
+            if (sourcePos.HasValue && _playerTransform != null)
+            {
+                Vector3 toSource = sourcePos.Value - _playerTransform.position;
+                toSource.y = 0f;
+                if (toSource.sqrMagnitude > 0.01f)
+                {
+                    float fwdDot = Vector3.Dot(_playerTransform.forward, toSource.normalized);
+                    float rightDot = Vector3.Dot(_playerTransform.right, toSource.normalized);
+
+                    if (Mathf.Abs(fwdDot) >= Mathf.Abs(rightDot))
+                    {
+                        if (fwdDot >= 0f) { _arrowTopAlpha = 0.88f; SetAlpha(dmgArrowTop, _arrowTopAlpha); }
+                        else { _arrowBottomAlpha = 0.88f; SetAlpha(dmgArrowBottom, _arrowBottomAlpha); }
+                    }
+                    else
+                    {
+                        if (rightDot >= 0f) { _arrowRightAlpha = 0.88f; SetAlpha(dmgArrowRight, _arrowRightAlpha); }
+                        else { _arrowLeftAlpha = 0.88f; SetAlpha(dmgArrowLeft, _arrowLeftAlpha); }
+                    }
+                }
+            }
+        }
+
+        private void BindBossHud(EnemyController boss)
+        {
+            UnbindBossHud();
+            _activeBoss = boss;
+            if (_activeBoss == null) return;
+
+            if (bossBarRoot != null) bossBarRoot.SetActive(true);
+            if (_activeBoss.EnemyHealth != null)
+            {
+                _activeBoss.EnemyHealth.OnHealthChanged += UpdateBossHpUI;
+                _activeBoss.EnemyHealth.OnDied += HandleBossDied;
+                UpdateBossHpUI(_activeBoss.EnemyHealth.CurrentHealth, _activeBoss.EnemyHealth.MaxHealth);
+            }
+            _activeBoss.OnBossPhaseChanged += UpdateBossPhaseUI;
+            UpdateBossPhaseUI(_activeBoss.BossPhase);
+        }
+
+        private void UnbindBossHud()
+        {
+            if (_activeBoss == null) return;
+            if (_activeBoss.EnemyHealth != null)
+            {
+                _activeBoss.EnemyHealth.OnHealthChanged -= UpdateBossHpUI;
+                _activeBoss.EnemyHealth.OnDied -= HandleBossDied;
+            }
+            _activeBoss.OnBossPhaseChanged -= UpdateBossPhaseUI;
+            _activeBoss = null;
+        }
+
+        private void UpdateBossHpUI(float current, float max)
+        {
+            float ratio = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+            if (bossBarFill != null)
+            {
+                bossBarFill.fillAmount = ratio;
+                bossBarFill.color = ratio <= 0.30f ? SirenRed : (ratio <= 0.65f ? AlarmOrange : new Color(0.84f, 0.20f, 0.24f, 1f));
+            }
+            if (bossHpText != null)
+                bossHpText.text = $"{Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)} HP";
+        }
+
+        private void UpdateBossPhaseUI(int phase)
+        {
+            if (bossNameText == null) return;
+            string roman = phase == 3 ? "III  —  ENRAGED" : (phase == 2 ? "II  —  CHARGING" : "I");
+            bossNameText.text = $"THE PROCTOR  —  PHASE {roman}";
+        }
+
+        private void HandleBossDied()
+        {
+            if (bossBarRoot != null) bossBarRoot.SetActive(false);
+            UnbindBossHud();
+        }
+
+        private static void SetAlpha(Image img, float alpha)
+        {
+            if (img == null) return;
+            Color c = img.color;
+            c.a = alpha;
+            img.color = c;
         }
 
         private void UpdateCompass()
@@ -362,7 +559,7 @@ namespace SilentSemester.UI
 
             if (weaponNoiseText != null)
             {
-                string mode = weapon.weaponKind == WeaponKind.Melee ? "SILENT" : (weapon.fireRate >= 4f ? "AUTO" : "SEMI");
+                string mode = weapon.weaponKind == WeaponKind.Melee ? "SILENT" : (weapon.isAutomatic ? "AUTO" : "SEMI");
                 weaponNoiseText.text = weapon.noisePerShot <= 0f
                     ? $"{weapon.damage:0} DMG   |   0 NOISE   |   {mode}"
                     : $"{weapon.damage:0} DMG   |   +{weapon.noisePerShot:0.#} NOISE / SHOT   |   {mode}";
@@ -370,6 +567,27 @@ namespace SilentSemester.UI
             }
 
             RefreshWeaponTabs(slotNumber - 1);
+        }
+
+        private void UpdateAmmoUI(int mag, int reserve, bool isMelee, bool isReloading)
+        {
+            if (weaponAmmoText == null) return;
+
+            if (isMelee)
+            {
+                weaponAmmoText.text = "MELEE  ∞";
+                weaponAmmoText.color = EmeraldGood;
+            }
+            else if (isReloading)
+            {
+                weaponAmmoText.text = "RELOADING...";
+                weaponAmmoText.color = AlarmOrange;
+            }
+            else
+            {
+                weaponAmmoText.text = $"{mag}  /  {reserve}";
+                weaponAmmoText.color = mag == 0 ? SirenRed : (mag <= 4 ? AlarmOrange : new Color(0.95f, 0.96f, 0.98f, 1f));
+            }
         }
 
         private void HandleWeaponUnlocked(string _)

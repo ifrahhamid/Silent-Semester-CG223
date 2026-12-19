@@ -21,6 +21,11 @@ MonoBehaviour:
   range: 75
   spreadDegrees: 0.9
   meleeRadius: 0.55
+  knockbackForce: 3.4
+  magazineSize: 30
+  startingReserveAmmo: 90
+  maxReserveAmmo: 150
+  reloadDuration: 2
   noisePerShot: 5
   hearingRadius: 12
   impulseForce: 0.24
@@ -29,6 +34,7 @@ MonoBehaviour:
   unlockedByDefault: 0
   minUnlockLevel: 3
   viewModelPrefab: {fileID: 919132149155446097, guid: d9c5601ab16d90c489867f7f776f68c4, type: 3}
+  fpAnimatorOverride: {fileID: 22100000, guid: e79f49f3f4be29e4c8ee5a6c3486ec1e, type: 2}
   viewModelOffset: {x: 0.04, y: -0.07, z: 0.14}
   viewModelEuler: {x: 0, y: 180, z: 0}
   viewModelScale: {x: 1, y: 1, z: 1}

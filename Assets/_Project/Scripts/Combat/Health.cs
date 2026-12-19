@@ -13,6 +13,11 @@ namespace SilentSemester.Combat
         [Tooltip("Maximum hit points for this character.")]
         [SerializeField] private float maxHealth = 100f;
 
+        [Tooltip("Optional brief invulnerability seconds after taking a hit (used on Player to prevent instant multi-zombie deletion).")]
+        [SerializeField] private float invulnerabilitySeconds = 0f;
+
+        private float _invulnerableUntil = -999f;
+
         /// <summary>Current hit points remaining.</summary>
         public float CurrentHealth { get; private set; }
 
@@ -30,6 +35,9 @@ namespace SilentSemester.Combat
 
         /// <summary>Fired whenever damage is taken: (damageAmount).</summary>
         public event Action<float> OnDamaged;
+
+        /// <summary>Fired with world position of attacker when damage is taken (used for directional damage indicators).</summary>
+        public event Action<float, Vector3?> OnDamagedFrom;
 
         /// <summary>Fired once when health reaches zero.</summary>
         public event Action OnDied;
@@ -80,16 +88,25 @@ namespace SilentSemester.Combat
             OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
         }
 
+        public void SetInvulnerabilityDuration(float seconds) => invulnerabilitySeconds = Mathf.Max(0f, seconds);
+
         /// <summary>
         /// Applies damage to this entity and triggers death if health reaches zero.
         /// </summary>
-        public void TakeDamage(float amount)
+        public void TakeDamage(float amount, Vector3? damageSourcePos = null)
         {
             if (IsDead || amount <= 0f)
                 return;
 
+            if (invulnerabilitySeconds > 0f && Time.time < _invulnerableUntil)
+                return;
+
+            if (invulnerabilitySeconds > 0f)
+                _invulnerableUntil = Time.time + invulnerabilitySeconds;
+
             CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
             OnDamaged?.Invoke(amount);
+            OnDamagedFrom?.Invoke(amount, damageSourcePos);
             OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
 
             if (CurrentHealth <= 0f)

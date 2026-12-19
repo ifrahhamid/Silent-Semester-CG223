@@ -89,7 +89,30 @@ namespace SilentSemester.Core
 
                 BroadcastObjective();
                 StartCoroutine(RunWavesRoutine());
+                StartCoroutine(ShowLevelRuleTipRoutine());
             }
+        }
+
+        private static readonly string[] SurvivalRuleTips =
+        {
+            "RULE #1: CARDIO — HOLD [SHIFT] TO SPRINT, [C] TO CROUCH, CRICKET BAT IS SILENT!",
+            "RULE #2: DOUBLE TAP — AIM FOR THE HEAD (2× DAMAGE) & PRESS [R] TO RELOAD!",
+            "RULE #4: WATCH THE NOISE METER — 100% TRIGGERS THE CAMPUS SIREN & 6 RUNNERS!",
+            "RULE #7: TRAVEL LIGHT — THROW [G] ALARM DECOYS TO LURE ZOMBIES AWAY FROM DOORS!",
+            "RULE #11: USE QUIET ZONES — READING ALCOVES DRAIN YOUR NOISE METER 2× FASTER!",
+            "RULE #14: SHOOT SCREAMERS FIRST — THEY SPIKE YOUR NOISE METER WHILE ALIVE!",
+            "RULE #18: LIMBER UP — SPEND COINS AT THE [B] UPGRADE SHOP BETWEEN WAVES!",
+            "RULE #22: WHEN IN DOUBT, KNOW YOUR WAY OUT — WATCH THE TOP EXIT COMPASS!",
+            "RULE #31: CHECK THE BACK SEAT — LOOT GREEN AMMO CRATES & MEDKITS AROUND CAMPUS!",
+            "RULE #32: ENJOY THE LITTLE THINGS — DODGE THE PROCTOR'S CHARGE & GROUND SLAM!"
+        };
+
+        private IEnumerator ShowLevelRuleTipRoutine()
+        {
+            yield return new WaitForSeconds(2.2f);
+            if (IsLevelComplete || CurrentLevel == null) yield break;
+            int idx = Mathf.Clamp(CurrentLevel.levelNumber - 1, 0, SurvivalRuleTips.Length - 1);
+            EconomyManager.Instance?.NotifyToast(SurvivalRuleTips[idx]);
         }
 
         private void OnDestroy()

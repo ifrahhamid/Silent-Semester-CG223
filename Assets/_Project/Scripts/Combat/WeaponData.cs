@@ -40,6 +40,22 @@ namespace SilentSemester.Combat
         [Tooltip("Melee sweep radius (used only when weaponKind is Melee).")]
         public float meleeRadius = 0.55f;
 
+        [Tooltip("Physical knockback impulse applied to hit zombies (scaled by enemy knockbackResistance).")]
+        public float knockbackForce = 3.2f;
+
+        [Header("Ammunition & Reloading (Firearms Only)")]
+        [Tooltip("Rounds per magazine (ignored for Melee weapons).")]
+        public int magazineSize = 12;
+
+        [Tooltip("Reserve rounds granted at level start.")]
+        public int startingReserveAmmo = 48;
+
+        [Tooltip("Maximum reserve rounds carried.")]
+        public int maxReserveAmmo = 72;
+
+        [Tooltip("Reload time in seconds.")]
+        public float reloadDuration = 1.4f;
+
         [Header("Noise & Feedback (GDD Rules)")]
         [Tooltip("Noise added to the Campus Noise Meter per attack (0 for Silent Cricket Bat).")]
         public float noisePerShot = 2f;
@@ -62,6 +78,9 @@ namespace SilentSemester.Combat
         [Header("Visuals & Audio (Drop-In Ready)")]
         [Tooltip("Optional 3D weapon prefab instantiated under the FPS WeaponHolder when equipped.")]
         public GameObject viewModelPrefab;
+
+        [Tooltip("Optional AnimatorOverrideController applied to SK_FP_Arms when this weapon is equipped.")]
+        public RuntimeAnimatorController fpAnimatorOverride;
 
         [Tooltip("Local position offset inside WeaponHolder for the 3D model.")]
         public Vector3 viewModelOffset = Vector3.zero;

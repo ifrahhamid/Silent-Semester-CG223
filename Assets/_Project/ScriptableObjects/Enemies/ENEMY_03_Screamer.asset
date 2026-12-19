@@ -34,4 +34,16 @@ MonoBehaviour:
   phase2SpeedMultiplier: 1.2
   phase3SpeedMultiplier: 1.4
   phaseTransitionNoiseBurst: 15
+  headshotMultiplier: 2
+  knockbackResistance: 0.25
+  staggerDuration: 0.25
+  chargeCooldown: 8.5
+  chargeTelegraphDuration: 0.85
+  chargeDuration: 1.15
+  chargeSpeedMultiplier: 2.4
+  chargeDamage: 24
+  slamCooldown: 10
+  slamTelegraphDuration: 1
+  slamRadius: 4.2
+  slamDamage: 22
   deathDespawnDelay: 2.8
