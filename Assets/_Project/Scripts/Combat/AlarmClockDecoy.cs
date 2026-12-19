@@ -1,4 +1,5 @@
 using SilentSemester.Systems;
+using SilentSemester.Systems.Persistence;
 using SilentSemester.Systems.Pooling;
 using UnityEngine;
 
@@ -108,7 +109,7 @@ namespace SilentSemester.Combat
                 _nextPulseTime = Time.time + pulseInterval;
                 if (_audio != null)
                 {
-                    _audio.PlayOneShot(ProceduralSfx.GetAlarmRing());
+                    _audio.PlayOneShot(ProceduralSfx.GetAlarmRing(), SaveManager.SfxVolume);
                 }
 
                 if (NoiseSystem.Instance != null)

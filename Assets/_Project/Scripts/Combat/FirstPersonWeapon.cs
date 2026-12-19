@@ -236,10 +236,7 @@ namespace SilentSemester.Combat
                 ? Core.LevelManager.Instance.CurrentLevel.levelNumber
                 : SaveManager.SelectedLevelNumber;
 
-            // Level 1: strictly Bat [1] & Pistol [2] (max slot index 1)
-            if (curLevel <= 1 && index >= 2) return false;
-            // Level 2: strictly first 3 weapons: Bat [1], Pistol [2], Micro SMG [3] (max slot index 2)
-            if (curLevel == 2 && index >= 3) return false;
+            if (curLevel < weapons[index].minUnlockLevel) return false;
 
             return SaveManager.IsWeaponUnlocked(weapons[index].weaponId, weapons[index].unlockedByDefault);
         }
@@ -341,7 +338,11 @@ namespace SilentSemester.Combat
             if (w == null)
                 return;
 
-            if (Mouse.current.leftButton.isPressed && Time.time >= _nextFireTime)
+            bool triggerHeldOrPressed = w.isAutomatic
+                ? Mouse.current.leftButton.isPressed
+                : Mouse.current.leftButton.wasPressedThisFrame;
+
+            if (triggerHeldOrPressed && Time.time >= _nextFireTime)
             {
                 Fire();
                 float effectiveRate = Mathf.Max(0.1f, w.fireRate * _fireRateMultiplier);
@@ -427,7 +428,7 @@ namespace SilentSemester.Combat
             AudioClip clip = w.fireClip != null ? w.fireClip : ProceduralSfx.GetGunshot(w.synthPitch);
             if (_audioSource != null && clip != null)
             {
-                _audioSource.PlayOneShot(clip);
+                _audioSource.PlayOneShot(clip, SaveManager.SfxVolume);
             }
         }
 
@@ -438,7 +439,7 @@ namespace SilentSemester.Combat
             AudioClip clip = w.fireClip != null ? w.fireClip : ProceduralSfx.GetMeleeSwing();
             if (_audioSource != null && clip != null)
             {
-                _audioSource.PlayOneShot(clip);
+                _audioSource.PlayOneShot(clip, SaveManager.SfxVolume);
             }
 
             // Silent melee sweep straight ahead from camera eye.

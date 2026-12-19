@@ -2,6 +2,7 @@ using System;
 using SilentSemester.Combat;
 using SilentSemester.Enemies.FSM;
 using SilentSemester.Systems;
+using SilentSemester.Systems.Persistence;
 using SilentSemester.Systems.Pooling;
 using UnityEngine;
 using UnityEngine.AI;
@@ -49,6 +50,9 @@ namespace SilentSemester.Enemies
 
         /// <summary>Boss phase (1, 2, or 3) for ProctorBoss; stays 1 for regular zombies.</summary>
         public int BossPhase { get; private set; } = 1;
+
+        /// <summary>True when spawned as a Campus Siren penalty Runner (tracked separately from main wave kills).</summary>
+        public bool IsSirenBonusEnemy { get; set; }
 
         public event Action<int> OnBossPhaseChanged;
 
@@ -146,6 +150,7 @@ namespace SilentSemester.Enemies
 
             SpawnOrigin = transform.position;
             BossPhase = 1;
+            IsSirenBonusEnemy = false;
             _health.SetMaxHealth(enemyData.maxHealth, refill: true);
 
             if (_collider != null) _collider.enabled = true;
@@ -324,7 +329,7 @@ namespace SilentSemester.Enemies
             if (_audioSource != null)
             {
                 _audioSource.pitch = UnityEngine.Random.Range(0.94f, 1.08f);
-                _audioSource.PlayOneShot(ProceduralSfx.GetZombieScream(), 0.95f);
+                _audioSource.PlayOneShot(ProceduralSfx.GetZombieScream(), 0.95f * SaveManager.SfxVolume);
             }
         }
 
@@ -340,7 +345,7 @@ namespace SilentSemester.Enemies
             float basePitch = enemyData != null && enemyData.archetype == EnemyArchetype.ProctorBoss ? 0.78f
                 : (enemyData != null && enemyData.archetype == EnemyArchetype.Runner ? 1.12f : 0.96f);
             _audioSource.pitch = basePitch + UnityEngine.Random.Range(-0.06f, 0.06f);
-            _audioSource.PlayOneShot(ProceduralSfx.GetZombieAttackGrowl(), Mathf.Clamp01(volumeScale));
+            _audioSource.PlayOneShot(ProceduralSfx.GetZombieAttackGrowl(), Mathf.Clamp01(volumeScale) * SaveManager.SfxVolume);
         }
 
         public void PlayHitImpactSfx()
@@ -348,7 +353,7 @@ namespace SilentSemester.Enemies
             if (_audioSource != null)
             {
                 _audioSource.pitch = UnityEngine.Random.Range(0.9f, 1.1f);
-                _audioSource.PlayOneShot(ProceduralSfx.GetZombieHitImpact(), 1f);
+                _audioSource.PlayOneShot(ProceduralSfx.GetZombieHitImpact(), SaveManager.SfxVolume);
             }
         }
 
@@ -357,7 +362,7 @@ namespace SilentSemester.Enemies
             if (_audioSource != null)
             {
                 _audioSource.pitch = UnityEngine.Random.Range(0.82f, 1.12f);
-                _audioSource.PlayOneShot(ProceduralSfx.GetZombieAmbientGroan(), 0.55f);
+                _audioSource.PlayOneShot(ProceduralSfx.GetZombieAmbientGroan(), 0.55f * SaveManager.SfxVolume);
             }
         }
 

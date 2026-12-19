@@ -15,6 +15,7 @@ MonoBehaviour:
   weaponId: pistol
   displayName: Campus Pistol
   weaponKind: 0
+  isAutomatic: 0
   damage: 10
   fireRate: 2.5
   range: 60
@@ -26,6 +27,7 @@ MonoBehaviour:
   visualKick: 0.06
   unlockCost: 35
   unlockedByDefault: 0
+  minUnlockLevel: 1
   viewModelPrefab: {fileID: 919132149155446097, guid: f558deeaad1e2494eb462ef293f5293c, type: 3}
   viewModelOffset: {x: 0.02, y: -0.04, z: 0.04}
   viewModelEuler: {x: 0, y: 180, z: 0}

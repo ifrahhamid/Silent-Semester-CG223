@@ -188,23 +188,23 @@ namespace SilentSemester.EditorTools
                         (spec.LevelNumber == 3 && Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(-6.0f, 0.0f)) <= 1.8f);
 
                     float swingAngle = t.name.Contains("_Leaf_R") ? -88f : 88f;
-                    doorComp.Configure(DoorBehavior.PassableRoomDoor, swingAngle, manualInteract: isSpawnRoomDoor);
                     roomDoors++;
 
-                    // Add a bidirectional NavMeshLink across non-spawn interior doors so roaming zombies
-                    // genuinely walk INTO and OUT OF dorms & connected side rooms!
-                    if (!isSpawnRoomDoor)
-                    {
-                        var linkGo = new GameObject($"DoorNavLink_{roomDoors}");
-                        linkGo.transform.SetParent(area.transform, false);
-                        linkGo.transform.position = new Vector3(doorCenter.x, 0.05f, doorCenter.z);
-                        var link = linkGo.AddComponent<NavMeshLink>();
-                        link.width = 0.85f;
-                        link.bidirectional = true;
-                        link.autoUpdate = false;
-                        link.startPoint = normal * 0.95f;
-                        link.endPoint = -normal * 0.95f;
-                    }
+                    // Add bidirectional NavMeshLink across EVERY interior doorway:
+                    // - Always active for regular connecting room doors (zombies roam between rooms)
+                    // - Starts disabled on [E] spawn doors and enables automatically once opened!
+                    var linkGo = new GameObject($"DoorNavLink_{roomDoors}");
+                    linkGo.transform.SetParent(area.transform, false);
+                    linkGo.transform.position = new Vector3(doorCenter.x, 0.05f, doorCenter.z);
+                    var link = linkGo.AddComponent<NavMeshLink>();
+                    link.width = 0.85f;
+                    link.bidirectional = true;
+                    link.autoUpdate = false;
+                    link.startPoint = normal * 0.95f;
+                    link.endPoint = -normal * 0.95f;
+                    if (isSpawnRoomDoor) link.enabled = false;
+
+                    doorComp.Configure(DoorBehavior.PassableRoomDoor, swingAngle, manualInteract: isSpawnRoomDoor, navLink: link);
 
                     foreach (var c in t.GetComponentsInChildren<Collider>(true))
                     {
@@ -475,8 +475,11 @@ namespace SilentSemester.EditorTools
             PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-7.4f, 0f, 2.6f), 90f);
             PlaceProp(root, "SM_TrashBin", new Vector3(-7.5f, 0f, 0.7f), 0f);
 
-            // Place Emergency Exit sign cleanly on the far South-West wall of the Cafeteria
-            PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -6.5f), 90f);
+            // Place physical Emergency Exit double doors + Exit Sign cleanly on the far South-West wall of the Cafeteria
+            PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-12f, 0f, -4f), -90f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-12f, 0f, -5.05f), -90f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-12f, 0f, -6.96f), -90f);
+            PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -6.0f), 90f);
         }
 
         private static void BuildMap04_KitchenAndStorageWing(Transform root)
@@ -532,6 +535,10 @@ namespace SilentSemester.EditorTools
         private static void BuildMap05_MainLibrary(Transform root)
         {
             InstantiateLayoutJson("Layout_Library.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
+            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-6.0f, 0f, -0.14f), 180f);
+            PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-12f, 0f, -2f), -90f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-12f, 0f, -3.05f), -90f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-12f, 0f, -4.96f), -90f);
             if (FindEmergencyExitSignPosition(root) == null)
                 PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -4.0f), 90f);
         }
@@ -591,6 +598,10 @@ namespace SilentSemester.EditorTools
         {
             // Base 8m x 8m Computer Lab (X=[-8..0], Z=[-8..0])
             InstantiateLayoutJson("Layout_ComputerLab.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
+            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-4.0f, 0f, -0.14f), 180f);
+            PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-8f, 0f, -2f), -90f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-8f, 0f, -3.05f), -90f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-8f, 0f, -4.96f), -90f);
             if (FindEmergencyExitSignPosition(root) == null)
                 PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-7.86f, 0f, -4.0f), 90f);
         }
@@ -1343,7 +1354,9 @@ namespace SilentSemester.EditorTools
             Physics.SyncTransforms();
             foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
             {
-                if (!t.name.Contains("Pickup_Health")) continue;
+                // Skip child UCX trigger/mesh sub-objects so we NEVER create duplicate PickupItem components!
+                if (!t.name.Contains("Pickup_Health") || t.name.StartsWith("UCX_") || (t.parent != null && t.parent.name.Contains("Pickup_Health")))
+                    continue;
 
                 // Stop medkits from floating or spinning sideways in mid-air
                 foreach (var bob in t.GetComponentsInChildren<SSBobber>(true)) Object.DestroyImmediate(bob);

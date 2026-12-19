@@ -239,9 +239,18 @@ namespace SilentSemester.UI
                 }
                 else if (r.Weapon != null)
                 {
+                    int curLevel = Core.LevelManager.Instance != null && Core.LevelManager.Instance.CurrentLevel != null
+                        ? Core.LevelManager.Instance.CurrentLevel.levelNumber
+                        : SaveManager.SelectedLevelNumber;
+                    bool tierLocked = curLevel < r.Weapon.minUnlockLevel;
                     bool unlocked = SaveManager.IsWeaponUnlocked(r.Weapon.weaponId, r.Weapon.unlockedByDefault);
                     r.Label.text = $"Weapon: {r.Weapon.displayName}";
-                    if (unlocked)
+                    if (tierLocked)
+                    {
+                        r.ButtonLabel.text = $"LVL {r.Weapon.minUnlockLevel}+";
+                        r.BuyButton.interactable = false;
+                    }
+                    else if (unlocked)
                     {
                         r.ButtonLabel.text = "UNLOCKED";
                         r.BuyButton.interactable = false;

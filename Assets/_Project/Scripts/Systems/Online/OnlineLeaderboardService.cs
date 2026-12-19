@@ -203,13 +203,49 @@ namespace SilentSemester.Systems.Online
         private static List<LeaderboardEntry> TryParseEntries(string json)
         {
             var results = new List<LeaderboardEntry>();
+            if (string.IsNullOrWhiteSpace(json)) return results;
+
+            // 1. Standard wrapper format: { "entries": [ ... ] }
             try
             {
                 var direct = JsonUtility.FromJson<LeaderboardListWrapper>(json);
                 if (direct != null && direct.entries != null && direct.entries.Count > 0)
                     return direct.entries;
             }
-            catch { /* ignore and return empty -> offline fallback */ }
+            catch { /* try Firebase keyed-object format below */ }
+
+            // 2. Firebase Realtime Database POST format: { "-Nkey1": { "playerName": ..., "score": ... }, ... }
+            try
+            {
+                int i = 0;
+                int len = json.Length;
+                int depth = 0;
+                int objStart = -1;
+                while (i < len)
+                {
+                    char ch = json[i];
+                    if (ch == '{')
+                    {
+                        depth++;
+                        if (depth == 2) objStart = i;
+                    }
+                    else if (ch == '}')
+                    {
+                        if (depth == 2 && objStart >= 0)
+                        {
+                            string slice = json.Substring(objStart, i - objStart + 1);
+                            var entry = JsonUtility.FromJson<LeaderboardEntry>(slice);
+                            if (entry != null && !string.IsNullOrEmpty(entry.playerName))
+                                results.Add(entry);
+                            objStart = -1;
+                        }
+                        depth--;
+                    }
+                    i++;
+                }
+            }
+            catch { /* safely fall back to offline records */ }
+
             return results;
         }
     }

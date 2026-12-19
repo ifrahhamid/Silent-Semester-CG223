@@ -2,6 +2,7 @@ using SilentSemester.Core;
 using SilentSemester.Enemies;
 using SilentSemester.Systems;
 using SilentSemester.Systems.Economy;
+using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -39,6 +40,9 @@ namespace SilentSemester.Environment
 
         [SerializeField] private float swingSpeed = 6f;
 
+        [Tooltip("Optional NavMeshLink enabled only while this spawn door is opened so zombies enter once unlocked.")]
+        [SerializeField] private NavMeshLink dynamicNavLink;
+
         private Quaternion _closedRotation;
         private Quaternion _openRotation;
         private Collider[] _colliders;
@@ -50,11 +54,12 @@ namespace SilentSemester.Environment
         public DoorBehavior Behavior => behavior;
         public bool RequireInteractKey => requireInteractKey;
 
-        public void Configure(DoorBehavior doorBehavior, float customOpenAngle = 88f, bool manualInteract = false)
+        public void Configure(DoorBehavior doorBehavior, float customOpenAngle = 88f, bool manualInteract = false, NavMeshLink navLink = null)
         {
             behavior = doorBehavior;
             openAngle = customOpenAngle;
             requireInteractKey = manualInteract;
+            dynamicNavLink = navLink;
             if (manualInteract) openDistance = 2.15f;
         }
 
@@ -63,6 +68,8 @@ namespace SilentSemester.Environment
             _closedRotation = transform.localRotation;
             _openRotation = Quaternion.Euler(0f, openAngle, 0f) * _closedRotation;
             _colliders = GetComponentsInChildren<Collider>(true);
+            if (dynamicNavLink != null && requireInteractKey)
+                dynamicNavLink.enabled = false;
         }
 
         private void Start()
@@ -147,6 +154,8 @@ namespace SilentSemester.Environment
                 {
                     if (_colliders[i] != null) _colliders[i].enabled = !_isOpen;
                 }
+                if (dynamicNavLink != null && requireInteractKey)
+                    dynamicNavLink.enabled = _isOpen;
             }
 
             Quaternion target = _isOpen ? _openRotation : _closedRotation;

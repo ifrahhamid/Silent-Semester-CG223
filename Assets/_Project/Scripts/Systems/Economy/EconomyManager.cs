@@ -124,6 +124,12 @@ namespace SilentSemester.Systems.Economy
         public bool TryBuyWeaponUnlock(WeaponData weapon)
         {
             if (weapon == null) return false;
+            int curLevel = Core.LevelManager.Instance != null && Core.LevelManager.Instance.CurrentLevel != null
+                ? Core.LevelManager.Instance.CurrentLevel.levelNumber
+                : SaveManager.SelectedLevelNumber;
+            if (curLevel < weapon.minUnlockLevel)
+                return false;
+
             if (SaveManager.IsWeaponUnlocked(weapon.weaponId, weapon.unlockedByDefault))
                 return true;
 

@@ -22,6 +22,9 @@ namespace SilentSemester.Combat
         public WeaponKind weaponKind = WeaponKind.Firearm;
 
         [Header("Combat Stats")]
+        [Tooltip("True for full-auto firearms (SMG, Assault Rifle); false for semi-auto Pistol and Cricket Bat.")]
+        public bool isAutomatic = false;
+
         [Tooltip("Base damage dealt per shot or melee swing.")]
         public float damage = 10f;
 
@@ -53,6 +56,8 @@ namespace SilentSemester.Combat
         [Header("Shop & Progression")]
         public int unlockCost = 0;
         public bool unlockedByDefault = true;
+        [Tooltip("Earliest level number where this weapon can be purchased or equipped (L1=Bat/Pistol, L2=SMG, L3=Rifle).")]
+        public int minUnlockLevel = 1;
 
         [Header("Visuals & Audio (Drop-In Ready)")]
         [Tooltip("Optional 3D weapon prefab instantiated under the FPS WeaponHolder when equipped.")]

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using SilentSemester.Enemies;
+using SilentSemester.Systems.Persistence;
 using SilentSemester.Systems.Pooling;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -128,10 +129,12 @@ namespace SilentSemester.Systems
             if (sirenImpulse != null)
                 sirenImpulse.GenerateImpulseWithForce(0.35f);
 
-            // Alert all currently active enemies to chase immediately!
-            foreach (var enemy in FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
+            // Alert all currently active enemies to chase immediately (zero-GC registry!)
+            var activeEnemies = EnemyController.ActiveEnemies;
+            for (int i = 0; i < activeEnemies.Count; i++)
             {
-                enemy.ForceChasePlayer();
+                if (activeEnemies[i] != null && !activeEnemies[i].IsDead)
+                    activeEnemies[i].ForceChasePlayer();
             }
 
             // Spawn 6 fast Runners from the nearest door spawn point (per GDD).
@@ -145,7 +148,7 @@ namespace SilentSemester.Systems
             {
                 if (Time.time >= nextAlarmSound && _audioSource != null)
                 {
-                    _audioSource.PlayOneShot(ProceduralSfx.GetSirenAlarm());
+                    _audioSource.PlayOneShot(ProceduralSfx.GetSirenAlarm(), SaveManager.SfxVolume);
                     nextAlarmSound = Time.time + 1.8f;
                 }
 
@@ -158,7 +161,7 @@ namespace SilentSemester.Systems
             {
                 if (Time.time >= nextAlarmSound && _audioSource != null)
                 {
-                    _audioSource.PlayOneShot(ProceduralSfx.GetSirenAlarm());
+                    _audioSource.PlayOneShot(ProceduralSfx.GetSirenAlarm(), SaveManager.SfxVolume);
                     nextAlarmSound = Time.time + 1.8f;
                 }
                 yield return new WaitForSeconds(0.25f);
@@ -192,6 +195,7 @@ namespace SilentSemester.Systems
             var controller = runner.GetComponent<EnemyController>();
             if (controller != null)
             {
+                controller.IsSirenBonusEnemy = true;
                 controller.ForceChasePlayer();
             }
 

@@ -226,7 +226,10 @@ namespace SilentSemester.Core
         {
             if (IsLevelComplete) return;
 
-            EnemiesKilledInLevel++;
+            // Only count main wave enemies toward TargetEnemyCount so Siren Runners never push display to e.g. 9/7!
+            if (enemy == null || !enemy.IsSirenBonusEnemy)
+                EnemiesKilledInLevel = Mathf.Min(TargetEnemyCount, EnemiesKilledInLevel + 1);
+
             if (enemy != null && enemy.Data != null && enemy.Data.archetype == EnemyArchetype.ProctorBoss)
             {
                 BossDefeated = true;
@@ -318,14 +321,23 @@ namespace SilentSemester.Core
             }
             else if (CurrentLevel.objectiveType == LevelObjectiveType.DefeatBoss)
             {
-                detail = BossDefeated ? "THE PROCTOR DEFEATED!" : "DEFEAT BOSS: THE PROCTOR (600 HP)";
+                float bossMaxHp = 450f;
+                if (bossProctorPrefab != null)
+                {
+                    var bc = bossProctorPrefab.GetComponent<EnemyController>();
+                    if (bc != null && bc.Data != null) bossMaxHp = bc.Data.maxHealth;
+                }
+                detail = BossDefeated ? "THE PROCTOR DEFEATED!" : $"DEFEAT BOSS: THE PROCTOR ({bossMaxHp:0} HP)";
             }
             else
             {
                 int alive = CountLivingEnemies();
-                detail = (_allWavesSpawned && alive == 0)
-                    ? "AREA CLEAR! REACH THE EMERGENCY EXIT"
-                    : $"CLEAR ZOMBIES  ({EnemiesKilledInLevel}/{TargetEnemyCount} KILLED)  →  EXIT";
+                if (_allWavesSpawned && alive == 0)
+                    detail = "AREA CLEAR! REACH THE EMERGENCY EXIT";
+                else if (EnemiesKilledInLevel >= TargetEnemyCount && alive > 0)
+                    detail = $"CLEAR SIREN RUNNERS ({alive} LEFT)  →  EXIT";
+                else
+                    detail = $"CLEAR ZOMBIES  ({EnemiesKilledInLevel}/{TargetEnemyCount} KILLED)  →  EXIT";
             }
 
             OnObjectiveUpdated?.Invoke(header, detail);
