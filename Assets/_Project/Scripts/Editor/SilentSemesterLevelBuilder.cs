@@ -101,19 +101,35 @@ namespace SilentSemester.EditorTools
 
             var bounds = new Bounds();
             bool hasBounds = false;
+            var floorBounds = new Bounds();
+            bool hasFloorBounds = false;
             foreach (var t in area.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = envLayer;
-            foreach (var r in area.GetComponentsInChildren<Renderer>(true))
+            foreach (Transform child in area.transform)
             {
-                if (!hasBounds) { bounds = r.bounds; hasBounds = true; }
-                else bounds.Encapsulate(r.bounds);
+                bool isFloor = child.name.Contains("MOD_Floor") || child.name.Contains("Stage");
+                foreach (var r in child.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!hasBounds) { bounds = r.bounds; hasBounds = true; }
+                    else bounds.Encapsulate(r.bounds);
+                    if (isFloor)
+                    {
+                        if (!hasFloorBounds) { floorBounds = r.bounds; hasFloorBounds = true; }
+                        else floorBounds.Encapsulate(r.bounds);
+                    }
+                }
             }
+            if (!hasFloorBounds) floorBounds = bounds;
+
+            // Keep environment lights shadowless so URP's 2048x2048 punctual shadow atlas is never exceeded
+            // (Flashlight + Directional moon keep crisp shadows while ceiling fluorescents stay fast & moody).
             foreach (var l in area.GetComponentsInChildren<Light>(true))
             {
-                if (l.gameObject.name.Contains("Fluorescent")) { l.intensity = 6.5f; l.range = 11f; }
+                l.shadows = LightShadows.None;
+                if (l.gameObject.name.Contains("Fluorescent")) { l.intensity = 4.2f; l.range = 9.5f; }
             }
 
-            // 2. Make EVERY door leaf passable & interactive (swings open smoothly on approach!)
-            // Temporarily disable door leaf colliders during NavMesh bake so paths flow through doorways!
+            // 2. Make door leaves smoothly swing open on approach & place dark room-backing slabs
+            // just behind perimeter doorways so open/ajar doors never reveal empty void outside the building.
             var doorColliders = new List<Collider>();
             int doorCount = 0;
             foreach (var t in area.GetComponentsInChildren<Transform>(true))
@@ -130,9 +146,13 @@ namespace SilentSemester.EditorTools
                     }
                 }
             }
+            AddDoorwayDarkBackings(area.transform, floorBounds, envLayer);
 
-            // Continuous full-building safety floor slab so stepping through any doorway NEVER drops into void!
-            AddFullBuildingSafetyFloor(area.transform, bounds, envLayer);
+            // Continuous floor collider matching the exact interior footprint so player/zombies never fall.
+            AddFullBuildingSafetyFloor(area.transform, floorBounds, envLayer);
+            // Tight perimeter collision bounds right along the exterior walls BEFORE NavMesh bake
+            // so NavMesh & walkable sampling stay 100% inside the building interior.
+            AddExteriorPerimeterBounds(area.transform, floorBounds, envLayer);
             Physics.SyncTransforms();
 
             // 3. Bake NavMeshSurface with doorways open!
@@ -144,18 +164,19 @@ namespace SilentSemester.EditorTools
 
             // Re-enable door colliders so closed doors feel physical until InteractiveDoor swings them open!
             foreach (var c in doorColliders) c.enabled = true;
-
-            // Add exterior perimeter bounds ONLY around the outer building footprint (never blocking interior doors!)
-            AddExteriorPerimeterBounds(area.transform, bounds, envLayer);
             Physics.SyncTransforms();
 
-            // 4. Sample walkable NavMesh cluster
-            var walkable = SampleWalkableGrid(bounds, 1.0f);
+            // 4. Sample walkable NavMesh cluster strictly inside the interior floor footprint
+            var interiorSampleBounds = new Bounds(floorBounds.center, new Vector3(
+                Mathf.Max(1.5f, floorBounds.size.x - 1.4f),
+                floorBounds.size.y,
+                Mathf.Max(1.5f, floorBounds.size.z - 1.4f)));
+            var walkable = SampleWalkableGrid(interiorSampleBounds, 0.85f);
             var mainCluster = FindLargestConnectedWalkableCluster(walkable);
-            Vector3 playerSpawn = PickExtremePoint(mainCluster, preferMaxX: true);
+            Vector3 playerSpawn = PickExtremePoint(mainCluster, preferMaxX: true, centerZ: floorBounds.center.z);
             Vector3 exitPos = PickFarthestPoint(mainCluster, playerSpawn);
-            List<Vector3> enemySpawns = PickSpreadPoints(mainCluster, playerSpawn, 4, minDistFromPlayer: 5.5f);
-            Vector3 stationPos = PickPointAtDistance(mainCluster, playerSpawn, 2.2f, 3.8f);
+            List<Vector3> enemySpawns = PickSpreadPoints(mainCluster, playerSpawn, 4, minDistFromPlayer: 5.0f);
+            Vector3 stationPos = PickPointAtDistance(mainCluster, playerSpawn, 2.2f, 4.0f);
             Vector3 quietPos = PickPointAtDistance(mainCluster, playerSpawn, 3.5f, 6.5f, avoidPos: stationPos);
 
             // 5. Nighttime lighting + Post-Processing
@@ -190,6 +211,55 @@ namespace SilentSemester.EditorTools
             return $"{spec.SceneName}: Saved={saved} | Doors={doorCount} | WalkCells={mainCluster.Count} | Path={path.status}";
         }
 
+        private static void AddDoorwayDarkBackings(Transform parent, Bounds floorB, int envLayer)
+        {
+            var root = new GameObject("Perimeter_DoorBackings");
+            root.layer = envLayer;
+            root.transform.SetParent(parent, false);
+
+            var darkMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_DarkRoomBackdrop.mat");
+            if (darkMat == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                darkMat = new Material(shader);
+                darkMat.SetColor("_BaseColor", new Color(0.03f, 0.035f, 0.045f, 1f));
+                darkMat.SetFloat("_Smoothness", 0.05f);
+                AssetDatabase.CreateAsset(darkMat, "Assets/_Project/Art/Materials/Mat_DarkRoomBackdrop.mat");
+            }
+
+            int idx = 0;
+            foreach (Transform child in parent)
+            {
+                if (!child.name.Contains("PF_MOD_DoorFrame_")) continue;
+                var b = new Bounds(); bool hb = false;
+                foreach (var r in child.GetComponentsInChildren<Renderer>())
+                {
+                    if (!hb) { b = r.bounds; hb = true; } else b.Encapsulate(r.bounds);
+                }
+                if (!hb) continue;
+
+                // Determine which outer wall this doorway sits on, and place a dark room-shadow wall 0.45m outside it.
+                Vector3 c = b.center;
+                Vector3 outward = Vector3.zero;
+                bool alignedAlongX = b.size.x > b.size.z;
+                if (alignedAlongX)
+                    outward = (Mathf.Abs(c.z - floorB.max.z) < Mathf.Abs(c.z - floorB.min.z)) ? Vector3.forward : Vector3.back;
+                else
+                    outward = (Mathf.Abs(c.x - floorB.max.x) < Mathf.Abs(c.x - floorB.min.x)) ? Vector3.right : Vector3.left;
+
+                var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                panel.name = $"DoorBackdrop_{++idx}";
+                panel.layer = envLayer;
+                panel.transform.SetParent(root.transform, false);
+                panel.transform.position = c + outward * 0.42f;
+                panel.transform.localScale = alignedAlongX
+                    ? new Vector3(b.size.x + 0.6f, b.size.y + 0.4f, 0.08f)
+                    : new Vector3(0.08f, b.size.y + 0.4f, b.size.z + 0.6f);
+                Object.DestroyImmediate(panel.GetComponent<Collider>());
+                panel.GetComponent<Renderer>().sharedMaterial = darkMat;
+            }
+        }
+
         private static void AddFullBuildingSafetyFloor(Transform parent, Bounds b, int envLayer)
         {
             var f = new GameObject("SafetyFloor_FullBuilding");
@@ -197,7 +267,7 @@ namespace SilentSemester.EditorTools
             f.transform.SetParent(parent, false);
             f.transform.position = new Vector3(b.center.x, -0.18f, b.center.z);
             var bc = f.AddComponent<BoxCollider>();
-            bc.size = new Vector3(b.size.x + 8f, 0.32f, b.size.z + 8f);
+            bc.size = new Vector3(b.size.x + 1.0f, 0.32f, b.size.z + 1.0f);
         }
 
         private static void AddExteriorPerimeterBounds(Transform parent, Bounds b, int envLayer)
@@ -206,7 +276,8 @@ namespace SilentSemester.EditorTools
             root.layer = envLayer;
             root.transform.SetParent(parent, false);
 
-            float pad = 1.2f;
+            // Sit flush on the outer perimeter wall planes so players/zombies never clip outside into void.
+            float pad = 0.06f;
             float w = b.size.x + pad * 2f;
             float d = b.size.z + pad * 2f;
             float h = 5f;
@@ -217,10 +288,10 @@ namespace SilentSemester.EditorTools
                 var g = new GameObject(n); g.layer = envLayer; g.transform.SetParent(root.transform, false);
                 g.transform.position = pos; g.AddComponent<BoxCollider>().size = sz;
             }
-            Wall("ExtBound_East",  new Vector3(b.max.x + pad, y, b.center.z), new Vector3(0.5f, h, d + 2f));
-            Wall("ExtBound_West",  new Vector3(b.min.x - pad, y, b.center.z), new Vector3(0.5f, h, d + 2f));
-            Wall("ExtBound_North", new Vector3(b.center.x, y, b.max.z + pad), new Vector3(w + 2f, h, 0.5f));
-            Wall("ExtBound_South", new Vector3(b.center.x, y, b.min.z - pad), new Vector3(w + 2f, h, 0.5f));
+            Wall("ExtBound_East",  new Vector3(b.max.x + pad, y, b.center.z), new Vector3(0.24f, h, d + 0.8f));
+            Wall("ExtBound_West",  new Vector3(b.min.x - pad, y, b.center.z), new Vector3(0.24f, h, d + 0.8f));
+            Wall("ExtBound_North", new Vector3(b.center.x, y, b.max.z + pad), new Vector3(w + 0.8f, h, 0.24f));
+            Wall("ExtBound_South", new Vector3(b.center.x, y, b.min.z - pad), new Vector3(w + 0.8f, h, 0.24f));
         }
 
         private static List<Vector3> SampleWalkableGrid(Bounds b, float step)
@@ -267,18 +338,20 @@ namespace SilentSemester.EditorTools
             return best;
         }
 
-        private static Vector3 PickExtremePoint(List<Vector3> pts, bool preferMaxX)
+        private static Vector3 PickExtremePoint(List<Vector3> pts, bool preferMaxX, float centerZ)
         {
+            // Prefer the requested X end while staying close to the room/corridor Z midline
+            // so the player spawns cleanly centered rather than nose-first into a side wall.
             Vector3 best = pts[0];
-            foreach (var p in pts) if (preferMaxX ? p.x > best.x : p.x < best.x) best = p;
-            Vector3 inward = best;
-            float bestD = 0f;
+            float bestScore = float.MinValue;
             foreach (var p in pts)
             {
-                float d = Vector3.Distance(p, best);
-                if (d >= 0.8f && d <= 2.0f && d > bestD) { inward = p; bestD = d; }
+                float xScore = preferMaxX ? p.x : -p.x;
+                float zPenalty = Mathf.Abs(p.z - centerZ) * 0.65f;
+                float score = xScore - zPenalty;
+                if (score > bestScore) { bestScore = score; best = p; }
             }
-            return inward;
+            return best;
         }
 
         private static Vector3 PickFarthestPoint(List<Vector3> pts, Vector3 from)
@@ -483,7 +556,7 @@ namespace SilentSemester.EditorTools
             exMarker.transform.localPosition = new Vector3(0f, 0.03f, 0f); exMarker.transform.localScale = new Vector3(2.0f, 0.04f, 2.0f);
             Object.DestroyImmediate(exMarker.GetComponent<Collider>()); exMarker.GetComponent<Renderer>().sharedMaterial = matGreen;
             var exLightGo = new GameObject("Exit_GreenLight"); exLightGo.transform.SetParent(exitGo.transform, false); exLightGo.transform.localPosition = new Vector3(0f, 2.2f, 0f);
-            var exLight = exLightGo.AddComponent<Light>(); exLight.type = LightType.Point; exLight.color = new Color(0.25f, 0.9f, 0.45f); exLight.intensity = 6f; exLight.range = 6f;
+            var exLight = exLightGo.AddComponent<Light>(); exLight.type = LightType.Point; exLight.color = new Color(0.25f, 0.9f, 0.45f); exLight.intensity = 4.5f; exLight.range = 6f; exLight.shadows = LightShadows.None;
 
             var medPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Pickups/Pickup_Health.prefab");
             if (medPrefab != null)
