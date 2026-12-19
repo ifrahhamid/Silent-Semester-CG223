@@ -35,7 +35,7 @@ Transform:
   m_Children:
   - {fileID: 3799438537092491383}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!136 &7959106592791281757
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -112,6 +112,7 @@ MonoBehaviour:
     m_Bits: 2048
   attackRange: 1.9
   attackDamage: 20
+  attackImpactDelay: 0.42
   attackCooldown: 1.1
   repathInterval: 0.15
   deathDestroyDelay: 3
@@ -143,7 +144,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ba10f30181b430041b7f64835d1b5b6d, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: -0.00000004371139
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ba10f30181b430041b7f64835d1b5b6d, type: 3}
       propertyPath: m_LocalRotation.x
@@ -151,7 +152,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ba10f30181b430041b7f64835d1b5b6d, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ba10f30181b430041b7f64835d1b5b6d, type: 3}
       propertyPath: m_LocalRotation.z

@@ -37,6 +37,9 @@ namespace SilentSemester.Systems
         /// <summary>Fired when a sound is emitted so zombies can hear it: (worldPosition, noiseRadius).</summary>
         public event Action<Vector3, float> OnNoiseEmitted;
 
+        /// <summary>Fired when an Alarm-Clock Decoy rings: (worldPosition, hearingRadius, durationSeconds).</summary>
+        public event Action<Vector3, float, float> OnDecoyEmitted;
+
         private float _lastNoiseTime = -999f;
 
         private void Awake()
@@ -80,6 +83,15 @@ namespace SilentSemester.Systems
             CurrentNoise = Mathf.Clamp(CurrentNoise + amount, 0f, maxNoise);
             OnNoiseChanged?.Invoke(CurrentNoise, maxNoise);
             OnNoiseEmitted?.Invoke(sourcePosition, hearingRadius);
+        }
+
+        /// <summary>
+        /// Broadcasts an Alarm-Clock Decoy lure that pulls nearby zombies toward decoyPosition
+        /// without filling the player's Siren meter (per GDD: decoy attracts walkers to a spot).
+        /// </summary>
+        public void EmitDecoyNoise(Vector3 decoyPosition, float hearingRadius = 20f, float duration = 5f)
+        {
+            OnDecoyEmitted?.Invoke(decoyPosition, hearingRadius, duration);
         }
     }
 }

@@ -22,6 +22,11 @@ namespace SilentSemester.UI
         [Header("Crosshair (First-Person)")]
         [SerializeField] private RectTransform crosshairRect;
 
+        [Header("Weapon & Decoy UI")]
+        [SerializeField] private Text weaponNameText;
+        [SerializeField] private Text weaponNoiseText;
+        [SerializeField] private Text decoyStatusText;
+
         [Header("Health UI")]
         [SerializeField] private Image healthFillImage;
         [SerializeField] private Text healthValueText;
@@ -68,6 +73,7 @@ namespace SilentSemester.UI
             if (fpsWeapon != null)
             {
                 fpsWeapon.OnShotFired += PulseCrosshair;
+                fpsWeapon.OnWeaponChanged += UpdateWeaponUI;
             }
         }
 
@@ -87,6 +93,7 @@ namespace SilentSemester.UI
             if (fpsWeapon != null)
             {
                 fpsWeapon.OnShotFired -= PulseCrosshair;
+                fpsWeapon.OnWeaponChanged -= UpdateWeaponUI;
             }
         }
 
@@ -112,6 +119,11 @@ namespace SilentSemester.UI
             {
                 UpdateNoiseUI(noiseSystem.CurrentNoise, noiseSystem.MaxNoise);
             }
+
+            if (fpsWeapon != null && fpsWeapon.CurrentWeapon != null)
+            {
+                UpdateWeaponUI(fpsWeapon.CurrentWeapon, fpsWeapon.CurrentSlotNumber);
+            }
         }
 
         private void Update()
@@ -121,10 +133,37 @@ namespace SilentSemester.UI
                 crosshairRect.localScale = Vector3.Lerp(crosshairRect.localScale, Vector3.one, Time.deltaTime * 14f);
             }
 
+            if (decoyStatusText != null && fpsWeapon != null)
+            {
+                float cd = fpsWeapon.DecoyCooldownRemaining;
+                decoyStatusText.text = cd <= 0.05f
+                    ? "[G] DECOY: READY"
+                    : $"[G] DECOY: {Mathf.CeilToInt(cd)}s";
+            }
+
             // Allow quick restart with R key once the player has died.
             if (gameOverPanel != null && gameOverPanel.activeSelf && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
             {
                 RestartScene();
+            }
+        }
+
+        private void UpdateWeaponUI(WeaponData weapon, int slotNumber)
+        {
+            if (weapon == null)
+                return;
+
+            if (weaponNameText != null)
+            {
+                weaponNameText.text = $"[{slotNumber}] {weapon.displayName.ToUpperInvariant()}";
+            }
+
+            if (weaponNoiseText != null)
+            {
+                weaponNoiseText.text = weapon.noisePerShot <= 0f
+                    ? "SILENT MELEE  (0 NOISE)"
+                    : $"+{weapon.noisePerShot:0.#} NOISE / SHOT   |   {weapon.damage:0} DMG";
+                weaponNoiseText.color = weapon.noisePerShot <= 0f ? TealHero : AlarmOrange;
             }
         }
 

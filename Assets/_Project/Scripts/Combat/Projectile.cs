@@ -1,29 +1,42 @@
+using SilentSemester.Systems.Pooling;
 using UnityEngine;
 
 namespace SilentSemester.Combat
 {
     /// <summary>
-    /// Moves a fired projectile forward and uses a per-frame raycast step so fast
-    /// bullets never tunnel through enemies or corridor walls.
+    /// Pooled projectile moved forward with a per-frame raycast step so fast bullets
+    /// never tunnel through enemies or corridor walls. Spawns pooled HitSparkVFX on impact.
     /// </summary>
-    public class Projectile : MonoBehaviour
+    public class Projectile : MonoBehaviour, IPoolable
     {
         [Header("Projectile Settings")]
-        [SerializeField] private float speed = 26f;
+        [SerializeField] private float speed = 34f;
         [SerializeField] private float lifetime = 2f;
         [SerializeField] private LayerMask hitLayers;
 
         private float _damage = 10f;
         private float _spawnTime;
+        private GameObject _hitSparkPrefab;
 
         /// <summary>
-        /// Configures damage and target layers right after spawning.
+        /// Configures damage, collision layers, and optional pooled impact spark prefab.
         /// </summary>
-        public void Initialize(float damageAmount, LayerMask layersToHit)
+        public void Initialize(float damageAmount, LayerMask layersToHit, GameObject hitSparkPrefab = null)
         {
             _damage = damageAmount;
             hitLayers = layersToHit;
+            _hitSparkPrefab = hitSparkPrefab;
             _spawnTime = Time.time;
+        }
+
+        public void OnSpawnedFromPool()
+        {
+            _spawnTime = Time.time;
+        }
+
+        public void OnReturnedToPool()
+        {
+            _hitSparkPrefab = null;
         }
 
         private void OnEnable()
@@ -35,7 +48,7 @@ namespace SilentSemester.Combat
         {
             if (Time.time - _spawnTime >= lifetime)
             {
-                Destroy(gameObject);
+                DespawnSelf();
                 return;
             }
 
@@ -52,11 +65,28 @@ namespace SilentSemester.Combat
                     targetHealth.TakeDamage(_damage);
                 }
 
-                Destroy(gameObject);
+                if (_hitSparkPrefab != null && PoolManager.Instance != null)
+                {
+                    PoolManager.Instance.Spawn(_hitSparkPrefab, hit.point, Quaternion.LookRotation(hit.normal));
+                }
+
+                DespawnSelf();
                 return;
             }
 
             transform.position = currentPos + direction * stepDistance;
+        }
+
+        private void DespawnSelf()
+        {
+            if (PoolManager.Instance != null)
+            {
+                PoolManager.Instance.Despawn(gameObject);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
     }
 }

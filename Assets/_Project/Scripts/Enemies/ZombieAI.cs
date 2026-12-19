@@ -1,3 +1,4 @@
+using System.Collections;
 using SilentSemester.Combat;
 using SilentSemester.Systems;
 using UnityEngine;
@@ -6,9 +7,9 @@ using UnityEngine.AI;
 namespace SilentSemester.Enemies
 {
     /// <summary>
-    /// Basic NavMesh zombie controller for the Silent Semester prototype.
-    /// States: Idle -> Chasing (when seeing the player, hearing gunshot noise, or taking damage) -> Dead.
-    /// Structured cleanly so it can be expanded into a full multi-state FSM in Phase 2.
+    /// NavMesh zombie controller for Silent Semester.
+    /// States: Idle -> Investigating (Alarm-Clock Decoy) / Chasing -> Attacking -> Dead.
+    /// Triggers the Attack animation first, then applies player damage at the swing impact frame.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
     [RequireComponent(typeof(Health))]
@@ -17,6 +18,7 @@ namespace SilentSemester.Enemies
         public enum ZombieState
         {
             Idle,
+            Investigating,
             Chasing,
             Dead
         }
@@ -29,26 +31,29 @@ namespace SilentSemester.Enemies
         [SerializeField] private LayerMask obstacleLayer;
 
         [Header("Combat Settings")]
-        [Tooltip("Distance at which the zombie can strike the player (meters).")]
+        [Tooltip("Distance at which the zombie starts an attack swing (meters).")]
         [SerializeField] private float attackRange = 1.9f;
 
-        [Tooltip("Damage dealt to the player per melee attack (20 = 5 hits to kill 100 HP player).")]
+        [Tooltip("Damage dealt to the player when the attack swing connects.")]
         [SerializeField] private float attackDamage = 20f;
 
-        [Tooltip("Seconds between consecutive zombie melee attacks.")]
-        [SerializeField] private float attackCooldown = 1.1f;
+        [Tooltip("Delay from starting the Attack animation until the hit connects (seconds).")]
+        [SerializeField] private float attackImpactDelay = 0.42f;
+
+        [Tooltip("Total seconds between consecutive attack swings.")]
+        [SerializeField] private float attackCooldown = 1.25f;
 
         [Header("Navigation & Death")]
         [Tooltip("How often the NavMesh destination refreshes while chasing (seconds).")]
         [SerializeField] private float repathInterval = 0.15f;
 
         [Tooltip("Seconds to leave the fallen zombie visible before destroying it.")]
-        [SerializeField] private float deathDestroyDelay = 1.5f;
+        [SerializeField] private float deathDestroyDelay = 3.0f;
 
-        [Tooltip("Optional dark material applied when the zombie dies.")]
+        [Tooltip("Optional dark material applied when no Animator is present (prototype fallback).")]
         [SerializeField] private Material deadMaterial;
 
-        [Tooltip("Visual child root tipped over on death (swap Claude's FBX model here later).")]
+        [Tooltip("Visual child root (contains the rigged zombie model and Animator).")]
         [SerializeField] private Transform modelRoot;
 
         private NavMeshAgent _agent;
@@ -58,16 +63,23 @@ namespace SilentSemester.Enemies
         private Transform _playerTransform;
         private Health _playerHealth;
 
+        private float _nextRepathTime;
+        private float _nextAttackTime;
+        private bool _isAttacking;
+        private Vector3 _decoyTarget;
+        private float _decoyUntilTime;
+        private Coroutine _attackRoutine;
+
         private static readonly int AnimSpeed = Animator.StringToHash("Speed");
         private static readonly int AnimAttack = Animator.StringToHash("Attack");
         private static readonly int AnimHit = Animator.StringToHash("Hit");
         private static readonly int AnimDead = Animator.StringToHash("Dead");
 
-        private float _nextRepathTime;
-        private float _nextAttackTime;
-
         /// <summary>Current AI state of this zombie.</summary>
         public ZombieState CurrentState { get; private set; } = ZombieState.Idle;
+
+        /// <summary>True while an attack swing wind-up is in progress.</summary>
+        public bool IsAttacking => _isAttacking;
 
         private void Awake()
         {
@@ -87,32 +99,26 @@ namespace SilentSemester.Enemies
         {
             _health.OnDamaged += HandleDamaged;
             _health.OnDied += HandleDied;
-
-            if (NoiseSystem.Instance != null)
-            {
-                NoiseSystem.Instance.OnNoiseEmitted += HandleNoiseEmitted;
-            }
+            SubscribeNoise(true);
         }
 
         private void OnDisable()
         {
             _health.OnDamaged -= HandleDamaged;
             _health.OnDied -= HandleDied;
+            SubscribeNoise(false);
 
-            if (NoiseSystem.Instance != null)
+            if (_attackRoutine != null)
             {
-                NoiseSystem.Instance.OnNoiseEmitted -= HandleNoiseEmitted;
+                StopCoroutine(_attackRoutine);
+                _attackRoutine = null;
             }
+            _isAttacking = false;
         }
 
         private void Start()
         {
-            // Ensure noise subscription works even if NoiseSystem initialized in Awake after OnEnable.
-            if (NoiseSystem.Instance != null)
-            {
-                NoiseSystem.Instance.OnNoiseEmitted -= HandleNoiseEmitted;
-                NoiseSystem.Instance.OnNoiseEmitted += HandleNoiseEmitted;
-            }
+            SubscribeNoise(true);
 
             GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
             if (playerObj != null)
@@ -122,12 +128,25 @@ namespace SilentSemester.Enemies
             }
         }
 
+        private void SubscribeNoise(bool subscribe)
+        {
+            if (NoiseSystem.Instance == null)
+                return;
+
+            NoiseSystem.Instance.OnNoiseEmitted -= HandleNoiseEmitted;
+            NoiseSystem.Instance.OnDecoyEmitted -= HandleDecoyEmitted;
+            if (subscribe)
+            {
+                NoiseSystem.Instance.OnNoiseEmitted += HandleNoiseEmitted;
+                NoiseSystem.Instance.OnDecoyEmitted += HandleDecoyEmitted;
+            }
+        }
+
         private void Update()
         {
             if (CurrentState == ZombieState.Dead || _playerTransform == null)
                 return;
 
-            // Stop chasing and attacking if the player is already dead.
             if (_playerHealth != null && _playerHealth.IsDead)
             {
                 if (_agent.isOnNavMesh)
@@ -145,6 +164,11 @@ namespace SilentSemester.Enemies
                     CheckForPlayerSight();
                     break;
 
+                case ZombieState.Investigating:
+                    UpdateInvestigateDecoy();
+                    UpdateAnimatorSpeed(_agent.isOnNavMesh && !_agent.isStopped ? _agent.velocity.magnitude : 0f);
+                    break;
+
                 case ZombieState.Chasing:
                     UpdateChaseAndAttack();
                     UpdateAnimatorSpeed(_agent.isOnNavMesh && !_agent.isStopped ? _agent.velocity.magnitude : 0f);
@@ -152,9 +176,6 @@ namespace SilentSemester.Enemies
             }
         }
 
-        /// <summary>
-        /// Alerts the zombie if the player enters sight range without a wall blocking the view.
-        /// </summary>
         private void CheckForPlayerSight()
         {
             Vector3 toPlayer = _playerTransform.position - transform.position;
@@ -171,33 +192,51 @@ namespace SilentSemester.Enemies
             }
         }
 
-        /// <summary>
-        /// Steers along the baked NavMesh toward the player and attacks when close enough.
-        /// </summary>
+        private void UpdateInvestigateDecoy()
+        {
+            if (Time.time >= _decoyUntilTime)
+            {
+                CurrentState = ZombieState.Chasing;
+                return;
+            }
+
+            if (_agent.isOnNavMesh)
+            {
+                _agent.isStopped = false;
+                if (Time.time >= _nextRepathTime)
+                {
+                    _agent.SetDestination(_decoyTarget);
+                    _nextRepathTime = Time.time + repathInterval;
+                }
+            }
+        }
+
         private void UpdateChaseAndAttack()
         {
             float distanceToPlayer = Vector3.Distance(transform.position, _playerTransform.position);
 
-            if (distanceToPlayer <= attackRange)
+            if (distanceToPlayer <= attackRange || _isAttacking)
             {
                 if (_agent.isOnNavMesh)
                 {
                     _agent.isStopped = true;
                 }
 
-                // Face the player during the attack.
+                // Face the player cleanly during the attack swing.
                 Vector3 lookDir = _playerTransform.position - transform.position;
                 lookDir.y = 0f;
                 if (lookDir.sqrMagnitude > 0.001f)
                 {
-                    transform.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
+                    transform.rotation = Quaternion.Slerp(
+                        transform.rotation,
+                        Quaternion.LookRotation(lookDir.normalized, Vector3.up),
+                        Time.deltaTime * 12f);
                 }
 
-                if (Time.time >= _nextAttackTime)
+                if (!_isAttacking && distanceToPlayer <= attackRange && Time.time >= _nextAttackTime)
                 {
-                    if (_animator != null) _animator.SetTrigger(AnimAttack);
-                    _playerHealth?.TakeDamage(attackDamage);
                     _nextAttackTime = Time.time + attackCooldown;
+                    _attackRoutine = StartCoroutine(PerformAttackSwing());
                 }
             }
             else
@@ -215,8 +254,36 @@ namespace SilentSemester.Enemies
         }
 
         /// <summary>
-        /// Transitions the zombie from Idle into Chasing.
+        /// Plays the Attack animation first, then deals damage when the swing connects
+        /// (only if the zombie is still alive and the player hasn't backed out of reach).
         /// </summary>
+        private IEnumerator PerformAttackSwing()
+        {
+            _isAttacking = true;
+
+            if (_animator != null)
+            {
+                _animator.SetTrigger(AnimAttack);
+            }
+
+            // Wait for the arm swing to reach its impact frame.
+            yield return new WaitForSeconds(attackImpactDelay);
+
+            if (CurrentState != ZombieState.Dead && _playerTransform != null && _playerHealth != null && !_playerHealth.IsDead)
+            {
+                float distAtImpact = Vector3.Distance(transform.position, _playerTransform.position);
+                if (distAtImpact <= attackRange + 0.55f)
+                {
+                    _playerHealth.TakeDamage(attackDamage);
+                }
+            }
+
+            // Brief follow-through before resuming chase.
+            yield return new WaitForSeconds(0.28f);
+            _isAttacking = false;
+            _attackRoutine = null;
+        }
+
         public void AlertZombie()
         {
             if (CurrentState == ZombieState.Idle)
@@ -237,9 +304,22 @@ namespace SilentSemester.Enemies
             }
         }
 
+        private void HandleDecoyEmitted(Vector3 decoyPosition, float hearingRadius, float duration)
+        {
+            if (CurrentState == ZombieState.Dead)
+                return;
+
+            float sqrDist = (decoyPosition - transform.position).sqrMagnitude;
+            if (sqrDist <= hearingRadius * hearingRadius)
+            {
+                _decoyTarget = decoyPosition;
+                _decoyUntilTime = Time.time + duration;
+                CurrentState = ZombieState.Investigating;
+            }
+        }
+
         private void HandleDamaged(float amount)
         {
-            // Taking damage immediately alerts an idle zombie and triggers hit react animation.
             AlertZombie();
             if (_animator != null && CurrentState != ZombieState.Dead)
             {
@@ -258,8 +338,13 @@ namespace SilentSemester.Enemies
         private void HandleDied()
         {
             CurrentState = ZombieState.Dead;
+            _isAttacking = false;
+            if (_attackRoutine != null)
+            {
+                StopCoroutine(_attackRoutine);
+                _attackRoutine = null;
+            }
 
-            // Stop NavMesh navigation and disable collisions so auto-aim ignores the corpse.
             if (_agent != null)
             {
                 if (_agent.isOnNavMesh)
@@ -275,8 +360,6 @@ namespace SilentSemester.Enemies
                 _collider.enabled = false;
             }
 
-            // Play real Humanoid death animation when an Animator is present;
-            // otherwise keep the prototype capsule tip-over fallback.
             if (_animator != null)
             {
                 _animator.SetFloat(AnimSpeed, 0f);

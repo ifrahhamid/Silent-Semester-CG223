@@ -26,12 +26,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1798089900352685761}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.03, z: 0.04}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.00000010430813, y: 0.030000046, z: 0.04000005}
   m_LocalScale: {x: 0.055, y: 0.065, z: 0.28}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1477612873404730191}
+  m_Father: {fileID: 8892476680486061304}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3507983441055911872
 MeshFilter:
@@ -116,12 +116,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3570260557206351345}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.12186935, y: 0, z: 0, w: 0.99254614}
-  m_LocalPosition: {x: 0, y: -0.05, z: -0.04}
-  m_LocalScale: {x: 0.048, y: 0.13, z: 0.065}
+  m_LocalRotation: {x: 0.12186935, y: -0, z: -0, w: 0.9925462}
+  m_LocalPosition: {x: 0.00000010430813, y: -0.049999997, z: -0.039999872}
+  m_LocalScale: {x: 0.048000004, y: 0.13, z: 0.065}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1477612873404730191}
+  m_Father: {fileID: 8892476680486061304}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3990489901582860948
 MeshFilter:
@@ -190,6 +190,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5947708827676077393}
   - component: {fileID: 6900925183557089977}
+  - component: {fileID: 6967507392255816812}
   m_Layer: 0
   m_Name: Flashlight
   m_TagString: Untagged
@@ -277,6 +278,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &6967507392255816812
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3710471290844316960}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &4954587982126497982
 GameObject:
   m_ObjectHideFlags: 0
@@ -374,6 +404,39 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1 &5317562998415247477
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8892476680486061304}
+  m_Layer: 0
+  m_Name: Placeholder_Gun
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8892476680486061304
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5317562998415247477}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4678322932238977418}
+  - {fileID: 2524857616146107612}
+  m_Father: {fileID: 1477612873404730191}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5601820344748205869
 GameObject:
   m_ObjectHideFlags: 0
@@ -435,9 +498,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4678322932238977418}
-  - {fileID: 2524857616146107612}
   - {fileID: 6318224436890700835}
+  - {fileID: 8892476680486061304}
   m_Father: {fileID: 7514905433513610527}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5669198307827321905
@@ -509,7 +571,7 @@ Transform:
   m_Children:
   - {fileID: 7514905433513610527}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!143 &2237373273020462688
 CharacterController:
   m_ObjectHideFlags: 0
@@ -634,22 +696,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6694ca5c3a5ac5547a742e5503808903, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Combat.FirstPersonWeapon
-  fireRate: 2.5
-  damagePerShot: 10
-  maxAimRange: 60
-  noisePerShot: 2
-  gunshotHearingRadius: 24
+  weapons:
+  - {fileID: 11400000, guid: 8e47d86f7ab42154bae58a101f64fe10, type: 2}
+  - {fileID: 11400000, guid: 7632b2c152e5b4d47bd1d2cf6e5807dc, type: 2}
+  - {fileID: 11400000, guid: 30bb37d74d25dfa42879723217470c70, type: 2}
+  - {fileID: 11400000, guid: c7807a1df3feb0f4bbb13ed38d27323f, type: 2}
+  unlockAllForTesting: 1
+  projectilePrefab: {fileID: 2716437192461403249, guid: fce6e4658797453408af635b7980c011, type: 3}
+  hitSparkPrefab: {fileID: 4166497771748747948, guid: 16037d812ca7b364c861e800644d8ba3, type: 3}
+  decoyPrefab: {fileID: 5730494914699676603, guid: 275bf4922353cac4cb9d244f26cd4419, type: 3}
+  projectilePrewarmCount: 24
+  sparkPrewarmCount: 16
+  decoyThrowSpeed: 9.5
+  decoyCooldown: 10
   aimCamera: {fileID: 0}
   muzzlePoint: {fileID: 6318224436890700835}
   weaponVisualRoot: {fileID: 1477612873404730191}
-  projectilePrefab: {fileID: 2716437192461403249, guid: fce6e4658797453408af635b7980c011, type: 3}
   muzzleFlashLight: {fileID: 8898362617153482310}
   flashlight: {fileID: 6900925183557089977}
   impulseSource: {fileID: 2994493999539238656}
+  enemyLayer:
+    serializedVersion: 2
+    m_Bits: 512
   hitLayers:
     serializedVersion: 2
     m_Bits: 2560
-  kickbackDistance: 0.06
   kickbackReturnSpeed: 14
   muzzleFlashDuration: 0.045
-  impulseForce: 0.18
