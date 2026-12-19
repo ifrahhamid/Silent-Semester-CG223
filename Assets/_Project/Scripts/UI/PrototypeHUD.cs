@@ -17,6 +17,7 @@ namespace SilentSemester.UI
         [Header("Gameplay References")]
         [SerializeField] private Health playerHealth;
         [SerializeField] private NoiseSystem noiseSystem;
+        [SerializeField] private SirenSystem sirenSystem;
         [SerializeField] private FirstPersonWeapon fpsWeapon;
 
         [Header("Crosshair (First-Person)")]
@@ -26,6 +27,10 @@ namespace SilentSemester.UI
         [SerializeField] private Text weaponNameText;
         [SerializeField] private Text weaponNoiseText;
         [SerializeField] private Text decoyStatusText;
+
+        [Header("Siren & Quiet Zone UI")]
+        [SerializeField] private GameObject sirenAlertBanner;
+        [SerializeField] private Text quietZoneText;
 
         [Header("Health UI")]
         [SerializeField] private Image healthFillImage;
@@ -51,6 +56,16 @@ namespace SilentSemester.UI
                 gameOverPanel.SetActive(false);
             }
 
+            if (sirenAlertBanner != null)
+            {
+                sirenAlertBanner.SetActive(false);
+            }
+
+            if (quietZoneText != null)
+            {
+                quietZoneText.gameObject.SetActive(false);
+            }
+
             if (restartButton != null)
             {
                 restartButton.onClick.AddListener(RestartScene);
@@ -68,6 +83,12 @@ namespace SilentSemester.UI
             if (noiseSystem != null)
             {
                 noiseSystem.OnNoiseChanged += UpdateNoiseUI;
+                noiseSystem.OnQuietZoneChanged += UpdateQuietZoneUI;
+            }
+
+            if (sirenSystem != null)
+            {
+                sirenSystem.OnSirenStateChanged += UpdateSirenBanner;
             }
 
             if (fpsWeapon != null)
@@ -88,6 +109,12 @@ namespace SilentSemester.UI
             if (noiseSystem != null)
             {
                 noiseSystem.OnNoiseChanged -= UpdateNoiseUI;
+                noiseSystem.OnQuietZoneChanged -= UpdateQuietZoneUI;
+            }
+
+            if (sirenSystem != null)
+            {
+                sirenSystem.OnSirenStateChanged -= UpdateSirenBanner;
             }
 
             if (fpsWeapon != null)
@@ -118,6 +145,17 @@ namespace SilentSemester.UI
             if (noiseSystem != null)
             {
                 UpdateNoiseUI(noiseSystem.CurrentNoise, noiseSystem.MaxNoise);
+                UpdateQuietZoneUI(noiseSystem.IsInQuietZone);
+            }
+
+            if (sirenSystem == null)
+            {
+                sirenSystem = SirenSystem.Instance;
+                if (sirenSystem != null)
+                {
+                    sirenSystem.OnSirenStateChanged -= UpdateSirenBanner;
+                    sirenSystem.OnSirenStateChanged += UpdateSirenBanner;
+                }
             }
 
             if (fpsWeapon != null && fpsWeapon.CurrentWeapon != null)
@@ -209,6 +247,22 @@ namespace SilentSemester.UI
             if (noiseValueText != null)
             {
                 noiseValueText.text = $"NOISE  {Mathf.RoundToInt(ratio * 100f)}%";
+            }
+        }
+
+        private void UpdateSirenBanner(bool active)
+        {
+            if (sirenAlertBanner != null)
+            {
+                sirenAlertBanner.SetActive(active);
+            }
+        }
+
+        private void UpdateQuietZoneUI(bool inQuietZone)
+        {
+            if (quietZoneText != null)
+            {
+                quietZoneText.gameObject.SetActive(inQuietZone);
             }
         }
 

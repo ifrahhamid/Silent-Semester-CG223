@@ -1,0 +1,32 @@
+{
+  "weaponName": "Pistol",
+  "shortName": "Pistol",
+  "damage": 34,
+  "fireRateRPM": 360,
+  "automatic": false,
+  "magazineSize": 15,
+  "reserveAmmo": 60,
+  "range": 60,
+  "spreadDegrees": 0.9,
+  "recoilPitch": 1.6,
+  "recoilYaw": 0.35,
+  "equipTime": 0.467,
+  "reloadTime": 1.6,
+  "slideBone": "W_Slide",
+  "slideTravel": 0.028,
+  "chargingBone": "",
+  "chargingTravel": 0.0,
+  "selectorBone": "",
+  "triggerPullDegrees": 12.0,
+  "magDropDirection": [
+    -0.0,
+    -0.98163,
+    -0.19081
+  ],
+  "magShowDistance": 0.22,
+  "reloadMagDrop": 0.14,
+  "reloadMagShow": 0.46,
+  "reloadMagInsert": 0.7,
+  "massKg": 0.9,
+  "hasOptic": false
+}

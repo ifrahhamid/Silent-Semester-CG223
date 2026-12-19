@@ -41,12 +41,42 @@ namespace SilentSemester.Combat
 
         /// <summary>
         /// Restores health to full and clears the dead state.
-        /// Useful on spawn or when recycling pooled enemies later.
+        /// Useful on spawn or when recycling pooled enemies.
         /// </summary>
         public void ResetHealth()
         {
             CurrentHealth = maxHealth;
             IsDead = false;
+            OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        }
+
+        /// <summary>
+        /// Updates maximum health (used by EnemyData ScriptableObjects and Shop Health upgrades).
+        /// </summary>
+        public void SetMaxHealth(float newMaxHealth, bool refill = true)
+        {
+            maxHealth = Mathf.Max(1f, newMaxHealth);
+            if (refill)
+            {
+                CurrentHealth = maxHealth;
+                IsDead = false;
+            }
+            else
+            {
+                CurrentHealth = Mathf.Min(CurrentHealth, maxHealth);
+            }
+            OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        }
+
+        /// <summary>
+        /// Restores health points (used by Med-kit pickups).
+        /// </summary>
+        public void Heal(float amount)
+        {
+            if (IsDead || amount <= 0f)
+                return;
+
+            CurrentHealth = Mathf.Min(maxHealth, CurrentHealth + amount);
             OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
         }
 

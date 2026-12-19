@@ -1,0 +1,126 @@
+{
+  "weapon": "Pistol",
+  "frame": "Unity weapon-root space: +Z muzzle, +Y up, +X right; origin = right-hand grip point (Socket_Hand_R).",
+  "sockets": {
+    "Socket_Hand_R": [
+      0,
+      0,
+      0
+    ],
+    "Socket_Hand_L": [
+      -0.03,
+      -0.072,
+      0.03
+    ],
+    "Socket_Muzzle": [
+      0,
+      0.04,
+      0.1525
+    ],
+    "Socket_Eject": [
+      0.0135,
+      0.049,
+      0.025
+    ],
+    "Socket_MagWell": [
+      -0.0,
+      0.0,
+      -0.009
+    ],
+    "Socket_Rail_Under": [
+      0,
+      -0.003,
+      0.117
+    ],
+    "Socket_ADS": [
+      0,
+      0.0565,
+      -0.0265
+    ]
+  },
+  "moving_bones": {
+    "W_Trigger": [
+      0,
+      0.002,
+      0.04
+    ],
+    "W_Slide": [
+      0,
+      0.037,
+      -0.0
+    ],
+    "W_Mag": [
+      -0.0,
+      0.0,
+      -0.009
+    ]
+  },
+  "mag_drop_direction": [
+    -0.0,
+    -0.98163,
+    -0.19081
+  ],
+  "mag_drop_distance": 0.16,
+  "slide_or_bolt_bone": "W_Slide",
+  "slide_or_bolt_travel": 0.028,
+  "slide_or_bolt_direction": [
+    0,
+    0,
+    -1
+  ],
+  "charging_handle_bone": null,
+  "charging_handle_travel": 0.0,
+  "selector_bone": null,
+  "trigger_bone": "W_Trigger",
+  "trigger_pull_degrees": 12.0,
+  "overall_length_m": 0.187,
+  "world_model_pivot_offset_from_grip": [
+    -0.00066,
+    -0.03348,
+    0.04983
+  ],
+  "gameplay": {
+    "role": "Starting weapon",
+    "damage": 34,
+    "fireRateRPM": 360,
+    "automatic": false,
+    "magazineSize": 15,
+    "reserveAmmo": 60,
+    "range": 60,
+    "spreadDeg": 0.9,
+    "recoilPitch": 1.6,
+    "recoilYaw": 0.35,
+    "reloadTime": 1.6,
+    "equipTime": 0.45
+  },
+  "fp_animation": {
+    "reload_timing_normalised": {
+      "tilt_in": 0.16,
+      "mag_drop": 0.14,
+      "hand_down": 0.34,
+      "mag_show": 0.46,
+      "mag_insert": 0.7,
+      "slap": 0.75,
+      "hand_back": 0.88,
+      "tilt_out": 0.95
+    },
+    "mag_show_distance": 0.22,
+    "mag_rise_curve": "L(t) = show * (1-u)^3 with u = (t - mag_show)/(mag_insert - mag_show)",
+    "ready_offset_from_eye_blender": [
+      -0.128,
+      -0.4,
+      -0.128
+    ],
+    "clip_lengths_frames": {
+      "Idle": 120,
+      "Run": 20,
+      "Shoot": 12,
+      "Reload": 48,
+      "Equip": 14,
+      "Unequip": 14,
+      "Inspect": 90,
+      "Death": 45
+    },
+    "fps": 30
+  }
+}

@@ -1,0 +1,392 @@
+using System;
+using SilentSemester.Combat;
+using SilentSemester.Enemies.FSM;
+using SilentSemester.Systems;
+using SilentSemester.Systems.Pooling;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace SilentSemester.Enemies
+{
+    /// <summary>
+    /// Production FSM + NavMesh + Poolable Enemy controller powering all 4 Silent Semester zombies:
+    /// Walker, Runner, Screamer (+4 noise/sec), and multi-phase Boss Proctor (600 HP, noise-scaled speed).
+    /// </summary>
+    [RequireComponent(typeof(NavMeshAgent))]
+    [RequireComponent(typeof(Health))]
+    public class EnemyController : MonoBehaviour, IPoolable
+    {
+        /// <summary>Global event fired whenever any enemy dies (used by WaveManager, Economy, HUD).</summary>
+        public static event Action<EnemyController> OnAnyEnemyKilled;
+
+        [Header("Data Configuration (ScriptableObject)")]
+        [SerializeField] private EnemyData enemyData;
+
+        [Header("Detection Layers")]
+        [SerializeField] private LayerMask obstacleLayer;
+
+        private NavMeshAgent _agent;
+        private Health _health;
+        private Collider _collider;
+        private Animator _animator;
+        private AudioSource _audioSource;
+        private Transform _playerTransform;
+        private Health _playerHealth;
+
+        private static readonly int AnimSpeed = Animator.StringToHash("Speed");
+        private static readonly int AnimAttack = Animator.StringToHash("Attack");
+        private static readonly int AnimHit = Animator.StringToHash("Hit");
+        private static readonly int AnimDead = Animator.StringToHash("Dead");
+
+        public EnemyData Data => enemyData;
+        public EnemyStateMachine FSM { get; private set; }
+        public Vector3 SpawnOrigin { get; private set; }
+        public Vector3 InvestigatePoint { get; private set; }
+        public float InvestigateUntilTime { get; private set; }
+
+        /// <summary>Boss phase (1, 2, or 3) for ProctorBoss; stays 1 for regular zombies.</summary>
+        public int BossPhase { get; private set; } = 1;
+
+        public event Action<int> OnBossPhaseChanged;
+
+        // Reusable pre-allocated state instances (zero GC per state transition!)
+        public EnemyIdleState IdleState { get; private set; }
+        public EnemyPatrolState PatrolState { get; private set; }
+        public EnemyInvestigateState InvestigateState { get; private set; }
+        public EnemyChaseState ChaseState { get; private set; }
+        public EnemyAttackState AttackState { get; private set; }
+        public EnemyScreamState ScreamState { get; private set; }
+        public EnemyDeadState DeadState { get; private set; }
+
+        public bool IsDead => _health != null && _health.IsDead;
+        public bool IsPlayerDead => _playerHealth != null && _playerHealth.IsDead;
+        public Vector3 PlayerPosition => _playerTransform != null ? _playerTransform.position : transform.position;
+        public float CurrentVelocityMagnitude => (_agent != null && _agent.enabled && _agent.isOnNavMesh && !_agent.isStopped) ? _agent.velocity.magnitude : 0f;
+
+        private void Awake()
+        {
+            _agent = GetComponent<NavMeshAgent>();
+            _health = GetComponent<Health>();
+            _collider = GetComponent<Collider>();
+            _animator = GetComponentInChildren<Animator>();
+
+            _audioSource = GetComponent<AudioSource>();
+            if (_audioSource == null)
+            {
+                _audioSource = gameObject.AddComponent<AudioSource>();
+                _audioSource.spatialBlend = 1f;
+                _audioSource.maxDistance = 26f;
+                _audioSource.volume = 0.65f;
+            }
+
+            FSM = new EnemyStateMachine();
+            IdleState = new EnemyIdleState(this);
+            PatrolState = new EnemyPatrolState(this);
+            InvestigateState = new EnemyInvestigateState(this);
+            ChaseState = new EnemyChaseState(this);
+            AttackState = new EnemyAttackState(this);
+            ScreamState = new EnemyScreamState(this);
+            DeadState = new EnemyDeadState(this);
+        }
+
+        private void OnEnable()
+        {
+            _health.OnDamaged += HandleDamaged;
+            _health.OnDied += HandleDied;
+            SubscribeNoise(true);
+        }
+
+        private void OnDisable()
+        {
+            _health.OnDamaged -= HandleDamaged;
+            _health.OnDied -= HandleDied;
+            SubscribeNoise(false);
+        }
+
+        private void Start()
+        {
+            CachePlayer();
+            SubscribeNoise(true);
+            InitializeRuntimeState();
+        }
+
+        public void OnSpawnedFromPool()
+        {
+            CachePlayer();
+            SubscribeNoise(true);
+            InitializeRuntimeState();
+        }
+
+        public void OnReturnedToPool()
+        {
+            FSM?.Clear();
+        }
+
+        private void CachePlayer()
+        {
+            if (_playerTransform != null) return;
+            GameObject p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null)
+            {
+                _playerTransform = p.transform;
+                _playerHealth = p.GetComponent<Health>();
+            }
+        }
+
+        private void InitializeRuntimeState()
+        {
+            if (enemyData == null) return;
+
+            SpawnOrigin = transform.position;
+            BossPhase = 1;
+            _health.SetMaxHealth(enemyData.maxHealth, refill: true);
+
+            if (_collider != null) _collider.enabled = true;
+            if (_agent != null)
+            {
+                _agent.enabled = true;
+                _agent.speed = enemyData.chaseSpeed;
+                _agent.stoppingDistance = Mathf.Max(1.1f, enemyData.attackRange - 0.35f);
+                if (_agent.isOnNavMesh)
+                {
+                    _agent.isStopped = false;
+                    _agent.ResetPath();
+                }
+            }
+
+            if (_animator != null)
+            {
+                _animator.Rebind();
+                _animator.SetBool(AnimDead, false);
+                _animator.SetFloat(AnimSpeed, 0f);
+            }
+
+            FSM.ChangeState(IdleState);
+        }
+
+        private void SubscribeNoise(bool subscribe)
+        {
+            if (NoiseSystem.Instance == null) return;
+            NoiseSystem.Instance.OnNoiseEmitted -= HandleNoiseEmitted;
+            NoiseSystem.Instance.OnDecoyEmitted -= HandleDecoyEmitted;
+            if (subscribe)
+            {
+                NoiseSystem.Instance.OnNoiseEmitted += HandleNoiseEmitted;
+                NoiseSystem.Instance.OnDecoyEmitted += HandleDecoyEmitted;
+            }
+        }
+
+        private void Update()
+        {
+            if (enemyData == null) return;
+            FSM.Tick();
+        }
+
+        /// <summary>
+        /// Computes live chase speed. For Boss Proctor, applies exact GDD formula:
+        /// speed = baseSpeed * (1 + noise / 100) * phaseMultiplier.
+        /// </summary>
+        public float ComputeCurrentChaseSpeed()
+        {
+            if (enemyData == null) return 2f;
+
+            float speed = enemyData.chaseSpeed;
+            if (enemyData.scaleSpeedWithNoise && NoiseSystem.Instance != null)
+            {
+                speed *= (1f + NoiseSystem.Instance.CurrentNoise / 100f);
+            }
+
+            if (enemyData.archetype == EnemyArchetype.ProctorBoss)
+            {
+                if (BossPhase == 2) speed *= enemyData.phase2SpeedMultiplier;
+                else if (BossPhase >= 3) speed *= enemyData.phase3SpeedMultiplier;
+            }
+
+            return speed;
+        }
+
+        public float DistanceToPlayer()
+        {
+            return _playerTransform != null
+                ? Vector3.Distance(transform.position, _playerTransform.position)
+                : float.MaxValue;
+        }
+
+        public bool CanSeePlayer()
+        {
+            if (_playerTransform == null || IsPlayerDead || enemyData == null) return false;
+            Vector3 toPlayer = _playerTransform.position - transform.position;
+            if (toPlayer.sqrMagnitude > enemyData.sightRange * enemyData.sightRange) return false;
+
+            Vector3 eye = transform.position + Vector3.up * 1.25f;
+            Vector3 target = _playerTransform.position + Vector3.up * 1.1f;
+            Vector3 dir = target - eye;
+            return !Physics.Raycast(eye, dir.normalized, dir.magnitude, obstacleLayer, QueryTriggerInteraction.Ignore);
+        }
+
+        public void MoveTo(Vector3 destination)
+        {
+            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            {
+                _agent.isStopped = false;
+                _agent.SetDestination(destination);
+            }
+        }
+
+        public void StopMovement()
+        {
+            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            {
+                _agent.isStopped = true;
+            }
+        }
+
+        public void SetMoveSpeed(float speed)
+        {
+            if (_agent != null && _agent.enabled)
+                _agent.speed = speed;
+        }
+
+        public bool HasReachedDestination(float tolerance)
+        {
+            if (_agent == null || !_agent.enabled || !_agent.isOnNavMesh) return true;
+            return !_agent.pathPending && _agent.remainingDistance <= tolerance;
+        }
+
+        public void FaceTarget(Vector3 worldPos, float turnSpeed)
+        {
+            Vector3 dir = worldPos - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.Slerp(
+                    transform.rotation,
+                    Quaternion.LookRotation(dir.normalized, Vector3.up),
+                    Time.deltaTime * turnSpeed);
+            }
+        }
+
+        public void ForceChasePlayer()
+        {
+            if (IsDead || enemyData == null) return;
+            FSM.ChangeState(enemyData.archetype == EnemyArchetype.Screamer ? (IEnemyState)ScreamState : ChaseState);
+        }
+
+        public void DamagePlayer(float amount)
+        {
+            if (_playerHealth != null && !_playerHealth.IsDead)
+                _playerHealth.TakeDamage(amount);
+        }
+
+        public void SetAnimSpeed(float speed)
+        {
+            if (_animator != null) _animator.SetFloat(AnimSpeed, speed);
+        }
+
+        public void TriggerAttackAnim()
+        {
+            if (_animator != null) _animator.SetTrigger(AnimAttack);
+        }
+
+        public void PlayScreamSfx()
+        {
+            if (_audioSource != null) _audioSource.PlayOneShot(ProceduralSfx.GetZombieScream());
+        }
+
+        public void DisableForDeath()
+        {
+            if (_agent != null)
+            {
+                if (_agent.enabled && _agent.isOnNavMesh)
+                {
+                    _agent.isStopped = true;
+                    _agent.ResetPath();
+                }
+                _agent.enabled = false;
+            }
+
+            if (_collider != null) _collider.enabled = false;
+
+            if (_animator != null)
+            {
+                _animator.SetFloat(AnimSpeed, 0f);
+                _animator.SetBool(AnimDead, true);
+            }
+
+            OnAnyEnemyKilled?.Invoke(this);
+        }
+
+        public void ReturnToPool()
+        {
+            if (PoolManager.Instance != null)
+                PoolManager.Instance.Despawn(gameObject);
+            else
+                Destroy(gameObject);
+        }
+
+        private void HandleNoiseEmitted(Vector3 noisePos, float hearingRadius)
+        {
+            if (IsDead) return;
+            if ((noisePos - transform.position).sqrMagnitude <= hearingRadius * hearingRadius)
+            {
+                if (FSM.CurrentState == IdleState || FSM.CurrentState == PatrolState)
+                {
+                    ForceChasePlayer();
+                }
+            }
+        }
+
+        private void HandleDecoyEmitted(Vector3 decoyPos, float hearingRadius, float duration)
+        {
+            if (IsDead || enemyData == null || enemyData.archetype == EnemyArchetype.Screamer) return;
+            if ((decoyPos - transform.position).sqrMagnitude <= hearingRadius * hearingRadius)
+            {
+                InvestigatePoint = decoyPos;
+                InvestigateUntilTime = Time.time + duration;
+                FSM.ChangeState(InvestigateState);
+            }
+        }
+
+        private void HandleDamaged(float amount)
+        {
+            if (IsDead) return;
+
+            if (_animator != null) _animator.SetTrigger(AnimHit);
+
+            if (FSM.CurrentState == IdleState || FSM.CurrentState == PatrolState)
+            {
+                ForceChasePlayer();
+            }
+
+            // Boss Proctor multi-phase transitions (Phase 1 -> 2 at 66% HP, Phase 2 -> 3 at 33% HP)
+            if (enemyData != null && enemyData.archetype == EnemyArchetype.ProctorBoss)
+            {
+                float ratio = _health.NormalizedHealth;
+                if (BossPhase == 1 && ratio <= enemyData.phase2HealthRatio)
+                {
+                    EnterBossPhase(2);
+                }
+                else if (BossPhase < 3 && ratio <= enemyData.phase3HealthRatio)
+                {
+                    EnterBossPhase(3);
+                }
+            }
+        }
+
+        private void EnterBossPhase(int phase)
+        {
+            BossPhase = phase;
+            PlayScreamSfx();
+            if (NoiseSystem.Instance != null && enemyData.phaseTransitionNoiseBurst > 0f)
+            {
+                NoiseSystem.Instance.AddNoise(enemyData.phaseTransitionNoiseBurst, transform.position, 30f);
+            }
+            OnBossPhaseChanged?.Invoke(BossPhase);
+        }
+
+        private void HandleDied()
+        {
+            FSM.ChangeState(DeadState);
+        }
+    }
+}

@@ -1,0 +1,101 @@
+{
+  "M_AR_Polymer": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_AR_Polymer_BaseColor.png",
+      "BumpMap": "T_AR_Polymer_Normal.png",
+      "MetallicGlossMap": "T_AR_Polymer_MetallicSmoothness.png (R metallic, A smoothness)"
+    },
+    "surface": "Opaque",
+    "resolution": 2048,
+    "texel_density_px_per_m": 5143,
+    "pbr_intent": {
+      "base": "#1D1E20",
+      "metallic": 0.0,
+      "smoothness": 0.26,
+      "worn_edges": "#34363A"
+    }
+  },
+  "M_AR_Metal": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_AR_Metal_BaseColor.png",
+      "BumpMap": "T_AR_Metal_Normal.png",
+      "MetallicGlossMap": "T_AR_Metal_MetallicSmoothness.png (R metallic, A smoothness)"
+    },
+    "surface": "Opaque",
+    "resolution": 2048,
+    "texel_density_px_per_m": 2098,
+    "pbr_intent": {
+      "base": "#25272A",
+      "metallic": 0.45,
+      "smoothness": 0.4,
+      "worn_edges": "#A3A7AC"
+    }
+  },
+  "M_AR_Steel": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_AR_Steel_BaseColor.png",
+      "BumpMap": "T_AR_Steel_Normal.png",
+      "MetallicGlossMap": "T_AR_Steel_MetallicSmoothness.png (R metallic, A smoothness)"
+    },
+    "surface": "Opaque",
+    "resolution": 1024,
+    "texel_density_px_per_m": 3220,
+    "pbr_intent": {
+      "base": "#2F3134",
+      "metallic": 0.85,
+      "smoothness": 0.46,
+      "worn_edges": "#7E8287"
+    }
+  },
+  "M_AR_Glass": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_AR_Glass_BaseColor.png",
+      "BumpMap": "T_AR_Glass_Normal.png",
+      "MetallicGlossMap": "T_AR_Glass_MetallicSmoothness.png (R metallic, A smoothness)",
+      "EmissionMap": "T_AR_Glass_Emission.png (intensity 6)"
+    },
+    "surface": "Transparent",
+    "resolution": 256,
+    "texel_density_px_per_m": 3436,
+    "pbr_intent": {
+      "base": "#0C1517",
+      "metallic": 0.0,
+      "smoothness": 0.96,
+      "worn_edges": "#0C1517"
+    }
+  },
+  "M_AR_Brass": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_AR_Brass_BaseColor.png",
+      "BumpMap": "T_AR_Brass_Normal.png",
+      "MetallicGlossMap": "T_AR_Brass_MetallicSmoothness.png (R metallic, A smoothness)"
+    },
+    "surface": "Opaque",
+    "resolution": 256,
+    "texel_density_px_per_m": 3880,
+    "pbr_intent": {
+      "base": "#A9874F",
+      "metallic": 1.0,
+      "smoothness": 0.62,
+      "worn_edges": "#C9A66B"
+    }
+  },
+  "M_AR_World": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_AR_World_BaseColor.png",
+      "BumpMap": "T_AR_World_Normal.png",
+      "MetallicGlossMap": "T_AR_World_MetallicSmoothness.png (R metallic, A smoothness)",
+      "EmissionMap": "T_AR_World_Emission.png (intensity 6)"
+    },
+    "surface": "Opaque",
+    "resolution": 1024,
+    "texel_density_px_per_m": 1188,
+    "pbr_intent": "atlas of all parts (world model)"
+  }
+}

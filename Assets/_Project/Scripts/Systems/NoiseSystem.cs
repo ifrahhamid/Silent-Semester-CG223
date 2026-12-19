@@ -5,42 +5,46 @@ namespace SilentSemester.Systems
 {
     /// <summary>
     /// Tracks the global Campus Noise Meter (0 to 100) for Silent Semester.
-    /// Every gunshot adds noise and alerts nearby zombies; when the player stops
-    /// making noise, the meter decays automatically at 6 units per second (per GDD).
+    /// Exact GDD rules:
+    /// - Gunshots add noise (+2 Pistol, +3 SMG, +5 Rifle) and alert nearby zombies.
+    /// - Screamers add continuous noise (+4/sec) while alive.
+    /// - Decays at 6/sec when not firing; Quiet Zones double decay to 12/sec.
+    /// - Reaching 100 triggers the Campus Siren (spawning 6 fast Runners) and resets noise to 50.
     /// </summary>
     public class NoiseSystem : MonoBehaviour
     {
         public static NoiseSystem Instance { get; private set; }
 
         [Header("Noise Meter Settings (GDD Rules)")]
-        [Tooltip("Maximum noise value (100 triggers the Siren in later milestones).")]
         [SerializeField] private float maxNoise = 100f;
-
-        [Tooltip("How fast noise falls per second while the player is not firing.")]
         [SerializeField] private float decayPerSecond = 6f;
-
-        [Tooltip("Short delay after a loud sound before noise starts decaying.")]
+        [SerializeField] private float quietZoneDecayMultiplier = 2f;
         [SerializeField] private float decayDelay = 0.6f;
 
-        /// <summary>Current noise level (0 to MaxNoise).</summary>
+        [Header("Siren Rules (GDD)")]
+        [Tooltip("When false (e.g. Level 1 tutorial), noise caps at 95 and cannot trigger the Siren.")]
+        [SerializeField] private bool sirenEnabled = true;
+        [SerializeField] private float noiseAfterSirenReset = 50f;
+        [SerializeField] private float sirenRetriggerCooldown = 4f;
+
         public float CurrentNoise { get; private set; }
-
-        /// <summary>Maximum noise level (default 100).</summary>
         public float MaxNoise => maxNoise;
-
-        /// <summary>Normalized noise value from 0 to 1 (useful for UI bars).</summary>
         public float NormalizedNoise => maxNoise > 0f ? CurrentNoise / maxNoise : 0f;
+        public bool IsInQuietZone => _quietZoneOverlapCount > 0;
+        public int SirenTriggerCount { get; private set; }
+        public bool IsSirenActive { get; private set; }
 
-        /// <summary>Fired whenever the noise meter changes: (currentNoise, maxNoise).</summary>
         public event Action<float, float> OnNoiseChanged;
-
-        /// <summary>Fired when a sound is emitted so zombies can hear it: (worldPosition, noiseRadius).</summary>
         public event Action<Vector3, float> OnNoiseEmitted;
-
-        /// <summary>Fired when an Alarm-Clock Decoy rings: (worldPosition, hearingRadius, durationSeconds).</summary>
         public event Action<Vector3, float, float> OnDecoyEmitted;
+        public event Action<bool> OnQuietZoneChanged;
+
+        /// <summary>Fired whenever noise hits 100: passes (triggerWorldPosition, totalSirenCount).</summary>
+        public event Action<Vector3, int> OnSirenTriggered;
 
         private float _lastNoiseTime = -999f;
+        private float _nextAllowedSirenTime;
+        private int _quietZoneOverlapCount;
 
         private void Awake()
         {
@@ -55,43 +59,95 @@ namespace SilentSemester.Systems
         private void Start()
         {
             CurrentNoise = 0f;
+            SirenTriggerCount = 0;
             OnNoiseChanged?.Invoke(CurrentNoise, maxNoise);
         }
 
         private void Update()
         {
-            // Decay noise automatically once the player stops firing.
             if (CurrentNoise > 0f && Time.time - _lastNoiseTime >= decayDelay)
             {
-                CurrentNoise = Mathf.Max(0f, CurrentNoise - decayPerSecond * Time.deltaTime);
+                float rate = decayPerSecond * (IsInQuietZone ? quietZoneDecayMultiplier : 1f);
+                CurrentNoise = Mathf.Max(0f, CurrentNoise - rate * Time.deltaTime);
                 OnNoiseChanged?.Invoke(CurrentNoise, maxNoise);
             }
         }
 
         /// <summary>
-        /// Adds noise to the meter and broadcasts the sound position so enemies can hear it.
+        /// Adds discrete noise (e.g. gunshots) and alerts zombies within hearingRadius.
         /// </summary>
-        /// <param name="amount">Noise points to add (e.g., +2 for the starting pistol).</param>
-        /// <param name="sourcePosition">World position where the sound happened.</param>
-        /// <param name="hearingRadius">How far away zombies can hear this sound (meters).</param>
         public void AddNoise(float amount, Vector3 sourcePosition, float hearingRadius = 18f)
         {
             if (amount <= 0f)
                 return;
 
             _lastNoiseTime = Time.time;
-            CurrentNoise = Mathf.Clamp(CurrentNoise + amount, 0f, maxNoise);
-            OnNoiseChanged?.Invoke(CurrentNoise, maxNoise);
+            ApplyNoiseDelta(amount, sourcePosition);
             OnNoiseEmitted?.Invoke(sourcePosition, hearingRadius);
         }
 
         /// <summary>
-        /// Broadcasts an Alarm-Clock Decoy lure that pulls nearby zombies toward decoyPosition
-        /// without filling the player's Siren meter (per GDD: decoy attracts walkers to a spot).
+        /// Adds continuous noise (e.g. Screamer zombie +4/sec while alive) without spamming impulse events.
+        /// </summary>
+        public void AddContinuousNoise(float amountThisFrame, Vector3 sourcePosition)
+        {
+            if (amountThisFrame <= 0f)
+                return;
+
+            _lastNoiseTime = Time.time;
+            ApplyNoiseDelta(amountThisFrame, sourcePosition);
+        }
+
+        private void ApplyNoiseDelta(float amount, Vector3 sourcePosition)
+        {
+            float cap = sirenEnabled ? maxNoise : maxNoise - 5f;
+            CurrentNoise = Mathf.Clamp(CurrentNoise + amount, 0f, cap);
+
+            if (sirenEnabled && CurrentNoise >= maxNoise && Time.time >= _nextAllowedSirenTime)
+            {
+                _nextAllowedSirenTime = Time.time + sirenRetriggerCooldown;
+                SirenTriggerCount++;
+                CurrentNoise = noiseAfterSirenReset; // GDD: drops noise to 50 after triggering Siren!
+                OnNoiseChanged?.Invoke(CurrentNoise, maxNoise);
+                OnSirenTriggered?.Invoke(sourcePosition, SirenTriggerCount);
+                return;
+            }
+
+            OnNoiseChanged?.Invoke(CurrentNoise, maxNoise);
+        }
+
+        /// <summary>
+        /// Broadcasts an Alarm-Clock Decoy lure that pulls nearby zombies without raising the Siren meter.
         /// </summary>
         public void EmitDecoyNoise(Vector3 decoyPosition, float hearingRadius = 20f, float duration = 5f)
         {
             OnDecoyEmitted?.Invoke(decoyPosition, hearingRadius, duration);
+        }
+
+        public void EnterQuietZone()
+        {
+            bool wasQuiet = IsInQuietZone;
+            _quietZoneOverlapCount++;
+            if (!wasQuiet && IsInQuietZone)
+                OnQuietZoneChanged?.Invoke(true);
+        }
+
+        public void ExitQuietZone()
+        {
+            bool wasQuiet = IsInQuietZone;
+            _quietZoneOverlapCount = Mathf.Max(0, _quietZoneOverlapCount - 1);
+            if (wasQuiet && !IsInQuietZone)
+                OnQuietZoneChanged?.Invoke(false);
+        }
+
+        public void SetSirenActiveState(bool active)
+        {
+            IsSirenActive = active;
+        }
+
+        public void SetSirenEnabled(bool enabled)
+        {
+            sirenEnabled = enabled;
         }
     }
 }

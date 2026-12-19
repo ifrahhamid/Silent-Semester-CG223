@@ -14,6 +14,8 @@ namespace SilentSemester.Systems
         private static AudioClip _rifleClip;
         private static AudioClip _meleeClip;
         private static AudioClip _alarmClip;
+        private static AudioClip _sirenClip;
+        private static AudioClip _screamClip;
 
         public static AudioClip GetGunshot(float pitchProfile = 1f)
         {
@@ -32,6 +34,16 @@ namespace SilentSemester.Systems
         public static AudioClip GetAlarmRing()
         {
             return _alarmClip ?? (_alarmClip = BuildAlarmRing("SFX_AlarmClock", 0.65f));
+        }
+
+        public static AudioClip GetSirenAlarm()
+        {
+            return _sirenClip ?? (_sirenClip = BuildSirenWail("SFX_CampusSiren", 1.5f));
+        }
+
+        public static AudioClip GetZombieScream()
+        {
+            return _screamClip ?? (_screamClip = BuildScream("SFX_Screamer", 0.9f));
         }
 
         private static AudioClip BuildGunshot(string name, float duration, float bassHz, float gain)
@@ -91,6 +103,51 @@ namespace SilentSemester.Systems
                 float bell = Mathf.Sin(2f * Mathf.PI * 1450f * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * 2180f * t) * 0.35f;
                 float fade = 1f - (t / duration) * 0.3f;
                 data[i] = Mathf.Clamp(bell * pulse * fade * 0.55f, -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildSirenWail(string name, float duration)
+        {
+            const int sampleRate = 22050;
+            int count = Mathf.CeilToInt(sampleRate * duration);
+            float[] data = new float[count];
+            float phase = 0f;
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / sampleRate;
+                float sweep = 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * (t / duration));
+                float freq = Mathf.Lerp(420f, 880f, sweep);
+                phase += 2f * Mathf.PI * freq / sampleRate;
+                float env = Mathf.Sin((t / duration) * Mathf.PI);
+                data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.65f + Mathf.Sin(phase * 2f) * 0.2f) * env * 0.45f, -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildScream(string name, float duration)
+        {
+            const int sampleRate = 22050;
+            int count = Mathf.CeilToInt(sampleRate * duration);
+            float[] data = new float[count];
+            var rng = new System.Random(99);
+            float phase = 0f;
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / sampleRate;
+                float freq = Mathf.Lerp(620f, 980f, Mathf.Sin((t / duration) * Mathf.PI)) + Mathf.Sin(t * 70f) * 45f;
+                phase += 2f * Mathf.PI * freq / sampleRate;
+                float rasp = (float)(rng.NextDouble() * 2.0 - 1.0) * 0.35f;
+                float env = Mathf.Sin((t / duration) * Mathf.PI);
+                data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.6f + rasp) * env * 0.5f, -1f, 1f);
             }
 
             AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);

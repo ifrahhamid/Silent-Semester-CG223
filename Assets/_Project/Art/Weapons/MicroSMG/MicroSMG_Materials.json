@@ -1,0 +1,82 @@
+{
+  "M_SMG_Polymer": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_SMG_Polymer_BaseColor.png",
+      "BumpMap": "T_SMG_Polymer_Normal.png",
+      "MetallicGlossMap": "T_SMG_Polymer_MetallicSmoothness.png (R metallic, A smoothness)"
+    },
+    "surface": "Opaque",
+    "resolution": 2048,
+    "texel_density_px_per_m": 4400,
+    "pbr_intent": {
+      "base": "#1D1E20",
+      "metallic": 0.0,
+      "smoothness": 0.26,
+      "worn_edges": "#34363A"
+    }
+  },
+  "M_SMG_Steel": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_SMG_Steel_BaseColor.png",
+      "BumpMap": "T_SMG_Steel_Normal.png",
+      "MetallicGlossMap": "T_SMG_Steel_MetallicSmoothness.png (R metallic, A smoothness)"
+    },
+    "surface": "Opaque",
+    "resolution": 1024,
+    "texel_density_px_per_m": 2834,
+    "pbr_intent": {
+      "base": "#2F3134",
+      "metallic": 0.85,
+      "smoothness": 0.46,
+      "worn_edges": "#7E8287"
+    }
+  },
+  "M_SMG_Metal": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_SMG_Metal_BaseColor.png",
+      "BumpMap": "T_SMG_Metal_Normal.png",
+      "MetallicGlossMap": "T_SMG_Metal_MetallicSmoothness.png (R metallic, A smoothness)"
+    },
+    "surface": "Opaque",
+    "resolution": 2048,
+    "texel_density_px_per_m": 4060,
+    "pbr_intent": {
+      "base": "#25272A",
+      "metallic": 0.45,
+      "smoothness": 0.4,
+      "worn_edges": "#A3A7AC"
+    }
+  },
+  "M_SMG_Brass": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_SMG_Brass_BaseColor.png",
+      "BumpMap": "T_SMG_Brass_Normal.png",
+      "MetallicGlossMap": "T_SMG_Brass_MetallicSmoothness.png (R metallic, A smoothness)"
+    },
+    "surface": "Opaque",
+    "resolution": 256,
+    "texel_density_px_per_m": 6920,
+    "pbr_intent": {
+      "base": "#A9874F",
+      "metallic": 1.0,
+      "smoothness": 0.62,
+      "worn_edges": "#C9A66B"
+    }
+  },
+  "M_SMG_World": {
+    "shader": "Universal Render Pipeline/Lit",
+    "textures": {
+      "BaseMap": "T_SMG_World_BaseColor.png",
+      "BumpMap": "T_SMG_World_Normal.png",
+      "MetallicGlossMap": "T_SMG_World_MetallicSmoothness.png (R metallic, A smoothness)"
+    },
+    "surface": "Opaque",
+    "resolution": 1024,
+    "texel_density_px_per_m": 1528,
+    "pbr_intent": "atlas of all parts (world model)"
+  }
+}

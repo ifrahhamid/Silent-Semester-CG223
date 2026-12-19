@@ -1,0 +1,32 @@
+{
+  "weaponName": "MicroSMG",
+  "shortName": "SMG",
+  "damage": 20,
+  "fireRateRPM": 900,
+  "automatic": true,
+  "magazineSize": 30,
+  "reserveAmmo": 150,
+  "range": 45,
+  "spreadDegrees": 2.2,
+  "recoilPitch": 0.55,
+  "recoilYaw": 0.35,
+  "equipTime": 0.567,
+  "reloadTime": 2.1,
+  "slideBone": "W_Bolt",
+  "slideTravel": 0.04,
+  "chargingBone": "W_ChargingHandle",
+  "chargingTravel": 0.055,
+  "selectorBone": "W_Selector",
+  "triggerPullDegrees": 12.0,
+  "magDropDirection": [
+    -0.0,
+    -1.0,
+    -0.0
+  ],
+  "magShowDistance": 0.3,
+  "reloadMagDrop": 0.14,
+  "reloadMagShow": 0.46,
+  "reloadMagInsert": 0.7,
+  "massKg": 2.6,
+  "hasOptic": false
+}

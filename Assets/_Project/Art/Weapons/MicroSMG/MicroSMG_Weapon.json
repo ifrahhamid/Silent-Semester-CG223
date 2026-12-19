@@ -1,0 +1,156 @@
+{
+  "weapon": "MicroSMG",
+  "frame": "Unity weapon-root space: +Z muzzle, +Y up, +X right; origin = right-hand grip point (Socket_Hand_R).",
+  "sockets": {
+    "Socket_Hand_R": [
+      0,
+      0,
+      0
+    ],
+    "Socket_Hand_L": [
+      -0.0215,
+      -0.026,
+      0.1925
+    ],
+    "Socket_Muzzle": [
+      0,
+      0.055,
+      0.277
+    ],
+    "Socket_Eject": [
+      0.018,
+      0.056,
+      0.038
+    ],
+    "Socket_MagWell": [
+      -0.0,
+      0.03,
+      0.12
+    ],
+    "Socket_Rail_Top": [
+      0,
+      0.0855,
+      0.06
+    ],
+    "Socket_Rail_Side": [
+      0.018,
+      0.055,
+      0.15
+    ],
+    "Socket_Rail_Under": [
+      0,
+      0.0275,
+      0.18
+    ],
+    "Socket_ADS": [
+      0,
+      0.0985,
+      -0.061
+    ],
+    "Socket_Shoulder": [
+      0,
+      0.032,
+      -0.252
+    ]
+  },
+  "moving_bones": {
+    "W_Trigger": [
+      0,
+      0.002,
+      0.04
+    ],
+    "W_Stock": [
+      0,
+      0.05,
+      -0.099
+    ],
+    "W_Bolt": [
+      0,
+      0.056,
+      0.038
+    ],
+    "W_ChargingHandle": [
+      0,
+      0.074,
+      -0.095
+    ],
+    "W_Selector": [
+      0,
+      0.016,
+      -0.022
+    ],
+    "W_Mag": [
+      -0.0,
+      0.03,
+      0.12
+    ]
+  },
+  "mag_drop_direction": [
+    -0.0,
+    -1.0,
+    -0.0
+  ],
+  "mag_drop_distance": 0.3,
+  "slide_or_bolt_bone": "W_Bolt",
+  "slide_or_bolt_travel": 0.04,
+  "slide_or_bolt_direction": [
+    0,
+    0,
+    -1
+  ],
+  "charging_handle_bone": "W_ChargingHandle",
+  "charging_handle_travel": 0.055,
+  "selector_bone": "W_Selector",
+  "trigger_bone": "W_Trigger",
+  "trigger_pull_degrees": 12.0,
+  "overall_length_m": 0.528,
+  "world_model_pivot_offset_from_grip": [
+    -0.0,
+    -0.03326,
+    0.01225
+  ],
+  "gameplay": {
+    "role": "Crowd control",
+    "damage": 20,
+    "fireRateRPM": 900,
+    "automatic": true,
+    "magazineSize": 30,
+    "reserveAmmo": 150,
+    "range": 45,
+    "spreadDeg": 2.2,
+    "recoilPitch": 0.55,
+    "recoilYaw": 0.35,
+    "reloadTime": 2.1,
+    "equipTime": 0.55
+  },
+  "fp_animation": {
+    "reload_timing_normalised": {
+      "tilt_in": 0.16,
+      "mag_drop": 0.14,
+      "hand_down": 0.34,
+      "mag_show": 0.46,
+      "mag_insert": 0.7,
+      "slap": 0.75,
+      "hand_back": 0.88,
+      "tilt_out": 0.95
+    },
+    "mag_show_distance": 0.3,
+    "mag_rise_curve": "L(t) = show * (1-u)^3 with u = (t - mag_show)/(mag_insert - mag_show)",
+    "ready_offset_from_eye_blender": [
+      -0.08,
+      -0.215,
+      -0.15
+    ],
+    "clip_lengths_frames": {
+      "Idle": 120,
+      "Run": 20,
+      "Shoot": 5,
+      "Reload": 63,
+      "Equip": 17,
+      "Unequip": 17,
+      "Inspect": 90,
+      "Death": 45
+    },
+    "fps": 30
+  }
+}
