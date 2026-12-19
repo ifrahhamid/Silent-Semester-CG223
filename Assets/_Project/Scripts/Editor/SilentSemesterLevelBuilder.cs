@@ -252,6 +252,11 @@ namespace SilentSemester.EditorTools
 
             // 9. Gameplay Props (UpgradeStation, QuietZone, ExitZone, Medkit, Fuses)
             PlaceGameplayProps(stationPos, quietPos, exitPos, mainCluster, playerSpawn, spec.PlaceFuses);
+            GroundAllSceneMedkits();
+
+            // 9b. Atmospheric Nighttime Campus Exterior Diorama (dark asphalt road, trees, streetlamps & moon
+            // outside every window and damaged wall hole so players never stare into empty black void!)
+            AddNightCampusExteriorDiorama(overallFloorBounds);
 
             // 10. Tactical FPS HUD (Bat Starter -> Pistol -> SMG -> Rifle) + Shop + Pause + Settings
             BuildTacticalHudCanvas(player, systems);
@@ -275,13 +280,13 @@ namespace SilentSemester.EditorTools
             // Main 16m x 4m Hostel Corridor (X=[-16..0], Z=[-4..0])
             InstantiateLayoutJson("Layout_HostelCorridor.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
 
-            // Attach 3 REAL furnished Hostel Dorm Rooms behind corridor doors:
-            // - Dorm 101 South-East (X=[-4..0], Z=[-8..-4]) behind doorway at (-2, -4)
-            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(0f, 0f, -4f), 0f, skipSharedNorthDoor: true);
-            // - Dorm 102 North-East (X=[-4..0], Z=[0..+4], rotated 180) behind doorway at (-2, 0) right by Upgrade Station!
-            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-4f, 0f, 0f), 180f, skipSharedNorthDoor: true);
-            // - Dorm 104 North-West (X=[-12..-8], Z=[0..+4], rotated 180) behind doorway at (-10, 0)
-            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-12f, 0f, 0f), 180f, skipSharedNorthDoor: true);
+            // Attach ALL 5 REAL furnished Hostel Dorm Rooms behind ALL 5 corridor doors
+            // so EVERY dorm door in Level 1 opens into a real bedroom!
+            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(0f, 0f, -4f), 0f, skipSharedNorthDoor: true);      // Dorm 101 South-East (-2, -4)
+            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-8f, 0f, -4f), 0f, skipSharedNorthDoor: true);     // Dorm 103 South-Mid  (-10, -4)
+            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-12f, 0f, -4f), 0f, skipSharedNorthDoor: true);    // Dorm 105 South-West (-14, -4 / Door 214)
+            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-4f, 0f, 0f), 180f, skipSharedNorthDoor: true);    // Dorm 102 North-East (-2, 0)
+            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-12f, 0f, 0f), 180f, skipSharedNorthDoor: true);   // Dorm 104 North-West (-10, 0)
         }
 
         private static void BuildMap02_HostelEastWingLShape(Transform root)
@@ -1064,8 +1069,11 @@ namespace SilentSemester.EditorTools
             var sirenSys = systems.AddComponent<SirenSystem>();
             var econ = systems.AddComponent<EconomyManager>();
             var lvlMgr = systems.AddComponent<LevelManager>();
-            systems.AddComponent<AudioManager>();
-            systems.AddComponent<OnlineLeaderboardService>();
+
+            // Keep persistent DontDestroyOnLoad singletons on their OWN standalone GameObjects
+            // so loading from MainMenu never destroys the scene's Systems object!
+            new GameObject("AudioManager").AddComponent<AudioManager>();
+            new GameObject("OnlineLeaderboardService").AddComponent<OnlineLeaderboardService>();
 
             var walkerPrefab   = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Enemy_Walker.prefab");
             var runnerPrefab   = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/Enemy_Runner.prefab");
@@ -1183,7 +1191,7 @@ namespace SilentSemester.EditorTools
             if (medPrefab != null)
             {
                 var med = (GameObject)PrefabUtility.InstantiatePrefab(medPrefab, propsRoot.transform);
-                med.transform.position = PickPointAtDistance(walkable, playerSpawn, 4.5f, 10.0f, avoidPos: quietPos) + Vector3.up * 0.1f;
+                med.transform.position = PickPointAtDistance(walkable, playerSpawn, 4.5f, 10.0f, avoidPos: quietPos) + Vector3.up * 0.02f;
             }
 
             if (placeFuses)
@@ -1193,9 +1201,255 @@ namespace SilentSemester.EditorTools
                 for (int i = 0; i < fusePts.Count && fusePrefab != null; i++)
                 {
                     var f = (GameObject)PrefabUtility.InstantiatePrefab(fusePrefab, propsRoot.transform);
-                    f.name = $"Pickup_Fuse_{i + 1}"; f.transform.position = fusePts[i] + Vector3.up * 0.1f;
+                    f.name = $"Pickup_Fuse_{i + 1}"; f.transform.position = fusePts[i] + Vector3.up * 0.02f;
                 }
             }
+        }
+
+        /// <summary>
+        /// Grounds every medkit in the scene onto the floor/bed/desk surface beneath it (no mid-air levitation!)
+        /// and ensures decorative layout medkits are actually collectible for +25 HP.
+        /// </summary>
+        private static void GroundAllSceneMedkits()
+        {
+            Physics.SyncTransforms();
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            {
+                if (!t.name.Contains("Pickup_Health")) continue;
+
+                // Stop medkits from floating or spinning sideways in mid-air
+                foreach (var bob in t.GetComponentsInChildren<SSBobber>(true)) Object.DestroyImmediate(bob);
+                foreach (var rot in t.GetComponentsInChildren<SSRotator>(true)) Object.DestroyImmediate(rot);
+
+                // Raycast straight down from above the medkit to sit it cleanly on the bed, desk, or floor
+                Vector3 pos = t.position;
+                Vector3 rayStart = new Vector3(pos.x, Mathf.Max(pos.y + 0.35f, 1.0f), pos.z);
+                if (Physics.Raycast(rayStart, Vector3.down, out RaycastHit hit, 3.0f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    t.position = new Vector3(pos.x, hit.point.y + 0.02f, pos.z);
+                }
+                else
+                {
+                    t.position = new Vector3(pos.x, 0.02f, pos.z);
+                }
+
+                // Make decorative layout medkits genuinely collectible too!
+                if (t.GetComponentInParent<PickupItem>() == null && t.GetComponent<PickupItem>() == null)
+                {
+                    var col = t.gameObject.AddComponent<SphereCollider>();
+                    col.isTrigger = true;
+                    col.radius = 0.7f;
+                    var item = t.gameObject.AddComponent<PickupItem>();
+                    var so = new SerializedObject(item);
+                    so.FindProperty("pickupKind").enumValueIndex = (int)PickupKind.HealthMedkit;
+                    so.FindProperty("amount").intValue = 25;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Builds a moody nighttime exterior campus vista (dark asphalt road, sidewalks, lane markings,
+        /// layered dark pine trees, flickering warm streetlamps, and full moon) completely outside the
+        /// building footprint so looking through ANY window or damaged wall shows a dark campus road & trees.
+        /// </summary>
+        private static void AddNightCampusExteriorDiorama(Bounds buildingFloorBounds)
+        {
+            var extRoot = new GameObject("NightCampus_ExteriorVista");
+            // Keep on Default layer (not Environment) so it never affects NavMesh baking!
+
+            Material GetOrCreateExtMat(string matName, string hex, float smoothness = 0.15f, string emissionHex = null, float emissionIntensity = 0f)
+            {
+                string path = $"Assets/_Project/Art/Materials/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null)
+                {
+                    var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                    m = new Material(shader);
+                    ColorUtility.TryParseHtmlString(hex, out var col);
+                    m.SetColor("_BaseColor", col);
+                    m.SetFloat("_Smoothness", smoothness);
+                    if (!string.IsNullOrEmpty(emissionHex))
+                    {
+                        ColorUtility.TryParseHtmlString(emissionHex, out var em);
+                        m.EnableKeyword("_EMISSION");
+                        m.SetColor("_EmissionColor", em * emissionIntensity);
+                    }
+                    AssetDatabase.CreateAsset(m, path);
+                }
+                return m;
+            }
+
+            var matGrass    = GetOrCreateExtMat("Mat_Ext_NightGrass",   "#0E1B14", 0.08f);
+            var matAsphalt  = GetOrCreateExtMat("Mat_Ext_DarkRoad",     "#181D26", 0.28f);
+            var matStripe   = GetOrCreateExtMat("Mat_Ext_RoadStripe",   "#6E6648", 0.10f);
+            var matSidewalk = GetOrCreateExtMat("Mat_Ext_Sidewalk",     "#272E3A", 0.14f);
+            var matBark     = GetOrCreateExtMat("Mat_Ext_TreeBark",     "#1E1612", 0.05f);
+            var matPineDark = GetOrCreateExtMat("Mat_Ext_PineFoliage",  "#0E2419", 0.06f);
+            var matPole     = GetOrCreateExtMat("Mat_Ext_LampPole",     "#1A1E26", 0.45f);
+            var matLampGlow = GetOrCreateExtMat("Mat_Ext_LampGlow",     "#FFCE80", 0.8f, "#FFAE42", 3.5f);
+            var matMoon     = GetOrCreateExtMat("Mat_Ext_NightMoon",    "#D8E8FF", 0.2f, "#B8D4FF", 2.2f);
+
+            GameObject MakeBox(string name, Transform p, Vector3 pos, Vector3 scale, Material mat)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = name;
+                g.transform.SetParent(p, false);
+                g.transform.position = pos;
+                g.transform.localScale = scale;
+                Object.DestroyImmediate(g.GetComponent<Collider>());
+                g.GetComponent<Renderer>().sharedMaterial = mat;
+                return g;
+            }
+
+            void SpawnNightTree(Transform p, Vector3 basePos, float scale)
+            {
+                var tree = new GameObject("CampusTree");
+                tree.transform.SetParent(p, false);
+                tree.transform.position = basePos;
+
+                var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                trunk.name = "Trunk";
+                trunk.transform.SetParent(tree.transform, false);
+                trunk.transform.localPosition = new Vector3(0f, 1.35f * scale, 0f);
+                trunk.transform.localScale = new Vector3(0.32f * scale, 1.4f * scale, 0.32f * scale);
+                Object.DestroyImmediate(trunk.GetComponent<Collider>());
+                trunk.GetComponent<Renderer>().sharedMaterial = matBark;
+
+                // 3 layered irregular dark foliage tiers so silhouettes look lush & eerie through windows
+                float[] tierY = { 2.6f, 3.7f, 4.7f };
+                float[] tierW = { 2.4f, 1.85f, 1.2f };
+                for (int i = 0; i < 3; i++)
+                {
+                    var canopy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    canopy.name = $"Canopy_{i}";
+                    canopy.transform.SetParent(tree.transform, false);
+                    canopy.transform.localPosition = new Vector3(0f, tierY[i] * scale, 0f);
+                    canopy.transform.localScale = new Vector3(tierW[i] * scale, 1.35f * scale, tierW[i] * scale);
+                    Object.DestroyImmediate(canopy.GetComponent<Collider>());
+                    canopy.GetComponent<Renderer>().sharedMaterial = matPineDark;
+                }
+            }
+
+            void SpawnStreetLamp(Transform p, Vector3 basePos, Vector3 armDir, bool withLight)
+            {
+                var lamp = new GameObject("StreetLamp");
+                lamp.transform.SetParent(p, false);
+                lamp.transform.position = basePos;
+
+                var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                pole.transform.SetParent(lamp.transform, false);
+                pole.transform.localPosition = new Vector3(0f, 2.5f, 0f);
+                pole.transform.localScale = new Vector3(0.11f, 2.5f, 0.11f);
+                Object.DestroyImmediate(pole.GetComponent<Collider>());
+                pole.GetComponent<Renderer>().sharedMaterial = matPole;
+
+                Vector3 headLocal = new Vector3(armDir.x * 0.65f, 4.9f, armDir.z * 0.65f);
+                var arm = MakeBox("Arm", lamp.transform, basePos + headLocal * 0.5f + new Vector3(0f, 2.45f, 0f),
+                    Mathf.Abs(armDir.x) > 0.5f ? new Vector3(0.7f, 0.08f, 0.08f) : new Vector3(0.08f, 0.08f, 0.7f), matPole);
+                arm.transform.localPosition = new Vector3(armDir.x * 0.35f, 4.95f, armDir.z * 0.35f);
+
+                var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                bulb.name = "LampHead";
+                bulb.transform.SetParent(lamp.transform, false);
+                bulb.transform.localPosition = headLocal;
+                bulb.transform.localScale = new Vector3(0.32f, 0.18f, 0.32f);
+                Object.DestroyImmediate(bulb.GetComponent<Collider>());
+                bulb.GetComponent<Renderer>().sharedMaterial = matLampGlow;
+
+                if (withLight)
+                {
+                    var lg = new GameObject("LampLight");
+                    lg.transform.SetParent(lamp.transform, false);
+                    lg.transform.localPosition = headLocal + Vector3.down * 0.35f;
+                    var l = lg.AddComponent<Light>();
+                    l.type = LightType.Point;
+                    l.color = new Color(1.0f, 0.74f, 0.42f);
+                    l.intensity = 10f;
+                    l.range = 15f;
+                    l.shadows = LightShadows.None;
+                }
+            }
+
+            Vector3 c = buildingFloorBounds.center;
+            float minX = buildingFloorBounds.min.x;
+            float maxX = buildingFloorBounds.max.x;
+            float minZ = buildingFloorBounds.min.z;
+            float maxZ = buildingFloorBounds.max.z;
+            float groundY = -0.35f;
+
+            // 1. Wide night campus grass ground plane underneath everything
+            MakeBox("NightGround_Lawn", extRoot.transform, new Vector3(c.x, groundY - 0.15f, c.z),
+                new Vector3(buildingFloorBounds.size.x + 70f, 0.2f, buildingFloorBounds.size.z + 70f), matGrass);
+
+            // 2. Dark asphalt campus ring road + concrete sidewalks outside all 4 sides of the building
+            float roadWidth = 6.0f;
+            float roadGap = 2.6f; // Sidewalk strip between building wall and road
+
+            // Sidewalk apron around perimeter
+            MakeBox("Sidewalk_East",  extRoot.transform, new Vector3(maxX + 1.3f, groundY + 0.04f, c.z), new Vector3(2.6f, 0.12f, buildingFloorBounds.size.z + 10f), matSidewalk);
+            MakeBox("Sidewalk_West",  extRoot.transform, new Vector3(minX - 1.3f, groundY + 0.04f, c.z), new Vector3(2.6f, 0.12f, buildingFloorBounds.size.z + 10f), matSidewalk);
+            MakeBox("Sidewalk_North", extRoot.transform, new Vector3(c.x, groundY + 0.04f, maxZ + 1.3f), new Vector3(buildingFloorBounds.size.x + 10f, 0.12f, 2.6f), matSidewalk);
+            MakeBox("Sidewalk_South", extRoot.transform, new Vector3(c.x, groundY + 0.04f, minZ - 1.3f), new Vector3(buildingFloorBounds.size.x + 10f, 0.12f, 2.6f), matSidewalk);
+
+            // East & West Asphalt Roads
+            float eastRoadX = maxX + roadGap + roadWidth * 0.5f;
+            float westRoadX = minX - roadGap - roadWidth * 0.5f;
+            float northRoadZ = maxZ + roadGap + roadWidth * 0.5f;
+            float southRoadZ = minZ - roadGap - roadWidth * 0.5f;
+            float spanZ = buildingFloorBounds.size.z + 36f;
+            float spanX = buildingFloorBounds.size.x + 36f;
+
+            MakeBox("DarkRoad_East",  extRoot.transform, new Vector3(eastRoadX, groundY, c.z),  new Vector3(roadWidth, 0.08f, spanZ), matAsphalt);
+            MakeBox("DarkRoad_West",  extRoot.transform, new Vector3(westRoadX, groundY, c.z),  new Vector3(roadWidth, 0.08f, spanZ), matAsphalt);
+            MakeBox("DarkRoad_North", extRoot.transform, new Vector3(c.x, groundY, northRoadZ), new Vector3(spanX, 0.08f, roadWidth), matAsphalt);
+            MakeBox("DarkRoad_South", extRoot.transform, new Vector3(c.x, groundY, southRoadZ), new Vector3(spanX, 0.08f, roadWidth), matAsphalt);
+
+            // Dashed road center markings (clearly readable as a real campus road through windows!)
+            for (float z = minZ - 10f; z <= maxZ + 10f; z += 4.0f)
+            {
+                MakeBox("Stripe_E", extRoot.transform, new Vector3(eastRoadX, groundY + 0.045f, z), new Vector3(0.18f, 0.02f, 1.8f), matStripe);
+                MakeBox("Stripe_W", extRoot.transform, new Vector3(westRoadX, groundY + 0.045f, z), new Vector3(0.18f, 0.02f, 1.8f), matStripe);
+            }
+            for (float x = minX - 10f; x <= maxX + 10f; x += 4.0f)
+            {
+                MakeBox("Stripe_N", extRoot.transform, new Vector3(x, groundY + 0.045f, northRoadZ), new Vector3(1.8f, 0.02f, 0.18f), matStripe);
+                MakeBox("Stripe_S", extRoot.transform, new Vector3(x, groundY + 0.045f, southRoadZ), new Vector3(1.8f, 0.02f, 0.18f), matStripe);
+            }
+
+            // 3. Campus Trees & Warm Night Streetlamps lining the far side of every road!
+            float eastTreeX = eastRoadX + roadWidth * 0.5f + 2.2f;
+            float westTreeX = westRoadX - roadWidth * 0.5f - 2.2f;
+            float northTreeZ = northRoadZ + roadWidth * 0.5f + 2.2f;
+            float southTreeZ = southRoadZ - roadWidth * 0.5f - 2.2f;
+
+            var rng = new System.Random(buildingFloorBounds.size.GetHashCode() ^ 77);
+            for (float z = minZ - 8f; z <= maxZ + 8f; z += 5.2f)
+            {
+                SpawnNightTree(extRoot.transform, new Vector3(eastTreeX + (float)(rng.NextDouble() * 2.0), groundY, z), 0.9f + (float)(rng.NextDouble() * 0.45));
+                SpawnNightTree(extRoot.transform, new Vector3(westTreeX - (float)(rng.NextDouble() * 2.0), groundY, z), 0.9f + (float)(rng.NextDouble() * 0.45));
+            }
+            for (float x = minX - 8f; x <= maxX + 8f; x += 5.2f)
+            {
+                SpawnNightTree(extRoot.transform, new Vector3(x, groundY, northTreeZ + (float)(rng.NextDouble() * 2.0)), 0.9f + (float)(rng.NextDouble() * 0.45));
+                SpawnNightTree(extRoot.transform, new Vector3(x, groundY, southTreeZ - (float)(rng.NextDouble() * 2.0)), 0.9f + (float)(rng.NextDouble() * 0.45));
+            }
+
+            // Streetlamps along each road so you see warm amber light pooling on the dark asphalt & trees outside windows!
+            SpawnStreetLamp(extRoot.transform, new Vector3(eastRoadX - 2.5f, groundY, c.z - 2.0f), Vector3.right, true);
+            SpawnStreetLamp(extRoot.transform, new Vector3(eastRoadX + 2.5f, groundY, c.z + 3.0f), Vector3.left, true);
+            SpawnStreetLamp(extRoot.transform, new Vector3(c.x, groundY, northRoadZ - 2.5f), Vector3.forward, true);
+            SpawnStreetLamp(extRoot.transform, new Vector3(c.x + 2.0f, groundY, southRoadZ + 2.5f), Vector3.back, true);
+            SpawnStreetLamp(extRoot.transform, new Vector3(westRoadX + 2.5f, groundY, c.z), Vector3.left, true);
+
+            // Distant glowing full moon in the night sky
+            var moon = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            moon.name = "NightMoon";
+            moon.transform.SetParent(extRoot.transform, false);
+            moon.transform.position = new Vector3(maxX + 28f, 16f, c.z + 6f);
+            moon.transform.localScale = Vector3.one * 3.8f;
+            Object.DestroyImmediate(moon.GetComponent<Collider>());
+            moon.GetComponent<Renderer>().sharedMaterial = matMoon;
         }
 
         private static void BuildTacticalHudCanvas(GameObject player, GameObject systems)

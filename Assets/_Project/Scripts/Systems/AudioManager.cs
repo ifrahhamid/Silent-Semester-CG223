@@ -20,11 +20,13 @@ namespace SilentSemester.Systems
         {
             if (Instance != null && Instance != this)
             {
-                Destroy(gameObject);
+                if (GetComponents<MonoBehaviour>().Length <= 1) Destroy(gameObject);
+                else Destroy(this);
                 return;
             }
             Instance = this;
-            DontDestroyOnLoad(gameObject);
+            if (GetComponents<MonoBehaviour>().Length <= 1)
+                DontDestroyOnLoad(gameObject);
 
             _musicSource = gameObject.AddComponent<AudioSource>();
             _musicSource.loop = true;

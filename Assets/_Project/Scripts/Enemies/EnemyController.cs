@@ -147,6 +147,10 @@ namespace SilentSemester.Enemies
             if (_agent != null)
             {
                 _agent.enabled = true;
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit navHit, 3.0f, NavMesh.AllAreas))
+                {
+                    _agent.Warp(navHit.position);
+                }
                 _agent.speed = enemyData.chaseSpeed;
                 _agent.stoppingDistance = Mathf.Max(1.1f, enemyData.attackRange - 0.35f);
                 if (_agent.isOnNavMesh)

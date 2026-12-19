@@ -6,9 +6,9 @@ namespace SilentSemester.Environment
     /// tool puts it on the visual mesh child, not on the prefab root.</summary>
     public class SSBobber : MonoBehaviour
     {
-        public float height = 0.08f;
+        public float height = 0.03f;
         public float speed = 2f;
-        public float baseOffset = 0.35f; // pickups float above the floor
+        public float baseOffset = 0.0f; // grounded by default so medkits/props never levitate in mid-air
         private Vector3 _start;
 
         private void Start() { _start = transform.localPosition; }
