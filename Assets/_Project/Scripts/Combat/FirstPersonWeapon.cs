@@ -133,7 +133,36 @@ namespace SilentSemester.Combat
 
             if (weapons != null && weapons.Length > 0)
             {
-                EquipWeapon(0);
+                // Always start on the first unlocked slot (Slot 1: Cricket Bat).
+                int startSlot = 0;
+                for (int i = 0; i < weapons.Length; i++)
+                {
+                    if (CanEquip(i)) { startSlot = i; break; }
+                }
+                EquipWeapon(startSlot);
+            }
+
+            if (EconomyManager.Instance != null)
+                EconomyManager.Instance.OnWeaponUnlocked += HandleWeaponUnlocked;
+        }
+
+        private void OnDestroy()
+        {
+            if (EconomyManager.Instance != null)
+                EconomyManager.Instance.OnWeaponUnlocked -= HandleWeaponUnlocked;
+        }
+
+        private void HandleWeaponUnlocked(string unlockedWeaponId)
+        {
+            if (weapons == null || string.IsNullOrEmpty(unlockedWeaponId)) return;
+            for (int i = 0; i < weapons.Length; i++)
+            {
+                if (weapons[i] != null && weapons[i].weaponId == unlockedWeaponId)
+                {
+                    // Auto-equip newly earned firearm so the player immediately feels their kill progression!
+                    EquipWeapon(i);
+                    break;
+                }
             }
         }
 

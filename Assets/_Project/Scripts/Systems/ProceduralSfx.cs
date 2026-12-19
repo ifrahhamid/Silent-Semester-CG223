@@ -16,6 +16,9 @@ namespace SilentSemester.Systems
         private static AudioClip _alarmClip;
         private static AudioClip _sirenClip;
         private static AudioClip _screamClip;
+        private static AudioClip _zombieAttackClip;
+        private static AudioClip _zombieHitClip;
+        private static AudioClip _zombieGroanClip;
 
         public static AudioClip GetGunshot(float pitchProfile = 1f)
         {
@@ -44,6 +47,21 @@ namespace SilentSemester.Systems
         public static AudioClip GetZombieScream()
         {
             return _screamClip ?? (_screamClip = BuildScream("SFX_Screamer", 0.9f));
+        }
+
+        public static AudioClip GetZombieAttackGrowl()
+        {
+            return _zombieAttackClip ?? (_zombieAttackClip = BuildZombieAttackGrowl("SFX_ZombieAttack", 0.44f));
+        }
+
+        public static AudioClip GetZombieHitImpact()
+        {
+            return _zombieHitClip ?? (_zombieHitClip = BuildZombieHitImpact("SFX_ZombieHit", 0.22f));
+        }
+
+        public static AudioClip GetZombieAmbientGroan()
+        {
+            return _zombieGroanClip ?? (_zombieGroanClip = BuildZombieGroan("SFX_ZombieGroan", 0.78f));
         }
 
         private static AudioClip BuildGunshot(string name, float duration, float bassHz, float gain)
@@ -148,6 +166,82 @@ namespace SilentSemester.Systems
                 float rasp = (float)(rng.NextDouble() * 2.0 - 1.0) * 0.35f;
                 float env = Mathf.Sin((t / duration) * Mathf.PI);
                 data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.6f + rasp) * env * 0.5f, -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildZombieAttackGrowl(string name, float duration)
+        {
+            const int sampleRate = 22050;
+            int count = Mathf.CeilToInt(sampleRate * duration);
+            float[] data = new float[count];
+            var rng = new System.Random(137);
+            float phase = 0f;
+            float lpNoise = 0f;
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / sampleRate;
+                float norm = t / duration;
+                // Aggressive downward snarl pitch sweep (170Hz -> 82Hz) + gravelly vocal-cord flutter
+                float freq = Mathf.Lerp(175f, 82f, norm) + Mathf.Sin(t * 95f) * 14f;
+                phase += 2f * Mathf.PI * freq / sampleRate;
+                float vocal = (float)System.Math.Tanh((Mathf.Sin(phase) * 0.8f + Mathf.Sin(phase * 2.02f) * 0.45f + Mathf.Sin(phase * 3.05f) * 0.25f) * 2.2f);
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lpNoise = Mathf.Lerp(lpNoise, white, 0.28f);
+                float env = Mathf.Sin(Mathf.Pow(norm, 0.55f) * Mathf.PI);
+                data[i] = Mathf.Clamp((vocal * 0.68f + lpNoise * 0.42f) * env * 0.88f, -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildZombieHitImpact(string name, float duration)
+        {
+            const int sampleRate = 22050;
+            int count = Mathf.CeilToInt(sampleRate * duration);
+            float[] data = new float[count];
+            var rng = new System.Random(211);
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / sampleRate;
+                float env = Mathf.Exp(-t * 18f);
+                float thump = Mathf.Sin(2f * Mathf.PI * 105f * t * Mathf.Exp(-t * 10f));
+                float slash = (float)(rng.NextDouble() * 2.0 - 1.0) * Mathf.Exp(-t * 28f);
+                data[i] = Mathf.Clamp((thump * 0.72f + slash * 0.55f) * env * 0.92f, -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildZombieGroan(string name, float duration)
+        {
+            const int sampleRate = 22050;
+            int count = Mathf.CeilToInt(sampleRate * duration);
+            float[] data = new float[count];
+            var rng = new System.Random(307);
+            float phase = 0f;
+            float lp = 0f;
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / sampleRate;
+                float norm = t / duration;
+                float freq = Mathf.Lerp(118f, 76f, norm) + Mathf.Sin(t * 28f) * 6f;
+                phase += 2f * Mathf.PI * freq / sampleRate;
+                float voice = Mathf.Sin(phase) * 0.6f + Mathf.Sin(phase * 1.98f) * 0.3f;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp = Mathf.Lerp(lp, white, 0.14f);
+                float env = Mathf.Sin(norm * Mathf.PI);
+                data[i] = Mathf.Clamp((voice + lp * 0.35f) * env * 0.42f, -1f, 1f);
             }
 
             AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);

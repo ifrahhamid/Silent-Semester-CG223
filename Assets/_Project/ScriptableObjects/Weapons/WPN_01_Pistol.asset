@@ -24,8 +24,8 @@ MonoBehaviour:
   hearingRadius: 24
   impulseForce: 0.16
   visualKick: 0.06
-  unlockCost: 0
-  unlockedByDefault: 1
+  unlockCost: 35
+  unlockedByDefault: 0
   viewModelPrefab: {fileID: 919132149155446097, guid: f558deeaad1e2494eb462ef293f5293c, type: 3}
   viewModelOffset: {x: 0.02, y: -0.04, z: 0.04}
   viewModelEuler: {x: 0, y: 180, z: 0}

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Core.LevelData
   levelNumber: 7
   levelTitle: Computer Lab Fuses
-  sceneName: Level_04_ComputerLab
+  sceneName: Level_07_ComputerLab
   objectiveType: 1
   objectiveHint: Clear the corridor zombies and reach the Exit.
   requiredFuses: 3

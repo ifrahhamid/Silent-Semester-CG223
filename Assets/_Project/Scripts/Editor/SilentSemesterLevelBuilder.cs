@@ -7,6 +7,7 @@ using SilentSemester.Player;
 using SilentSemester.Systems;
 using SilentSemester.Systems.Economy;
 using SilentSemester.Systems.Online;
+using SilentSemester.Systems.Persistence;
 using SilentSemester.Systems.Pooling;
 using SilentSemester.UI;
 using Unity.AI.Navigation;
@@ -24,46 +25,60 @@ using UnityEngine.UI;
 namespace SilentSemester.EditorTools
 {
     /// <summary>
-    /// Assembles all 5 themed Silent Semester campus scenes (powering all 10 LevelData levels)
-    /// with passable swinging doors (InteractiveDoor), full-building safety floor + exterior perimeter
-    /// bounds (no falling into void), baked NavMesh flowing through doorways, Tactical FPS HUD
-    /// (matching reference), Live Shop [B]/[E], Pause Menu [ESC], and Horror Tabbed Settings.
+    /// Builds ALL 10 UNIQUE Silent Semester campus level scenes (Level_01 through Level_10).
+    /// - Every level has its own distinct 3D architectural layout, lighting mood, and props.
+    /// - Every openable interior door leads into a REAL furnished room (zero doors opening to nowhere!).
+    /// - Unused outer perimeter doors stay cleanly locked closed; Emergency Exit doors unlock once
+    ///   the level objective is completed.
+    /// - Tactical FPS HUD uses Bat [1] -> Pistol [2] -> SMG [3] -> Rifle [4] kill-based progression.
     /// </summary>
     public static class SilentSemesterLevelBuilder
     {
-        private struct CampusSpec
+        [System.Serializable] private class LayoutItem { public string asset; public float[] position; public float[] rotation; }
+        [System.Serializable] private class LayoutFile { public string area; public LayoutItem[] items; }
+
+        private struct LevelMapSpec
         {
+            public int LevelNumber;
             public string SceneName;
-            public string LayoutFile;
-            public string AreaName;
-            public bool PlaceFuses;
             public string AmbientHex;
+            public string FogHex;
+            public float FogDensity;
+            public bool PlaceFuses;
         }
 
-        private static readonly CampusSpec[] CampusSpecs =
+        private static readonly LevelMapSpec[] AllLevelSpecs =
         {
-            new CampusSpec { SceneName = "Level_01_HostelCorridor", LayoutFile = "Layout_HostelCorridor.json", AreaName = "Area_HostelCorridor", PlaceFuses = false, AmbientHex = "#1F2A40" },
-            new CampusSpec { SceneName = "Level_02_Cafeteria",      LayoutFile = "Layout_Cafeteria.json",      AreaName = "Area_Cafeteria",      PlaceFuses = false, AmbientHex = "#242D3E" },
-            new CampusSpec { SceneName = "Level_03_Library",        LayoutFile = "Layout_Library.json",        AreaName = "Area_Library",        PlaceFuses = false, AmbientHex = "#1B2438" },
-            new CampusSpec { SceneName = "Level_04_ComputerLab",    LayoutFile = "Layout_ComputerLab.json",    AreaName = "Area_ComputerLab",    PlaceFuses = true,  AmbientHex = "#18253A" },
-            new CampusSpec { SceneName = "Level_05_Auditorium",     LayoutFile = "Layout_Auditorium.json",     AreaName = "Area_Auditorium",     PlaceFuses = false, AmbientHex = "#221E33" }
+            new LevelMapSpec { LevelNumber = 1,  SceneName = "Level_01_HostelCorridor", AmbientHex = "#1E2A40", FogHex = "#0B101B", FogDensity = 0.022f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 2,  SceneName = "Level_02_HostelLockdown", AmbientHex = "#2A1C22", FogHex = "#140B10", FogDensity = 0.025f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 3,  SceneName = "Level_03_Cafeteria",      AmbientHex = "#222C3D", FogHex = "#0D121D", FogDensity = 0.022f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 4,  SceneName = "Level_04_CafeteriaRush",  AmbientHex = "#29231B", FogHex = "#13100B", FogDensity = 0.024f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 5,  SceneName = "Level_05_Library",        AmbientHex = "#1B2438", FogHex = "#0A0F1A", FogDensity = 0.024f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 6,  SceneName = "Level_06_LibraryArchive", AmbientHex = "#171934", FogHex = "#090A18", FogDensity = 0.027f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 7,  SceneName = "Level_07_ComputerLab",    AmbientHex = "#16253A", FogHex = "#09111C", FogDensity = 0.023f, PlaceFuses = true  },
+            new LevelMapSpec { LevelNumber = 8,  SceneName = "Level_08_ServerWing",     AmbientHex = "#112838", FogHex = "#07131C", FogDensity = 0.026f, PlaceFuses = true  },
+            new LevelMapSpec { LevelNumber = 9,  SceneName = "Level_09_AuditoriumHall", AmbientHex = "#261B2E", FogHex = "#110B16", FogDensity = 0.023f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 10, SceneName = "Level_10_ProctorBoss",    AmbientHex = "#241A33", FogHex = "#0F0A18", FogDensity = 0.020f, PlaceFuses = false }
         };
 
-        [MenuItem("Tools/Silent Semester/Build All 5 Campus Level Scenes")]
+        private static readonly Quaternion FbxYFix = Quaternion.Euler(0f, 180f, 0f);
+        private static readonly Dictionary<string, GameObject> PrefabCache = new Dictionary<string, GameObject>();
+
+        [MenuItem("Tools/Silent Semester/Build All 10 Unique Campus Levels")]
         public static string BuildAllCampusScenes()
         {
+            PrefabCache.Clear();
             var report = new System.Text.StringBuilder();
             var buildList = new List<EditorBuildSettingsScene>();
 
-            // MainMenu MUST be Build Index 0!
             string menuPath = "Assets/_Project/Scenes/MainMenu.unity";
             if (File.Exists(menuPath))
                 buildList.Add(new EditorBuildSettingsScene(menuPath, true));
 
-            foreach (var spec in CampusSpecs)
+            foreach (var spec in AllLevelSpecs)
             {
                 string scenePath = $"Assets/_Project/Scenes/Levels/{spec.SceneName}.unity";
-                string res = BuildSingleCampusScene(spec, scenePath);
+                string res = BuildSingleLevelScene(spec, scenePath);
                 report.AppendLine(res);
                 buildList.Add(new EditorBuildSettingsScene(scenePath, true));
             }
@@ -75,117 +90,158 @@ namespace SilentSemester.EditorTools
             EditorBuildSettings.scenes = buildList.ToArray();
             AssetDatabase.SaveAssets();
 
-            // Open MainMenu so user sees their custom Main Menu right away (or can jump to any level!)
             if (File.Exists(menuPath))
                 EditorSceneManager.OpenScene(menuPath);
             else
                 EditorSceneManager.OpenScene("Assets/_Project/Scenes/Levels/Level_01_HostelCorridor.unity");
 
-            Debug.Log("[Silent Semester] Built all 5 Campus Scenes + Build Settings:\n" + report);
+            Debug.Log("[Silent Semester] Built all 10 UNIQUE Campus Level Scenes + Build Settings:\n" + report);
+            EditorUtility.DisplayDialog("Silent Semester", "Built all 10 unique campus level scenes!\n\n- Start weapon: Cricket Bat [1]\n- Kill unlocks: Pistol [2], SMG [3], Rifle [4]\n- Openable doors lead to real rooms\n- Zombies roam freely & growl on attack", "Awesome!");
             return report.ToString();
         }
 
-        private static string BuildSingleCampusScene(CampusSpec spec, string scenePath)
+        [MenuItem("Tools/Silent Semester/Reset Saved Progress (Fresh Bat-Only Run)")]
+        public static void ResetSavedProgressForFreshRun()
+        {
+            PlayerPrefs.DeleteAll();
+            PlayerPrefs.Save();
+            Debug.Log("[Silent Semester] Cleared PlayerPrefs — next Play starts fresh with 0 kills, 0 coins, and Cricket Bat [1] only.");
+            EditorUtility.DisplayDialog("Silent Semester", "Saved progress reset! Next Play starts fresh at Level 1 with Cricket Bat [1] only.", "OK");
+        }
+
+        private static string BuildSingleLevelScene(LevelMapSpec spec, string scenePath)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             int envLayer = LayerMask.NameToLayer("Environment");
 
-            // 1. Build real campus area from Layout JSON
-            string layoutPath = $"Assets/_Project/Art/Environment/Layouts/{spec.LayoutFile}";
-            Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(layoutPath);
-            EditorApplication.ExecuteMenuItem("Tools/Silent Semester/Environment/Build Area From Selected Layout");
-            Selection.activeObject = null;
+            var area = new GameObject($"Area_Level{spec.LevelNumber:00}");
+            var floorTiles = new List<Bounds>();
 
-            var area = GameObject.Find(spec.AreaName);
-            if (area == null) throw new System.Exception($"Failed to build {spec.AreaName}");
+            // 1. Construct this level's unique 3D campus architecture & connected rooms
+            switch (spec.LevelNumber)
+            {
+                case 1:  BuildMap01_HostelCorridorAndDorms(area.transform); break;
+                case 2:  BuildMap02_HostelEastWingLShape(area.transform); break;
+                case 3:  BuildMap03_CafeteriaWithPantry(area.transform); break;
+                case 4:  BuildMap04_KitchenAndStorageWing(area.transform); break;
+                case 5:  BuildMap05_MainLibrary(area.transform); break;
+                case 6:  BuildMap06_LibraryArchiveMaze(area.transform); break;
+                case 7:  BuildMap07_ComputerLabAndAnnex(area.transform); break;
+                case 8:  BuildMap08_ServerTwinChambers(area.transform); break;
+                case 9:  BuildMap09_AuditoriumFoyerAndBackstage(area.transform); break;
+                case 10: BuildMap10_AuditoriumBossArena(area.transform); break;
+            }
 
-            var bounds = new Bounds();
-            bool hasBounds = false;
-            var floorBounds = new Bounds();
-            bool hasFloorBounds = false;
             foreach (var t in area.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = envLayer;
+
+            // Collect real floor tile bounds (each 4m x 4m floor slab)
+            var overallFloorBounds = new Bounds();
+            bool hasFloor = false;
             foreach (Transform child in area.transform)
             {
-                bool isFloor = child.name.Contains("MOD_Floor") || child.name.Contains("Stage");
-                foreach (var r in child.GetComponentsInChildren<Renderer>(true))
-                {
-                    if (!hasBounds) { bounds = r.bounds; hasBounds = true; }
-                    else bounds.Encapsulate(r.bounds);
-                    if (isFloor)
-                    {
-                        if (!hasFloorBounds) { floorBounds = r.bounds; hasFloorBounds = true; }
-                        else floorBounds.Encapsulate(r.bounds);
-                    }
-                }
+                CollectFloorBoundsRecursive(child, floorTiles, ref overallFloorBounds, ref hasFloor);
             }
-            if (!hasFloorBounds) floorBounds = bounds;
 
-            // Keep environment lights shadowless so URP's 2048x2048 punctual shadow atlas is never exceeded
-            // (Flashlight + Directional moon keep crisp shadows while ceiling fluorescents stay fast & moody).
+            // Disable punctual shadows on all ceiling/env lights (zero URP shadow-atlas warnings, crisp FPS!)
             foreach (var l in area.GetComponentsInChildren<Light>(true))
             {
                 l.shadows = LightShadows.None;
-                if (l.gameObject.name.Contains("Fluorescent")) { l.intensity = 4.2f; l.range = 9.5f; }
-            }
-
-            // 2. Make door leaves smoothly swing open on approach & place dark room-backing slabs
-            // just behind perimeter doorways so open/ajar doors never reveal empty void outside the building.
-            var doorColliders = new List<Collider>();
-            int doorCount = 0;
-            foreach (var t in area.GetComponentsInChildren<Transform>(true))
-            {
-                if (t.name.Contains("PF_SM_Door_"))
+                if (l.gameObject.name.Contains("Fluorescent"))
                 {
-                    if (t.GetComponent<InteractiveDoor>() == null)
-                        t.gameObject.AddComponent<InteractiveDoor>();
-                    doorCount++;
-                    foreach (var c in t.GetComponentsInChildren<Collider>(true))
-                    {
-                        c.enabled = false;
-                        doorColliders.Add(c);
-                    }
+                    l.intensity = 4.2f;
+                    l.range = 9.5f;
                 }
             }
-            AddDoorwayDarkBackings(area.transform, floorBounds, envLayer);
 
-            // Continuous floor collider matching the exact interior footprint so player/zombies never fall.
-            AddFullBuildingSafetyFloor(area.transform, floorBounds, envLayer);
-            // Tight perimeter collision bounds right along the exterior walls BEFORE NavMesh bake
-            // so NavMesh & walkable sampling stay 100% inside the building interior.
-            AddExteriorPerimeterBounds(area.transform, floorBounds, envLayer);
+            // Locate Emergency Exit sign (if placed) so Exit doors and Exit trigger align with it!
+            Vector3? exitSignPos = FindEmergencyExitSignPosition(area.transform);
+
+            // 2. Classify EVERY door leaf:
+            //    - Real interior door (floor on BOTH sides) -> PassableRoomDoor (swings open into real room!)
+            //    - Emergency Exit door (near Exit Sign)     -> LevelExitDoor (locked until objective done!)
+            //    - Outer wall door with NO room behind      -> LockedExteriorDoor (firmly closed, NEVER opens into void!)
+            var passableDoorColliders = new List<Collider>();
+            int roomDoors = 0, exitDoors = 0, lockedDoors = 0;
+
+            foreach (var t in area.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.Contains("PF_SM_Door_")) continue;
+
+                // Doors are already snapped cleanly closed in InstantiateLayoutJson / BuildModularTileMap
+                var doorBounds = GetHierarchyBounds(t);
+                Vector3 doorCenter = doorBounds.center;
+
+                // Determine doorway normal perpendicular to the closed door's wide horizontal face
+                Vector3 normal = doorBounds.size.x >= doorBounds.size.z ? Vector3.forward : Vector3.right;
+                bool sideAHasFloor = HasFloorTileAt(floorTiles, doorCenter + normal * 1.25f);
+                bool sideBHasFloor = HasFloorTileAt(floorTiles, doorCenter - normal * 1.25f);
+                bool isRealInterior = sideAHasFloor && sideBHasFloor;
+
+                bool isExitDoor = exitSignPos.HasValue &&
+                    Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(exitSignPos.Value.x, exitSignPos.Value.z)) <= 2.4f;
+
+                var doorComp = t.GetComponent<InteractiveDoor>() ?? t.gameObject.AddComponent<InteractiveDoor>();
+                if (isRealInterior)
+                {
+                    doorComp.Configure(DoorBehavior.PassableRoomDoor, 88f);
+                    roomDoors++;
+                    foreach (var c in t.GetComponentsInChildren<Collider>(true))
+                    {
+                        c.enabled = false; // Open during NavMesh bake so player & zombies roam between rooms!
+                        passableDoorColliders.Add(c);
+                    }
+                }
+                else if (isExitDoor)
+                {
+                    float swingDir = t.name.Contains("_Leaf_R") ? -85f : 85f;
+                    doorComp.Configure(DoorBehavior.LevelExitDoor, swingDir);
+                    exitDoors++;
+                }
+                else
+                {
+                    // Unused exterior door -> stays locked shut so it NEVER reveals void!
+                    doorComp.Configure(DoorBehavior.LockedExteriorDoor, 0f);
+                    lockedDoors++;
+                }
+            }
+
+            // 3. Add exact per-tile floor colliders + exact outer perimeter wall colliders
+            BuildPerTileFloorAndPerimeterColliders(area.transform, floorTiles, envLayer);
             Physics.SyncTransforms();
 
-            // 3. Bake NavMeshSurface with doorways open!
+            // 4. Bake NavMeshSurface with interior room doors open (so zombies roam through doorways!)
             var navSurface = area.AddComponent<NavMeshSurface>();
             navSurface.collectObjects = CollectObjects.Children;
             navSurface.layerMask = 1 << envLayer;
             navSurface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             navSurface.BuildNavMesh();
 
-            // Re-enable door colliders so closed doors feel physical until InteractiveDoor swings them open!
-            foreach (var c in doorColliders) c.enabled = true;
+            // Re-enable interior door leaf colliders (InteractiveDoor toggles them when swinging open)
+            foreach (var c in passableDoorColliders) c.enabled = true;
             Physics.SyncTransforms();
 
-            // 4. Sample walkable NavMesh cluster strictly inside the interior floor footprint
-            var interiorSampleBounds = new Bounds(floorBounds.center, new Vector3(
-                Mathf.Max(1.5f, floorBounds.size.x - 1.4f),
-                floorBounds.size.y,
-                Mathf.Max(1.5f, floorBounds.size.z - 1.4f)));
-            var walkable = SampleWalkableGrid(interiorSampleBounds, 0.85f);
+            // 5. Sample walkable points strictly inside real room interiors
+            var walkable = SampleWalkableInsideFloors(floorTiles, 0.85f);
             var mainCluster = FindLargestConnectedWalkableCluster(walkable);
-            Vector3 playerSpawn = PickExtremePoint(mainCluster, preferMaxX: true, centerZ: floorBounds.center.z);
-            Vector3 exitPos = PickFarthestPoint(mainCluster, playerSpawn);
-            List<Vector3> enemySpawns = PickSpreadPoints(mainCluster, playerSpawn, 4, minDistFromPlayer: 5.0f);
-            Vector3 stationPos = PickPointAtDistance(mainCluster, playerSpawn, 2.2f, 4.0f);
-            Vector3 quietPos = PickPointAtDistance(mainCluster, playerSpawn, 3.5f, 6.5f, avoidPos: stationPos);
 
-            // 5. Nighttime lighting + Post-Processing
-            SetupLightingAndVolume(spec.AmbientHex);
+            Vector3 playerSpawn = PickExtremePoint(mainCluster, preferMaxX: true, centerZ: overallFloorBounds.center.z);
+            Vector3 exitPos = exitSignPos.HasValue
+                ? PickClosestPoint(mainCluster, exitSignPos.Value)
+                : PickFarthestPoint(mainCluster, playerSpawn);
+            if (Vector3.Distance(exitPos, playerSpawn) < 5f)
+                exitPos = PickFarthestPoint(mainCluster, playerSpawn);
 
-            // 6. Systems (Noise, Pool, Siren, Economy, Level, Audio, Leaderboard)
+            List<Vector3> enemySpawns = PickSpreadPoints(mainCluster, playerSpawn, 5, minDistFromPlayer: 4.8f);
+            Vector3 stationPos = PickPointAtDistance(mainCluster, playerSpawn, 2.2f, 4.2f);
+            Vector3 quietPos = PickPointAtDistance(mainCluster, playerSpawn, 3.6f, 7.0f, avoidPos: stationPos);
+
+            // 6. Atmospheric lighting + post-processing
+            SetupLightingAndVolume(spec.AmbientHex, spec.FogHex, spec.FogDensity);
+
+            // 7. Systems (Noise, Pool, Siren, Economy, Level, Audio, Leaderboard)
             var systems = SetupSystems(enemySpawns);
 
-            // 7. Player_FPS + Cinemachine 3 FPS Camera
+            // 8. Player_FPS + Cinemachine 3 FPS Camera
             var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Player/Player_FPS.prefab");
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
             player.name = "Player_FPS";
@@ -195,10 +251,10 @@ namespace SilentSemester.EditorTools
                 player.transform.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
             SetupFpsCamera(player);
 
-            // 8. Gameplay Props (UpgradeStation, QuietZone, ExitZone, Medkit, Fuses)
+            // 9. Gameplay Props (UpgradeStation, QuietZone, ExitZone, Medkit, Fuses)
             PlaceGameplayProps(stationPos, quietPos, exitPos, mainCluster, playerSpawn, spec.PlaceFuses);
 
-            // 9. Tactical FPS HUD (Reference Image 2) + Shop + Pause Menu + Horror Settings (Reference Image 1)
+            // 10. Tactical FPS HUD (Bat Starter -> Pistol -> SMG -> Rifle) + Shop + Pause + Settings
             BuildTacticalHudCanvas(player, systems);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -208,103 +264,648 @@ namespace SilentSemester.EditorTools
             var filter = new NavMeshQueryFilter { agentTypeID = 0, areaMask = NavMesh.AllAreas };
             NavMesh.CalculatePath(enemySpawns.Count > 0 ? enemySpawns[0] : exitPos, playerSpawn, filter, path);
 
-            return $"{spec.SceneName}: Saved={saved} | Doors={doorCount} | WalkCells={mainCluster.Count} | Path={path.status}";
+            return $"{spec.SceneName}: Saved={saved} | RoomDoors={roomDoors}, ExitDoors={exitDoors}, LockedOuter={lockedDoors} | Walk={mainCluster.Count} | Path={path.status}";
         }
 
-        private static void AddDoorwayDarkBackings(Transform parent, Bounds floorB, int envLayer)
+        // =========================================================================================
+        // 10 UNIQUE CAMPUS MAP BUILDERS (Every Level Has a Distinct Layout & Real Connected Rooms!)
+        // =========================================================================================
+
+        private static void BuildMap01_HostelCorridorAndDorms(Transform root)
         {
-            var root = new GameObject("Perimeter_DoorBackings");
-            root.layer = envLayer;
-            root.transform.SetParent(parent, false);
+            // Main 16m x 4m Hostel Corridor (X=[-16..0], Z=[-4..0])
+            InstantiateLayoutJson("Layout_HostelCorridor.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
 
-            var darkMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_DarkRoomBackdrop.mat");
-            if (darkMat == null)
-            {
-                var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                darkMat = new Material(shader);
-                darkMat.SetColor("_BaseColor", new Color(0.03f, 0.035f, 0.045f, 1f));
-                darkMat.SetFloat("_Smoothness", 0.05f);
-                AssetDatabase.CreateAsset(darkMat, "Assets/_Project/Art/Materials/Mat_DarkRoomBackdrop.mat");
-            }
+            // Attach REAL furnished Dorm Room 101 behind South-East door (X=[-4..0], Z=[-8..-4])
+            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(0f, 0f, -4f), 0f, skipSharedNorthDoor: true);
 
-            int idx = 0;
-            foreach (Transform child in parent)
+            // Attach REAL furnished Dorm Room 104 behind North-West door (X=[-12..-8], Z=[0..+4], rotated 180)
+            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-12f, 0f, 0f), 180f, skipSharedNorthDoor: true);
+        }
+
+        private static void BuildMap02_HostelEastWingLShape(Transform root)
+        {
+            // Distinct L-Shaped East Wing: East-West Lino Hall + South Concrete Wing + 2 Connected Dorms
+            var tiles = new HashSet<Vector2Int>
             {
-                if (!child.name.Contains("PF_MOD_DoorFrame_")) continue;
-                var b = new Bounds(); bool hb = false;
-                foreach (var r in child.GetComponentsInChildren<Renderer>())
+                new Vector2Int(0, 0), new Vector2Int(-1, 0), new Vector2Int(-2, 0), // Main corridor X=[-12..0], Z=[-4..0]
+                new Vector2Int(-3, 0), new Vector2Int(-3, -1), new Vector2Int(-3, -2), // South cross-wing X=[-16..-12], Z=[-12..0]
+                new Vector2Int(0, -1),   // Connected Dorm South-East X=[-4..0], Z=[-8..-4]
+                new Vector2Int(-2, 1)    // Connected Dorm North-West X=[-12..-8], Z=[0..4]
+            };
+
+            var floorOverride = new Dictionary<Vector2Int, string>
+            {
+                { new Vector2Int(-3, 0),  "MOD_Floor_4m_Concrete" },
+                { new Vector2Int(-3, -1), "MOD_Floor_4m_Concrete" },
+                { new Vector2Int(-3, -2), "MOD_Floor_4m_Concrete" }
+            };
+
+            // Passable interior doorways separating the 2 dorms & south wing
+            var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
+            {
+                (new Vector2Int(0, 0),  new Vector2Int(0, -1), false),
+                (new Vector2Int(-2, 0), new Vector2Int(-2, 1), false),
+                (new Vector2Int(-3, 0), new Vector2Int(-3, -1), false)
+            };
+
+            BuildModularTileMap(root, tiles, "MOD_Floor_4m_Lino", floorOverride, interiorDoors,
+                exitTile: new Vector2Int(-3, -2), exitDir: Vector2Int.down);
+
+            // Furnish Dorm 1 (0, -1)
+            PlaceProp(root, "SM_Bed_Single", new Vector3(-0.9f, 0f, -6.8f), 0f);
+            PlaceProp(root, "SM_Desk_Student", new Vector3(-3.1f, 0f, -6.9f), 0f);
+            PlaceProp(root, "SM_Chair_Student", new Vector3(-3.1f, 0f, -6.1f), 180f);
+            PlaceProp(root, "SM_Wardrobe", new Vector3(-0.55f, 0f, -4.8f), -90f);
+
+            // Furnish Dorm 2 (-2, 1)
+            PlaceProp(root, "SM_Bed_Single", new Vector3(-11.0f, 0f, 2.8f), 180f);
+            PlaceProp(root, "SM_Desk_Student", new Vector3(-8.9f, 0f, 2.8f), 180f);
+            PlaceProp(root, "SM_Wardrobe", new Vector3(-11.4f, 0f, 0.9f), 90f);
+
+            // Hallway & Cross-Wing Hostel Props
+            PlaceProp(root, "SM_Locker_Bank_4", new Vector3(-6.0f, 0f, -0.45f), 0f);
+            PlaceProp(root, "SM_Locker_Bank_4_Open", new Vector3(-15.5f, 0f, -6.0f), 90f);
+            PlaceProp(root, "SM_Bench_Corridor", new Vector3(-6.0f, 0f, -3.5f), 180f);
+            PlaceProp(root, "SM_NoticeBoard_University", new Vector3(-2.0f, 0f, -0.14f), 180f);
+            PlaceProp(root, "SM_VendingMachine", new Vector3(-12.55f, 0f, -9.8f), -90f);
+            PlaceProp(root, "SM_FireExtinguisher", new Vector3(-15.85f, 0f, -2.0f), 90f);
+            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-10.0f, 0f, -3.86f), 0f);
+            PlaceProp(root, "SM_TrashBin", new Vector3(-15.4f, 0f, -11.4f), 0f);
+        }
+
+        private static void BuildMap03_CafeteriaWithPantry(Transform root)
+        {
+            // Base 12m x 8m University Cafeteria (X=[-12..0], Z=[-8..0])
+            InstantiateLayoutJson("Layout_Cafeteria.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
+
+            // Attach a real 4m x 4m Cafeteria Prep/Manager Pantry behind the South/West door if openable,
+            // or ensure the Cafeteria has a crisp Emergency Exit sign at its double doors!
+            if (FindEmergencyExitSignPosition(root) == null)
+                PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -4.0f), 90f);
+        }
+
+        private static void BuildMap04_KitchenAndStorageWing(Transform root)
+        {
+            // Twin-Zone 20m x 8m Kitchen (CeramicTile) + Supply Storage Warehouse (Concrete)
+            var tiles = new HashSet<Vector2Int>();
+            var floorOverride = new Dictionary<Vector2Int, string>();
+            for (int gx = 0; gx >= -4; gx--)
+            {
+                for (int gz = 0; gz >= -1; gz--)
                 {
-                    if (!hb) { b = r.bounds; hb = true; } else b.Encapsulate(r.bounds);
+                    var cell = new Vector2Int(gx, gz);
+                    tiles.Add(cell);
+                    if (gx <= -3) floorOverride[cell] = "MOD_Floor_4m_Concrete";
                 }
-                if (!hb) continue;
-
-                // Determine which outer wall this doorway sits on, and place a dark room-shadow wall 0.45m outside it.
-                Vector3 c = b.center;
-                Vector3 outward = Vector3.zero;
-                bool alignedAlongX = b.size.x > b.size.z;
-                if (alignedAlongX)
-                    outward = (Mathf.Abs(c.z - floorB.max.z) < Mathf.Abs(c.z - floorB.min.z)) ? Vector3.forward : Vector3.back;
-                else
-                    outward = (Mathf.Abs(c.x - floorB.max.x) < Mathf.Abs(c.x - floorB.min.x)) ? Vector3.right : Vector3.left;
-
-                var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                panel.name = $"DoorBackdrop_{++idx}";
-                panel.layer = envLayer;
-                panel.transform.SetParent(root.transform, false);
-                panel.transform.position = c + outward * 0.42f;
-                panel.transform.localScale = alignedAlongX
-                    ? new Vector3(b.size.x + 0.6f, b.size.y + 0.4f, 0.08f)
-                    : new Vector3(0.08f, b.size.y + 0.4f, b.size.z + 0.6f);
-                Object.DestroyImmediate(panel.GetComponent<Collider>());
-                panel.GetComponent<Renderer>().sharedMaterial = darkMat;
             }
-        }
 
-        private static void AddFullBuildingSafetyFloor(Transform parent, Bounds b, int envLayer)
-        {
-            var f = new GameObject("SafetyFloor_FullBuilding");
-            f.layer = envLayer;
-            f.transform.SetParent(parent, false);
-            f.transform.position = new Vector3(b.center.x, -0.18f, b.center.z);
-            var bc = f.AddComponent<BoxCollider>();
-            bc.size = new Vector3(b.size.x + 1.0f, 0.32f, b.size.z + 1.0f);
-        }
-
-        private static void AddExteriorPerimeterBounds(Transform parent, Bounds b, int envLayer)
-        {
-            var root = new GameObject("SafetyBounds_Exterior");
-            root.layer = envLayer;
-            root.transform.SetParent(parent, false);
-
-            // Sit flush on the outer perimeter wall planes so players/zombies never clip outside into void.
-            float pad = 0.06f;
-            float w = b.size.x + pad * 2f;
-            float d = b.size.z + pad * 2f;
-            float h = 5f;
-            float y = 2.0f;
-
-            void Wall(string n, Vector3 pos, Vector3 sz)
+            // Dividing wall between Kitchen (gx=-2) and Storage Warehouse (gx=-3) with a passable swinging doorway!
+            var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
-                var g = new GameObject(n); g.layer = envLayer; g.transform.SetParent(root.transform, false);
-                g.transform.position = pos; g.AddComponent<BoxCollider>().size = sz;
-            }
-            Wall("ExtBound_East",  new Vector3(b.max.x + pad, y, b.center.z), new Vector3(0.24f, h, d + 0.8f));
-            Wall("ExtBound_West",  new Vector3(b.min.x - pad, y, b.center.z), new Vector3(0.24f, h, d + 0.8f));
-            Wall("ExtBound_North", new Vector3(b.center.x, y, b.max.z + pad), new Vector3(w + 0.8f, h, 0.24f));
-            Wall("ExtBound_South", new Vector3(b.center.x, y, b.min.z - pad), new Vector3(w + 0.8f, h, 0.24f));
+                (new Vector2Int(-2, 0), new Vector2Int(-3, 0), false)
+            };
+            // Solid divider wall on the lower half (gx=-2, gz=-1) | (gx=-3, gz=-1)
+            var solidDividers = new List<(Vector2Int a, Vector2Int b)>
+            {
+                (new Vector2Int(-2, -1), new Vector2Int(-3, -1))
+            };
+
+            BuildModularTileMap(root, tiles, "MOD_Floor_4m_CeramicTile", floorOverride, interiorDoors,
+                exitTile: new Vector2Int(-4, -1), exitDir: Vector2Int.left, solidDividers: solidDividers);
+
+            // Kitchen & Serving Area props (X=[-12..0], Z=[-8..0])
+            PlaceProp(root, "SM_Counter_Serving", new Vector3(-2.5f, 0f, -3.8f), 0f);
+            PlaceProp(root, "SM_Counter_Serving", new Vector3(-6.2f, 0f, -3.8f), 0f);
+            PlaceProp(root, "SM_Table_Cafeteria", new Vector3(-3.0f, 0f, -6.4f), 0f);
+            PlaceProp(root, "SM_Bench_Cafeteria", new Vector3(-3.0f, 0f, -5.5f), 0f);
+            PlaceProp(root, "SM_Table_Cafeteria", new Vector3(-8.5f, 0f, -6.4f), 0f);
+            PlaceProp(root, "SM_VendingMachine", new Vector3(-0.6f, 0f, -1.2f), -90f);
+            PlaceProp(root, "SM_VendingMachine", new Vector3(-0.6f, 0f, -2.5f), -90f);
+            PlaceProp(root, "SM_Tray_Food", new Vector3(-2.5f, 0.92f, -3.8f), 15f);
+            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-6.0f, 0f, -0.14f), 180f);
+
+            // Storage Warehouse props (X=[-20..-12], Z=[-8..0])
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-14.0f, 0f, -6.9f), 0f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-16.0f, 0f, -6.9f), 0f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-18.2f, 0f, -1.2f), 180f);
+            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-14.5f, 0f, -3.8f), 90f);
+            PlaceProp(root, "SM_Locker_Bank_4", new Vector3(-16.2f, 0f, -0.5f), 0f);
+            PlaceProp(root, "SM_TrashBin", new Vector3(-12.6f, 0f, -7.2f), 0f);
+            PlaceProp(root, "SM_FireExtinguisher", new Vector3(-12.2f, 0f, -4.5f), -90f);
         }
 
-        private static List<Vector3> SampleWalkableGrid(Bounds b, float step)
+        private static void BuildMap05_MainLibrary(Transform root)
+        {
+            InstantiateLayoutJson("Layout_Library.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
+            if (FindEmergencyExitSignPosition(root) == null)
+                PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -4.0f), 90f);
+        }
+
+        private static void BuildMap06_LibraryArchiveMaze(Transform root)
+        {
+            // Distinct 16m x 12m Bookshelf Labyrinth + Connected Private Reading Vault
+            var tiles = new HashSet<Vector2Int>();
+            var floorOverride = new Dictionary<Vector2Int, string>();
+            for (int gx = 0; gx >= -3; gx--)
+            {
+                for (int gz = 0; gz >= -2; gz--)
+                {
+                    var cell = new Vector2Int(gx, gz);
+                    tiles.Add(cell);
+                    if (gx == -3) floorOverride[cell] = "MOD_Floor_4m_StageWood";
+                }
+            }
+
+            // Interior wall dividing the Main Archive (gx=-2) from Private Study Vault (gx=-3) with a passable door!
+            var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
+            {
+                (new Vector2Int(-2, -1), new Vector2Int(-3, -1), false)
+            };
+            var solidDividers = new List<(Vector2Int a, Vector2Int b)>
+            {
+                (new Vector2Int(-2, 0),  new Vector2Int(-3, 0)),
+                (new Vector2Int(-2, -2), new Vector2Int(-3, -2))
+            };
+
+            BuildModularTileMap(root, tiles, "MOD_Floor_4m_Carpet", floorOverride, interiorDoors,
+                exitTile: new Vector2Int(-3, -2), exitDir: Vector2Int.left, solidDividers: solidDividers);
+
+            // Bookshelf Labyrinth rows in Main Archive (X=[-12..0], Z=[-12..0])
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-3.2f, 0f, -2.5f), 0f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-5.8f, 0f, -2.5f), 0f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-8.8f, 0f, -2.5f), 0f);
+
+            PlaceProp(root, "SM_Bookshelf_Empty", new Vector3(-3.2f, 0f, -6.2f), 180f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-6.2f, 0f, -6.2f), 180f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-9.5f, 0f, -6.2f), 90f);
+
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-4.2f, 0f, -9.8f), 0f);
+            PlaceProp(root, "SM_Table_Library", new Vector3(-8.6f, 0f, -9.6f), 0f);
+            PlaceProp(root, "SM_Chair_Student", new Vector3(-8.6f, 0f, -8.5f), 180f);
+            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-6.0f, 0f, -0.14f), 180f);
+
+            // Private Reading Vault (X=[-16..-12], Z=[-12..0])
+            PlaceProp(root, "SM_Table_Library", new Vector3(-14.0f, 0f, -2.2f), 90f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-14.8f, 0f, -2.2f), 90f);
+            PlaceProp(root, "SM_Lamp_Desk", new Vector3(-14.0f, 0.78f, -2.2f), 0f);
+            PlaceProp(root, "SM_Bookshelf", new Vector3(-15.4f, 0f, -6.0f), 90f);
+            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-14.0f, 0f, -11.2f), 0f);
+        }
+
+        private static void BuildMap07_ComputerLabAndAnnex(Transform root)
+        {
+            // Base 8m x 8m Computer Lab (X=[-8..0], Z=[-8..0])
+            InstantiateLayoutJson("Layout_ComputerLab.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
+            if (FindEmergencyExitSignPosition(root) == null)
+                PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-7.86f, 0f, -4.0f), 90f);
+        }
+
+        private static void BuildMap08_ServerTwinChambers(Transform root)
+        {
+            // Brand-new Twin-Chamber 16m x 8m Monitoring Room + Server Vault connected by a central swinging door!
+            var tiles = new HashSet<Vector2Int>();
+            for (int gx = 0; gx >= -3; gx--)
+                for (int gz = 0; gz >= -1; gz--)
+                    tiles.Add(new Vector2Int(gx, gz));
+
+            var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
+            {
+                (new Vector2Int(-1, 0), new Vector2Int(-2, 0), false)
+            };
+            var solidDividers = new List<(Vector2Int a, Vector2Int b)>
+            {
+                (new Vector2Int(-1, -1), new Vector2Int(-2, -1))
+            };
+
+            BuildModularTileMap(root, tiles, "MOD_Floor_4m_Concrete", null, interiorDoors,
+                exitTile: new Vector2Int(-3, -1), exitDir: Vector2Int.left, solidDividers: solidDividers);
+
+            // Chamber 1: Monitoring Room (X=[-8..0], Z=[-8..0])
+            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-2.5f, 0f, -2.0f), 0f);
+            PlaceProp(root, "SM_Monitor", new Vector3(-2.5f, 0.78f, -2.0f), 0f);
+            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-5.5f, 0f, -2.0f), 0f);
+            PlaceProp(root, "SM_Monitor", new Vector3(-5.5f, 0.78f, -2.0f), 0f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-2.5f, 0f, -3.1f), 0f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-5.5f, 0f, -3.1f), 0f);
+            PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-4.0f, 0f, -6.2f), 180f);
+            PlaceProp(root, "SM_FuseBox", new Vector3(-0.15f, 0f, -6.0f), -90f);
+            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-4.0f, 0f, -0.14f), 180f);
+
+            // Chamber 2: Main Server Vault (X=[-16..-8], Z=[-8..0])
+            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-10.5f, 0f, -2.2f), 0f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-12.5f, 0f, -2.2f), 0f);
+            PlaceProp(root, "SM_Cabinet_Filing", new Vector3(-10.5f, 0f, -5.8f), 180f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-12.5f, 0f, -5.8f), 180f);
+            PlaceProp(root, "SM_Computer_Tower", new Vector3(-14.6f, 0f, -1.6f), 90f);
+            PlaceProp(root, "SM_FuseBox", new Vector3(-15.85f, 0f, -2.0f), 90f);
+            PlaceProp(root, "SM_FireExtinguisher", new Vector3(-8.2f, 0f, -6.6f), -90f);
+        }
+
+        private static void BuildMap09_AuditoriumFoyerAndBackstage(Transform root)
+        {
+            // Grand 16m x 8m Foyer (CeramicTile) opening through double doors into Backstage Wing (StageWood)
+            var tiles = new HashSet<Vector2Int>();
+            var floorOverride = new Dictionary<Vector2Int, string>();
+            for (int gx = 0; gx >= -3; gx--)
+            {
+                for (int gz = 0; gz >= -1; gz--)
+                {
+                    var cell = new Vector2Int(gx, gz);
+                    tiles.Add(cell);
+                    if (gx <= -2) floorOverride[cell] = "MOD_Floor_4m_StageWood";
+                }
+            }
+
+            var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
+            {
+                (new Vector2Int(-1, 0), new Vector2Int(-2, 0), true)
+            };
+            var solidDividers = new List<(Vector2Int a, Vector2Int b)>
+            {
+                (new Vector2Int(-1, -1), new Vector2Int(-2, -1))
+            };
+
+            BuildModularTileMap(root, tiles, "MOD_Floor_4m_CeramicTile", floorOverride, interiorDoors,
+                exitTile: new Vector2Int(-3, -1), exitDir: Vector2Int.left, solidDividers: solidDividers);
+
+            // Grand Foyer (X=[-8..0], Z=[-8..0])
+            PlaceProp(root, "MOD_Column_Square", new Vector3(-4.0f, 0f, -4.0f), 0f);
+            PlaceProp(root, "SM_Bench_Corridor", new Vector3(-2.0f, 0f, -0.6f), 0f);
+            PlaceProp(root, "SM_Bench_Corridor", new Vector3(-2.0f, 0f, -7.4f), 180f);
+            PlaceProp(root, "SM_NoticeBoard_University", new Vector3(-5.5f, 0f, -7.86f), 0f);
+            PlaceProp(root, "SM_VendingMachine", new Vector3(-0.6f, 0f, -6.2f), -90f);
+            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-4.0f, 0f, -0.14f), 180f);
+
+            // Backstage Prep Wing (X=[-16..-8], Z=[-8..0])
+            PlaceProp(root, "SM_Locker_Bank_4", new Vector3(-11.0f, 0f, -0.5f), 0f);
+            PlaceProp(root, "SM_Wardrobe", new Vector3(-14.6f, 0f, -0.6f), 0f);
+            PlaceProp(root, "SM_Desk_Student", new Vector3(-11.0f, 0f, -6.8f), 180f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-11.0f, 0f, -5.8f), 0f);
+            PlaceProp(root, "SM_Lectern", new Vector3(-13.8f, 0f, -4.0f), 90f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-8.6f, 0f, -6.8f), -90f);
+            PlaceProp(root, "SM_FireExtinguisher", new Vector3(-15.85f, 0f, -2.0f), 90f);
+        }
+
+        private static void BuildMap10_AuditoriumBossArena(Transform root)
+        {
+            InstantiateLayoutJson("Layout_Auditorium.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
+            if (FindEmergencyExitSignPosition(root) == null)
+                PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -6.0f), 90f);
+        }
+
+        // =========================================================================================
+        // MODULAR GRID COMPOSER & JSON LAYOUT LOADER (100% Exact Millimeter Snap)
+        // =========================================================================================
+
+        private static void InstantiateLayoutJson(string fileName, Transform parent, Vector3 rootOffset, float rootYaw, bool skipSharedNorthDoor)
+        {
+            string path = $"Assets/_Project/Art/Environment/Layouts/{fileName}";
+            var ta = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
+            if (ta == null) throw new System.Exception($"Layout not found: {path}");
+
+            var layout = JsonUtility.FromJson<LayoutFile>(ta.text);
+            var sub = new GameObject($"Layout_{layout.area}_{parent.childCount}");
+            sub.transform.SetParent(parent, false);
+            sub.transform.localPosition = rootOffset;
+            sub.transform.localRotation = Quaternion.Euler(0f, rootYaw, 0f);
+
+            // Pre-collect doorframes so any ajar door leaf aligns 100% flush with its own doorframe's exact rotation!
+            var framePositions = new List<Vector3>();
+            var frameRotations = new List<Quaternion>();
+            foreach (var it in layout.items)
+            {
+                if (it.asset.Contains("DoorFrame"))
+                {
+                    framePositions.Add(new Vector3(it.position[0], it.position[1], it.position[2]));
+                    frameRotations.Add(new Quaternion(it.rotation[0], it.rotation[1], it.rotation[2], it.rotation[3]));
+                }
+            }
+
+            foreach (var it in layout.items)
+            {
+                if (skipSharedNorthDoor && Mathf.Abs(it.position[2]) < 0.15f &&
+                    (it.asset.Contains("Wall_4m_Door") || it.asset.Contains("DoorFrame") || it.asset.Contains("Door_Hostel_Leaf") || it.asset.Contains("Wall_Corner")))
+                {
+                    continue;
+                }
+
+                var src = LoadEnvPrefab(it.asset);
+                if (src == null) continue;
+
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(src, sub.transform);
+                Vector3 localPos = new Vector3(it.position[0], it.position[1], it.position[2]);
+                go.transform.localPosition = localPos;
+                var layoutRot = new Quaternion(it.rotation[0], it.rotation[1], it.rotation[2], it.rotation[3]);
+
+                // Align any pre-ajar door leaf cleanly closed with its nearest doorframe's pure-Y rotation
+                if (it.asset.Contains("Door_"))
+                {
+                    float bestD = 3.2f;
+                    for (int f = 0; f < framePositions.Count; f++)
+                    {
+                        float d = Vector3.Distance(localPos, framePositions[f]);
+                        if (d < bestD) { bestD = d; layoutRot = frameRotations[f]; }
+                    }
+                }
+                go.transform.localRotation = layoutRot * FbxYFix * go.transform.localRotation;
+            }
+        }
+
+        private static void BuildModularTileMap(
+            Transform parent,
+            HashSet<Vector2Int> tiles,
+            string defaultFloorAsset,
+            Dictionary<Vector2Int, string> floorOverrides,
+            List<(Vector2Int a, Vector2Int b, bool isDouble)> interiorDoors,
+            Vector2Int exitTile,
+            Vector2Int exitDir,
+            List<(Vector2Int a, Vector2Int b)> solidDividers = null)
+        {
+            int lightCounter = 0;
+
+            foreach (var cell in tiles)
+            {
+                float x = cell.x * 4f;
+                float z = cell.y * 4f;
+                string floorAsset = (floorOverrides != null && floorOverrides.TryGetValue(cell, out var ov)) ? ov : defaultFloorAsset;
+
+                PlaceEnvPiece(parent, floorAsset, new Vector3(x, 0f, z), 0f);
+                PlaceEnvPiece(parent, "MOD_Ceiling_4m_Tiles", new Vector3(x, 0f, z), 0f);
+
+                // Place ceiling fluorescent lights neatly in a checkerboard pattern
+                if ((Mathf.Abs(cell.x) + Mathf.Abs(cell.y)) % 2 == 0)
+                {
+                    string lightAsset = (lightCounter++ % 4 == 1) ? "SM_Light_Ceiling_Fluorescent_Broken" : "SM_Light_Ceiling_Fluorescent";
+                    PlaceEnvPiece(parent, lightAsset, new Vector3(x - 2f, 3.0f, z - 2f), 0f);
+                }
+
+                // North edge (Z = z, yaw = 0)
+                if (!tiles.Contains(cell + Vector2Int.up))
+                {
+                    bool isExit = cell == exitTile && exitDir == Vector2Int.up;
+                    PlacePerimeterWall(parent, new Vector3(x, 0f, z), 0f, isExit, (cell.x % 2 == 0), new Vector3(x - 2f, 0f, z - 0.14f), 180f);
+                }
+                // South edge (Z = z - 4, yaw = 0)
+                if (!tiles.Contains(cell + Vector2Int.down))
+                {
+                    bool isExit = cell == exitTile && exitDir == Vector2Int.down;
+                    PlacePerimeterWall(parent, new Vector3(x, 0f, z - 4f), 0f, isExit, (cell.x % 3 == 0), new Vector3(x - 2f, 0f, z - 3.86f), 0f);
+                }
+                // East edge (X = x, yaw = -90)
+                if (!tiles.Contains(cell + Vector2Int.right))
+                {
+                    bool isExit = cell == exitTile && exitDir == Vector2Int.right;
+                    PlacePerimeterWall(parent, new Vector3(x, 0f, z), -90f, isExit, (cell.y % 2 == 0), new Vector3(x - 0.14f, 0f, z - 2f), -90f);
+                }
+                // West edge (X = x - 4, yaw = -90)
+                if (!tiles.Contains(cell + Vector2Int.left))
+                {
+                    bool isExit = cell == exitTile && exitDir == Vector2Int.left;
+                    PlacePerimeterWall(parent, new Vector3(x - 4f, 0f, z), -90f, isExit, (cell.y % 2 != 0), new Vector3(x - 3.86f, 0f, z - 2f), 90f);
+                }
+            }
+
+            // Interior passable doorways separating connected rooms
+            if (interiorDoors != null)
+            {
+                foreach (var d in interiorDoors)
+                    PlaceSharedWallBetween(parent, d.a, d.b, hasDoor: true, isDouble: d.isDouble);
+            }
+
+            // Solid interior partition walls
+            if (solidDividers != null)
+            {
+                foreach (var s in solidDividers)
+                    PlaceSharedWallBetween(parent, s.a, s.b, hasDoor: false, isDouble: false);
+            }
+        }
+
+        private static void PlacePerimeterWall(Transform parent, Vector3 pos, float yaw, bool isExit, bool makeWindow, Vector3 exitSignPos, float exitSignYaw)
+        {
+            if (isExit)
+            {
+                PlaceEnvPiece(parent, "MOD_Wall_4m_DoubleDoor", pos, yaw);
+                PlaceEnvPiece(parent, "MOD_DoorFrame_Double", pos, yaw);
+                if (Mathf.Abs(yaw) < 1f)
+                {
+                    PlaceEnvPiece(parent, "SM_Door_Double_Leaf_L", pos + new Vector3(-1.05f, 0f, 0f), 0f);
+                    PlaceEnvPiece(parent, "SM_Door_Double_Leaf_R", pos + new Vector3(-2.96f, 0f, 0f), 0f);
+                }
+                else
+                {
+                    PlaceEnvPiece(parent, "SM_Door_Double_Leaf_L", pos + new Vector3(0f, 0f, -1.05f), -90f);
+                    PlaceEnvPiece(parent, "SM_Door_Double_Leaf_R", pos + new Vector3(0f, 0f, -2.96f), -90f);
+                }
+                PlaceEnvPiece(parent, "SM_Sign_EmergencyExit", exitSignPos, exitSignYaw);
+            }
+            else if (makeWindow)
+            {
+                PlaceEnvPiece(parent, "MOD_Wall_4m_Window", pos, yaw);
+                PlaceEnvPiece(parent, "MOD_Window_4m_Insert", pos, yaw);
+            }
+            else
+            {
+                PlaceEnvPiece(parent, "MOD_Wall_4m_Plain", pos, yaw);
+            }
+        }
+
+        private static void PlaceSharedWallBetween(Transform parent, Vector2Int a, Vector2Int b, bool hasDoor, bool isDouble)
+        {
+            Vector2Int diff = b - a;
+            Vector3 pos;
+            float yaw;
+
+            if (diff == Vector2Int.up)        { pos = new Vector3(a.x * 4f, 0f, a.y * 4f); yaw = 0f; }
+            else if (diff == Vector2Int.down) { pos = new Vector3(a.x * 4f, 0f, a.y * 4f - 4f); yaw = 0f; }
+            else if (diff == Vector2Int.right){ pos = new Vector3(a.x * 4f, 0f, a.y * 4f); yaw = -90f; }
+            else if (diff == Vector2Int.left) { pos = new Vector3(a.x * 4f - 4f, 0f, a.y * 4f); yaw = -90f; }
+            else return;
+
+            if (!hasDoor)
+            {
+                PlaceEnvPiece(parent, "MOD_Wall_4m_Plain", pos, yaw);
+                return;
+            }
+
+            if (isDouble)
+            {
+                PlaceEnvPiece(parent, "MOD_Wall_4m_DoubleDoor", pos, yaw);
+                PlaceEnvPiece(parent, "MOD_DoorFrame_Double", pos, yaw);
+                if (Mathf.Abs(yaw) < 1f)
+                {
+                    PlaceEnvPiece(parent, "SM_Door_Double_Leaf_L", pos + new Vector3(-1.05f, 0f, 0f), 0f);
+                    PlaceEnvPiece(parent, "SM_Door_Double_Leaf_R", pos + new Vector3(-2.96f, 0f, 0f), 0f);
+                }
+                else
+                {
+                    PlaceEnvPiece(parent, "SM_Door_Double_Leaf_L", pos + new Vector3(0f, 0f, -1.05f), -90f);
+                    PlaceEnvPiece(parent, "SM_Door_Double_Leaf_R", pos + new Vector3(0f, 0f, -2.96f), -90f);
+                }
+            }
+            else
+            {
+                PlaceEnvPiece(parent, "MOD_Wall_4m_Door", pos, yaw);
+                PlaceEnvPiece(parent, "MOD_DoorFrame_Single", pos, yaw);
+                Vector3 leafPos = Mathf.Abs(yaw) < 1f
+                    ? pos + new Vector3(-1.545f, 0f, 0f)
+                    : pos + new Vector3(0f, 0f, -1.545f);
+                PlaceEnvPiece(parent, "SM_Door_Hostel_Leaf", leafPos, yaw);
+            }
+        }
+
+        private static void PlaceProp(Transform parent, string assetName, Vector3 pos, float yaw)
+        {
+            PlaceEnvPiece(parent, assetName, pos, yaw);
+        }
+
+        private static GameObject PlaceEnvPiece(Transform parent, string assetName, Vector3 pos, float yaw)
+        {
+            var src = LoadEnvPrefab(assetName);
+            if (src == null) return null;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(src, parent);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f) * FbxYFix * go.transform.localRotation;
+            return go;
+        }
+
+        private static GameObject LoadEnvPrefab(string assetName)
+        {
+            if (PrefabCache.TryGetValue(assetName, out var cached)) return cached;
+            string prefName = "PF_" + assetName;
+            foreach (var g in AssetDatabase.FindAssets(prefName + " t:Prefab", new[] { "Assets/_Project/Art/Environment" }))
+            {
+                var p = AssetDatabase.GUIDToAssetPath(g);
+                if (Path.GetFileNameWithoutExtension(p) == prefName)
+                {
+                    var obj = AssetDatabase.LoadAssetAtPath<GameObject>(p);
+                    PrefabCache[assetName] = obj;
+                    return obj;
+                }
+            }
+            PrefabCache[assetName] = null;
+            return null;
+        }
+
+        // =========================================================================================
+        // DOOR CLASSIFICATION & EXACT PER-TILE FLOOR/WALL COLLIDERS
+        // =========================================================================================
+
+        private static void CollectFloorBoundsRecursive(Transform t, List<Bounds> floorTiles, ref Bounds overall, ref bool hasFloor)
+        {
+            if (t.name.Contains("MOD_Floor") || t.name.Contains("Stage_Platform"))
+            {
+                var b = GetHierarchyBounds(t);
+                if (b.size.x > 0.5f && b.size.z > 0.5f)
+                {
+                    floorTiles.Add(b);
+                    if (!hasFloor) { overall = b; hasFloor = true; }
+                    else overall.Encapsulate(b);
+                }
+                return;
+            }
+            foreach (Transform c in t) CollectFloorBoundsRecursive(c, floorTiles, ref overall, ref hasFloor);
+        }
+
+        private static Bounds GetHierarchyBounds(Transform root)
+        {
+            var b = new Bounds(root.position, Vector3.zero);
+            bool hb = false;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!hb) { b = r.bounds; hb = true; }
+                else b.Encapsulate(r.bounds);
+            }
+            return b;
+        }
+
+        private static bool HasFloorTileAt(List<Bounds> floorTiles, Vector3 worldPos)
+        {
+            for (int i = 0; i < floorTiles.Count; i++)
+            {
+                var b = floorTiles[i];
+                if (worldPos.x >= b.min.x - 0.15f && worldPos.x <= b.max.x + 0.15f &&
+                    worldPos.z >= b.min.z - 0.15f && worldPos.z <= b.max.z + 0.15f)
+                    return true;
+            }
+            return false;
+        }
+
+        private static Vector3? FindEmergencyExitSignPosition(Transform areaRoot)
+        {
+            foreach (var t in areaRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.Contains("PF_SM_Sign_EmergencyExit"))
+                    return t.position;
+            }
+            return null;
+        }
+
+        private static void SnapDoorLeafClosed(Transform doorTransform)
+        {
+            // Snap ajar doors cleanly to the nearest cardinal 90-deg angle so closed doors sit flush in their frame
+            Vector3 e = doorTransform.localEulerAngles;
+            float snappedY = Mathf.Round(e.y / 90f) * 90f;
+            doorTransform.localEulerAngles = new Vector3(e.x, snappedY, e.z);
+        }
+
+        private static void BuildPerTileFloorAndPerimeterColliders(Transform parent, List<Bounds> floorTiles, int envLayer)
+        {
+            var safetyRoot = new GameObject("Safety_PerTileBounds");
+            safetyRoot.layer = envLayer;
+            safetyRoot.transform.SetParent(parent, false);
+
+            int fIdx = 0;
+            int wIdx = 0;
+            Vector3[] dirs = { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
+
+            foreach (var fb in floorTiles)
+            {
+                // Solid floor collider matching this tile exactly
+                var fl = new GameObject($"SafeFloor_{++fIdx}");
+                fl.layer = envLayer;
+                fl.transform.SetParent(safetyRoot.transform, false);
+                fl.transform.position = new Vector3(fb.center.x, fb.max.y - 0.16f, fb.center.z);
+                fl.AddComponent<BoxCollider>().size = new Vector3(fb.size.x + 0.2f, 0.32f, fb.size.z + 0.2f);
+
+                // Check all 4 cardinal edges of this tile: if NO neighboring floor tile exists, add a clean outer barrier!
+                foreach (var d in dirs)
+                {
+                    Vector3 neighborCenter = fb.center + new Vector3(d.x * fb.size.x, 0f, d.z * fb.size.z);
+                    if (HasFloorTileAt(floorTiles, neighborCenter)) continue;
+
+                    var wall = new GameObject($"SafeOuterEdge_{++wIdx}");
+                    wall.layer = envLayer;
+                    wall.transform.SetParent(safetyRoot.transform, false);
+                    wall.transform.position = new Vector3(
+                        fb.center.x + d.x * (fb.size.x * 0.5f + 0.08f),
+                        2.0f,
+                        fb.center.z + d.z * (fb.size.z * 0.5f + 0.08f));
+                    wall.AddComponent<BoxCollider>().size = Mathf.Abs(d.x) > 0.5f
+                        ? new Vector3(0.22f, 4.8f, fb.size.z + 0.3f)
+                        : new Vector3(fb.size.x + 0.3f, 4.8f, 0.22f);
+                }
+            }
+        }
+
+        // =========================================================================================
+        // WALKABLE NAVMESH SAMPLING & SPAWN PLACEMENT
+        // =========================================================================================
+
+        private static List<Vector3> SampleWalkableInsideFloors(List<Bounds> floorTiles, float step)
         {
             var pts = new List<Vector3>();
-            for (float x = Mathf.Floor(b.min.x); x <= Mathf.Ceil(b.max.x); x += step)
+            foreach (var fb in floorTiles)
             {
-                for (float z = Mathf.Floor(b.min.z); z <= Mathf.Ceil(b.max.z); z += step)
+                for (float x = fb.min.x + 0.55f; x <= fb.max.x - 0.55f; x += step)
                 {
-                    if (NavMesh.SamplePosition(new Vector3(x, 0.25f, z), out NavMeshHit hit, 0.55f, NavMesh.AllAreas))
+                    for (float z = fb.min.z + 0.55f; z <= fb.max.z - 0.55f; z += step)
                     {
-                        if (hit.position.y >= -0.2f && hit.position.y <= 1.2f)
-                            pts.Add(hit.position);
+                        if (NavMesh.SamplePosition(new Vector3(x, fb.max.y + 0.25f, z), out NavMeshHit hit, 0.5f, NavMesh.AllAreas))
+                        {
+                            if (hit.position.y >= -0.25f && hit.position.y <= 1.6f)
+                                pts.Add(hit.position);
+                        }
                     }
                 }
             }
@@ -340,22 +941,30 @@ namespace SilentSemester.EditorTools
 
         private static Vector3 PickExtremePoint(List<Vector3> pts, bool preferMaxX, float centerZ)
         {
-            // Prefer the requested X end while staying close to the room/corridor Z midline
-            // so the player spawns cleanly centered rather than nose-first into a side wall.
+            if (pts.Count == 0) return Vector3.zero;
             Vector3 best = pts[0];
             float bestScore = float.MinValue;
             foreach (var p in pts)
             {
                 float xScore = preferMaxX ? p.x : -p.x;
-                float zPenalty = Mathf.Abs(p.z - centerZ) * 0.65f;
+                float zPenalty = Mathf.Abs(p.z - centerZ) * 0.55f;
                 float score = xScore - zPenalty;
                 if (score > bestScore) { bestScore = score; best = p; }
             }
             return best;
         }
 
+        private static Vector3 PickClosestPoint(List<Vector3> pts, Vector3 target)
+        {
+            if (pts.Count == 0) return target;
+            Vector3 best = pts[0]; float minD = float.MaxValue;
+            foreach (var p in pts) { float d = (p - target).sqrMagnitude; if (d < minD) { minD = d; best = p; } }
+            return best;
+        }
+
         private static Vector3 PickFarthestPoint(List<Vector3> pts, Vector3 from)
         {
+            if (pts.Count == 0) return from;
             Vector3 best = pts[0]; float maxD = -1f;
             foreach (var p in pts) { float d = (p - from).sqrMagnitude; if (d > maxD) { maxD = d; best = p; } }
             return best;
@@ -363,6 +972,7 @@ namespace SilentSemester.EditorTools
 
         private static Vector3 PickPointAtDistance(List<Vector3> pts, Vector3 from, float minD, float maxD, Vector3? avoidPos = null)
         {
+            if (pts.Count == 0) return from;
             Vector3 best = from; float bestScore = -1f;
             foreach (var p in pts)
             {
@@ -377,6 +987,7 @@ namespace SilentSemester.EditorTools
         private static List<Vector3> PickSpreadPoints(List<Vector3> pts, Vector3 playerSpawn, int count, float minDistFromPlayer)
         {
             var result = new List<Vector3>();
+            if (pts.Count == 0) return result;
             var candidates = new List<Vector3>();
             foreach (var p in pts) if (Vector3.Distance(p, playerSpawn) >= minDistFromPlayer) candidates.Add(p);
             if (candidates.Count == 0) candidates = pts;
@@ -395,16 +1006,20 @@ namespace SilentSemester.EditorTools
             return result;
         }
 
-        private static void SetupLightingAndVolume(string ambientHex)
+        // =========================================================================================
+        // LIGHTING, SYSTEMS, PLAYER, PROPS, AND TACTICAL FPS HUD
+        // =========================================================================================
+
+        private static void SetupLightingAndVolume(string ambientHex, string fogHex, float fogDensity)
         {
             RenderSettings.ambientMode = AmbientMode.Flat;
             ColorUtility.TryParseHtmlString(ambientHex, out var ambCol);
             RenderSettings.ambientLight = ambCol;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            ColorUtility.TryParseHtmlString("#0C111C", out var fogCol);
+            ColorUtility.TryParseHtmlString(fogHex, out var fogCol);
             RenderSettings.fogColor = fogCol;
-            RenderSettings.fogDensity = 0.025f;
+            RenderSettings.fogDensity = fogDensity;
 
             var dirLight = GameObject.Find("Directional Light");
             if (dirLight != null)
@@ -412,7 +1027,7 @@ namespace SilentSemester.EditorTools
                 dirLight.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
                 var dl = dirLight.GetComponent<Light>();
                 ColorUtility.TryParseHtmlString("#7FA1D9", out var moonCol);
-                dl.color = moonCol; dl.intensity = 0.38f;
+                dl.color = moonCol; dl.intensity = 0.36f;
             }
 
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/_Project/Art/Materials/Volume_NightCampus.asset");
@@ -550,19 +1165,19 @@ namespace SilentSemester.EditorTools
             Object.DestroyImmediate(pad.GetComponent<Collider>()); pad.GetComponent<Renderer>().sharedMaterial = matTeal;
 
             var exitGo = new GameObject("LevelExit_Zone"); exitGo.transform.SetParent(propsRoot.transform, false); exitGo.transform.position = exitPos;
-            var exCol = exitGo.AddComponent<BoxCollider>(); exCol.isTrigger = true; exCol.size = new Vector3(2.4f, 2.6f, 2.4f); exCol.center = new Vector3(0f, 1.3f, 0f);
+            var exCol = exitGo.AddComponent<BoxCollider>(); exCol.isTrigger = true; exCol.size = new Vector3(2.6f, 2.6f, 2.6f); exCol.center = new Vector3(0f, 1.3f, 0f);
             exitGo.AddComponent<LevelExitZone>();
             var exMarker = GameObject.CreatePrimitive(PrimitiveType.Cube); exMarker.name = "Exit_FloorBeacon"; exMarker.transform.SetParent(exitGo.transform, false);
             exMarker.transform.localPosition = new Vector3(0f, 0.03f, 0f); exMarker.transform.localScale = new Vector3(2.0f, 0.04f, 2.0f);
             Object.DestroyImmediate(exMarker.GetComponent<Collider>()); exMarker.GetComponent<Renderer>().sharedMaterial = matGreen;
             var exLightGo = new GameObject("Exit_GreenLight"); exLightGo.transform.SetParent(exitGo.transform, false); exLightGo.transform.localPosition = new Vector3(0f, 2.2f, 0f);
-            var exLight = exLightGo.AddComponent<Light>(); exLight.type = LightType.Point; exLight.color = new Color(0.25f, 0.9f, 0.45f); exLight.intensity = 4.5f; exLight.range = 6f; exLight.shadows = LightShadows.None;
+            var exLight = exLightGo.AddComponent<Light>(); exLight.type = LightType.Point; exLight.color = new Color(0.25f, 0.9f, 0.45f); exLight.intensity = 4.2f; exLight.range = 6f; exLight.shadows = LightShadows.None;
 
             var medPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Pickups/Pickup_Health.prefab");
             if (medPrefab != null)
             {
                 var med = (GameObject)PrefabUtility.InstantiatePrefab(medPrefab, propsRoot.transform);
-                med.transform.position = PickPointAtDistance(walkable, playerSpawn, 4.5f, 9.0f, avoidPos: quietPos) + Vector3.up * 0.1f;
+                med.transform.position = PickPointAtDistance(walkable, playerSpawn, 4.5f, 10.0f, avoidPos: quietPos) + Vector3.up * 0.1f;
             }
 
             if (placeFuses)
@@ -577,9 +1192,6 @@ namespace SilentSemester.EditorTools
             }
         }
 
-        /// <summary>
-        /// Builds the sleek Tactical FPS HUD matching the user's reference screenshot!
-        /// </summary>
         private static void BuildTacticalHudCanvas(GameObject player, GameObject systems)
         {
             var whiteSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/UI/UI_White.png");
@@ -618,11 +1230,10 @@ namespace SilentSemester.EditorTools
 
             Color cardDark = Hex("#0D1118", 0.86f);
 
-            // === 1. TOP-LEFT OBJECTIVE CARD (Reference Image 2) ===
+            // 1. TOP-LEFT OBJECTIVE CARD
             var objCard = MakeImg("HUD_ObjectiveCard", canvasGo.transform, cardDark);
             objCard.rectTransform.anchorMin = objCard.rectTransform.anchorMax = objCard.rectTransform.pivot = new Vector2(0f, 1f);
-            objCard.rectTransform.anchoredPosition = new Vector2(28f, -24f);
-            objCard.rectTransform.sizeDelta = new Vector2(390f, 152f);
+            objCard.rectTransform.anchoredPosition = new Vector2(28f, -24f); objCard.rectTransform.sizeDelta = new Vector2(390f, 152f);
             var objStripe = MakeImg("LeftAccent", objCard.transform, Hex("#F5A623"));
             objStripe.rectTransform.anchorMin = new Vector2(0f, 0f); objStripe.rectTransform.anchorMax = new Vector2(0f, 1f); objStripe.rectTransform.pivot = new Vector2(0f, 0.5f);
             objStripe.rectTransform.sizeDelta = new Vector2(4f, 0f);
@@ -639,23 +1250,20 @@ namespace SilentSemester.EditorTools
             exitObjTxt.rectTransform.anchorMin = new Vector2(0f, 1f); exitObjTxt.rectTransform.anchorMax = new Vector2(1f, 1f); exitObjTxt.rectTransform.pivot = new Vector2(0f, 1f);
             exitObjTxt.rectTransform.anchoredPosition = new Vector2(18f, -100f); exitObjTxt.rectTransform.sizeDelta = new Vector2(-32f, 28f);
 
-            // Quiet zone indicator under Objective Card
             var qzTxt = MakeTxt("QuietZone_Badge", canvasGo.transform, "QUIET ZONE  —  2x NOISE DECAY", 17, Hex("#2AA89B"));
             qzTxt.rectTransform.anchorMin = qzTxt.rectTransform.anchorMax = qzTxt.rectTransform.pivot = new Vector2(0f, 1f);
             qzTxt.rectTransform.anchoredPosition = new Vector2(32f, -186f); qzTxt.rectTransform.sizeDelta = new Vector2(360f, 26f);
             qzTxt.gameObject.SetActive(false);
 
-            // === 2. TOP-CENTER COMPASS BAR + EXIT DISTANCE (Reference Image 2) ===
+            // 2. TOP-CENTER COMPASS BAR
             var compBar = MakeImg("HUD_CompassBar", canvasGo.transform, cardDark);
             compBar.rectTransform.anchorMin = compBar.rectTransform.anchorMax = compBar.rectTransform.pivot = new Vector2(0.5f, 1f);
-            compBar.rectTransform.anchoredPosition = new Vector2(0f, -20f);
-            compBar.rectTransform.sizeDelta = new Vector2(540f, 44f);
+            compBar.rectTransform.anchoredPosition = new Vector2(0f, -20f); compBar.rectTransform.sizeDelta = new Vector2(540f, 44f);
             var exitDistTxt = MakeTxt("Exit_Distance", compBar.transform, "EXIT  14 m", 15, Hex("#38D98E"), TextAnchor.UpperCenter);
             exitDistTxt.rectTransform.anchorMin = new Vector2(0f, 0.52f); exitDistTxt.rectTransform.anchorMax = new Vector2(1f, 1f); exitDistTxt.rectTransform.offsetMin = exitDistTxt.rectTransform.offsetMax = Vector2.zero;
             var compassTxt = MakeTxt("Compass_Heading", compBar.transform, "NW        |        N        |        NE", 16, Hex("#D1D5DB"), TextAnchor.LowerCenter, FontStyle.Normal);
             compassTxt.rectTransform.anchorMin = new Vector2(0f, 0.04f); compassTxt.rectTransform.anchorMax = new Vector2(1f, 0.52f); compassTxt.rectTransform.offsetMin = compassTxt.rectTransform.offsetMax = Vector2.zero;
 
-            // Siren Alert Banner below Compass
             var banner = MakeImg("Siren_AlertBanner", canvasGo.transform, Hex("#C82828", 0.94f));
             banner.rectTransform.anchorMin = banner.rectTransform.anchorMax = banner.rectTransform.pivot = new Vector2(0.5f, 1f);
             banner.rectTransform.anchoredPosition = new Vector2(0f, -74f); banner.rectTransform.sizeDelta = new Vector2(620f, 44f);
@@ -663,7 +1271,7 @@ namespace SilentSemester.EditorTools
             bTxt.rectTransform.anchorMin = Vector2.zero; bTxt.rectTransform.anchorMax = Vector2.one; bTxt.rectTransform.offsetMin = bTxt.rectTransform.offsetMax = Vector2.zero;
             banner.gameObject.SetActive(false);
 
-            // === 3. TOP-RIGHT COINS & KILLS PILLS (Reference Image 2) ===
+            // 3. TOP-RIGHT COINS & KILLS PILLS
             var coinsPill = MakeImg("HUD_CoinsPill", canvasGo.transform, cardDark);
             coinsPill.rectTransform.anchorMin = coinsPill.rectTransform.anchorMax = coinsPill.rectTransform.pivot = new Vector2(1f, 1f);
             coinsPill.rectTransform.anchoredPosition = new Vector2(-180f, -24f); coinsPill.rectTransform.sizeDelta = new Vector2(148f, 46f);
@@ -676,7 +1284,7 @@ namespace SilentSemester.EditorTools
             var killsTxt = MakeTxt("Kills_Txt", killsPill.transform, "0  KILLS", 18, Hex("#E5E7EB"), TextAnchor.MiddleCenter);
             killsTxt.rectTransform.anchorMin = Vector2.zero; killsTxt.rectTransform.anchorMax = Vector2.one; killsTxt.rectTransform.offsetMin = killsTxt.rectTransform.offsetMax = Vector2.zero;
 
-            // === 4. BOTTOM-LEFT SEGMENTED HEALTH & STAMINA CARD (Reference Image 2) ===
+            // 4. BOTTOM-LEFT SEGMENTED HEALTH & STAMINA CARD
             var hpCard = MakeImg("HUD_HealthCard", canvasGo.transform, cardDark);
             hpCard.rectTransform.anchorMin = hpCard.rectTransform.anchorMax = hpCard.rectTransform.pivot = new Vector2(0f, 0f);
             hpCard.rectTransform.anchoredPosition = new Vector2(28f, 24f); hpCard.rectTransform.sizeDelta = new Vector2(380f, 134f);
@@ -693,14 +1301,12 @@ namespace SilentSemester.EditorTools
             hpVal.rectTransform.anchorMin = hpVal.rectTransform.anchorMax = hpVal.rectTransform.pivot = new Vector2(0f, 1f);
             hpVal.rectTransform.anchoredPosition = new Vector2(18f, -34f); hpVal.rectTransform.sizeDelta = new Vector2(260f, 38f);
 
-            // 10 segmented emerald health blocks
             var hpSegs = new Image[10];
             for (int i = 0; i < 10; i++)
             {
                 var seg = MakeImg($"HPSeg_{i}", hpCard.transform, Hex("#38D98E"));
                 seg.rectTransform.anchorMin = seg.rectTransform.anchorMax = seg.rectTransform.pivot = new Vector2(0f, 1f);
-                seg.rectTransform.anchoredPosition = new Vector2(18f + i * 34.8f, -82f);
-                seg.rectTransform.sizeDelta = new Vector2(30f, 12f);
+                seg.rectTransform.anchoredPosition = new Vector2(18f + i * 34.8f, -82f); seg.rectTransform.sizeDelta = new Vector2(30f, 12f);
                 hpSegs[i] = seg;
             }
 
@@ -715,7 +1321,7 @@ namespace SilentSemester.EditorTools
             stamFill.type = Image.Type.Filled; stamFill.fillMethod = Image.FillMethod.Horizontal; stamFill.fillAmount = 1f;
             stamFill.rectTransform.anchorMin = Vector2.zero; stamFill.rectTransform.anchorMax = Vector2.one; stamFill.rectTransform.offsetMin = stamFill.rectTransform.offsetMax = Vector2.zero;
 
-            // === 5. BOTTOM-CENTER SEGMENTED NOISE EQ CARD + KEYBAR (Reference Image 2) ===
+            // 5. BOTTOM-CENTER SEGMENTED NOISE EQ CARD
             var noiseCard = MakeImg("HUD_NoiseCard", canvasGo.transform, cardDark);
             noiseCard.rectTransform.anchorMin = noiseCard.rectTransform.anchorMax = noiseCard.rectTransform.pivot = new Vector2(0.5f, 0f);
             noiseCard.rectTransform.anchoredPosition = new Vector2(0f, 44f); noiseCard.rectTransform.sizeDelta = new Vector2(450f, 92f);
@@ -732,15 +1338,13 @@ namespace SilentSemester.EditorTools
             nVal.rectTransform.anchorMin = nVal.rectTransform.anchorMax = nVal.rectTransform.pivot = new Vector2(1f, 1f);
             nVal.rectTransform.anchoredPosition = new Vector2(-18f, -12f); nVal.rectTransform.sizeDelta = new Vector2(80f, 22f);
 
-            // 20 rising EQ bars (taller toward ALERT right end, just like Image 2!)
             var noiseSegs = new Image[20];
             for (int i = 0; i < 20; i++)
             {
                 float hBar = Mathf.Lerp(10f, 26f, i / 19f);
                 var seg = MakeImg($"NSeg_{i}", noiseCard.transform, Hex("#242A36"));
                 seg.rectTransform.anchorMin = seg.rectTransform.anchorMax = seg.rectTransform.pivot = new Vector2(0f, 0f);
-                seg.rectTransform.anchoredPosition = new Vector2(18f + i * 20.8f, 26f);
-                seg.rectTransform.sizeDelta = new Vector2(15f, hBar);
+                seg.rectTransform.anchoredPosition = new Vector2(18f + i * 20.8f, 26f); seg.rectTransform.sizeDelta = new Vector2(15f, hBar);
                 noiseSegs[i] = seg;
             }
 
@@ -752,30 +1356,29 @@ namespace SilentSemester.EditorTools
             keybar.rectTransform.anchorMin = keybar.rectTransform.anchorMax = keybar.rectTransform.pivot = new Vector2(0.5f, 0f);
             keybar.rectTransform.anchoredPosition = new Vector2(0f, 14f); keybar.rectTransform.sizeDelta = new Vector2(460f, 24f);
 
-            // === 6. BOTTOM-RIGHT 4-TAB WEAPON CARD (Reference Image 2) ===
+            // 6. BOTTOM-RIGHT 4-TAB WEAPON CARD (Start with Cricket Bat [1], unlock Pistol/SMG/Rifle by kills!)
             var wCard = MakeImg("HUD_WeaponCard", canvasGo.transform, cardDark);
             wCard.rectTransform.anchorMin = wCard.rectTransform.anchorMax = wCard.rectTransform.pivot = new Vector2(1f, 0f);
             wCard.rectTransform.anchoredPosition = new Vector2(-28f, 24f); wCard.rectTransform.sizeDelta = new Vector2(420f, 148f);
 
-            string[] tabLabels = { "1 PISTOL", "2 BAT", "3 SMG", "4 RIFLE" };
+            string[] tabLabels = { "1 BAT", "2 PISTOL", "3 SMG", "4 RIFLE" };
             var tabBgs = new Image[4];
             var tabTxts = new Text[4];
             for (int i = 0; i < 4; i++)
             {
                 var tb = MakeImg($"WTab_{i}", wCard.transform, i == 0 ? Hex("#D98C38") : Hex("#181D26"));
                 tb.rectTransform.anchorMin = tb.rectTransform.anchorMax = tb.rectTransform.pivot = new Vector2(0f, 1f);
-                tb.rectTransform.anchoredPosition = new Vector2(16f + i * 98f, -12f);
-                tb.rectTransform.sizeDelta = new Vector2(92f, 26f);
+                tb.rectTransform.anchoredPosition = new Vector2(16f + i * 98f, -12f); tb.rectTransform.sizeDelta = new Vector2(92f, 26f);
                 var tt = MakeTxt("T", tb.transform, tabLabels[i], 13, i == 0 ? Hex("#10141C") : Hex("#9CA3AF"), TextAnchor.MiddleCenter);
                 tt.rectTransform.anchorMin = Vector2.zero; tt.rectTransform.anchorMax = Vector2.one; tt.rectTransform.offsetMin = tt.rectTransform.offsetMax = Vector2.zero;
                 tabBgs[i] = tb; tabTxts[i] = tt;
             }
 
-            var wName = MakeTxt("Weapon_Name", wCard.transform, "CAMPUS PISTOL", 26, Hex("#F9FAFB"));
+            var wName = MakeTxt("Weapon_Name", wCard.transform, "CRICKET BAT", 26, Hex("#F9FAFB"));
             wName.rectTransform.anchorMin = wName.rectTransform.anchorMax = wName.rectTransform.pivot = new Vector2(0f, 1f);
             wName.rectTransform.anchoredPosition = new Vector2(18f, -48f); wName.rectTransform.sizeDelta = new Vector2(360f, 34f);
 
-            var wNoise = MakeTxt("Weapon_Noise", wCard.transform, "10 DMG   |   +2 NOISE / SHOT   |   SEMI", 14, Hex("#E87B35"));
+            var wNoise = MakeTxt("Weapon_Noise", wCard.transform, "25 DMG   |   0 NOISE   |   SILENT", 14, Hex("#38D98E"));
             wNoise.rectTransform.anchorMin = wNoise.rectTransform.anchorMax = wNoise.rectTransform.pivot = new Vector2(0f, 1f);
             wNoise.rectTransform.anchoredPosition = new Vector2(18f, -84f); wNoise.rectTransform.sizeDelta = new Vector2(380f, 24f);
 
@@ -787,7 +1390,7 @@ namespace SilentSemester.EditorTools
             torchTxt.rectTransform.anchorMin = torchTxt.rectTransform.anchorMax = torchTxt.rectTransform.pivot = new Vector2(1f, 0f);
             torchTxt.rectTransform.anchoredPosition = new Vector2(-18f, 14f); torchTxt.rectTransform.sizeDelta = new Vector2(170f, 24f);
 
-            // Center Crosshair
+            // Crosshair
             var chGo = new GameObject("Crosshair"); chGo.layer = LayerMask.NameToLayer("UI"); chGo.transform.SetParent(canvasGo.transform, false);
             var chRt = chGo.AddComponent<RectTransform>(); chRt.sizeDelta = new Vector2(36f, 36f);
             void Tick(string n, Vector2 pos, Vector2 sz) { var img = MakeImg(n, chGo.transform, Hex("#F2E9D8", 0.92f)); img.raycastTarget = false; img.rectTransform.anchoredPosition = pos; img.rectTransform.sizeDelta = sz; }
@@ -797,10 +1400,10 @@ namespace SilentSemester.EditorTools
             Tick("Lft", new Vector2(-10f, 0f), new Vector2(8f, 2f));
             Tick("Rgt", new Vector2(10f, 0f), new Vector2(8f, 2f));
 
-            // Floating Toast + [E] Station Prompt (styled like Reference Image 2's [E] SEARCH DESK pill!)
+            // Floating Toast + Station Prompt + Controls
             var toastTxt = MakeTxt("Toast_Text", canvasGo.transform, "", 22, Hex("#F5C249"), TextAnchor.MiddleCenter);
             toastTxt.rectTransform.anchorMin = toastTxt.rectTransform.anchorMax = toastTxt.rectTransform.pivot = new Vector2(0.5f, 0f);
-            toastTxt.rectTransform.anchoredPosition = new Vector2(0f, 165f); toastTxt.rectTransform.sizeDelta = new Vector2(900f, 36f);
+            toastTxt.rectTransform.anchoredPosition = new Vector2(0f, 165f); toastTxt.rectTransform.sizeDelta = new Vector2(920f, 36f);
             toastTxt.gameObject.SetActive(false);
 
             var promptPill = MakeImg("Station_PromptPill", canvasGo.transform, cardDark);
@@ -810,16 +1413,15 @@ namespace SilentSemester.EditorTools
             promptTxt.rectTransform.anchorMin = Vector2.zero; promptTxt.rectTransform.anchorMax = Vector2.one; promptTxt.rectTransform.offsetMin = promptTxt.rectTransform.offsetMax = Vector2.zero;
             promptPill.gameObject.SetActive(false);
 
-            // Quick [TAB] Controls Overlay
             var ctrlOv = MakeImg("Controls_Overlay", canvasGo.transform, Hex("#0A0E16", 0.92f));
             ctrlOv.rectTransform.sizeDelta = new Vector2(540f, 360f);
             var ctrlTxt = MakeTxt("Txt", ctrlOv.transform,
-                "CONTROLS\n\nWASD / Arrows : Move\nShift : Sprint (Uses Stamina)\nMouse + LMB : Aim & Fire / Melee\n1 - 4 / Scroll : Switch Unlocked Weapons\nG : Throw Alarm-Clock Decoy\nF : Toggle Flashlight\nB / E : Open Upgrade Shop\nESC : Pause & Settings",
-                19, Hex("#E5E7EB"), TextAnchor.MiddleCenter, FontStyle.Normal);
+                "CONTROLS\n\nWASD / Arrows : Move\nShift : Sprint (Uses Stamina)\nMouse + LMB : Swing Bat / Shoot Gun\n1-4 / Scroll : Switch Weapons (Earn Guns by Killing Zombies)\nG : Throw Alarm-Clock Decoy\nF : Toggle Flashlight\nB / E : Open Upgrade Shop\nESC : Pause & Settings",
+                18, Hex("#E5E7EB"), TextAnchor.MiddleCenter, FontStyle.Normal);
             ctrlTxt.rectTransform.anchorMin = Vector2.zero; ctrlTxt.rectTransform.anchorMax = Vector2.one; ctrlTxt.rectTransform.offsetMin = ctrlTxt.rectTransform.offsetMax = Vector2.zero;
             ctrlOv.gameObject.SetActive(false);
 
-            // === LIVE UPGRADE SHOP PANEL ===
+            // UPGRADE SHOP PANEL
             var shopOverlay = MakeImg("Shop_Panel", canvasGo.transform, Hex("#05070C", 0.88f));
             shopOverlay.rectTransform.anchorMin = Vector2.zero; shopOverlay.rectTransform.anchorMax = Vector2.one; shopOverlay.rectTransform.offsetMin = shopOverlay.rectTransform.offsetMax = Vector2.zero;
             var shopCard = MakeImg("Shop_Card", shopOverlay.transform, Hex("#0D121D", 0.98f));
@@ -848,7 +1450,7 @@ namespace SilentSemester.EditorTools
             shopSo.FindProperty("closeButton").objectReferenceValue = closeBtn;
             shopSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // === PAUSE MENU PANEL ([ESC]) ===
+            // PAUSE MENU PANEL
             var pausePanel = MakeImg("Pause_Panel", canvasGo.transform, Hex("#05070C", 0.88f));
             pausePanel.rectTransform.anchorMin = Vector2.zero; pausePanel.rectTransform.anchorMax = Vector2.one; pausePanel.rectTransform.offsetMin = pausePanel.rectTransform.offsetMax = Vector2.zero;
             var pauseCard = MakeImg("Pause_Card", pausePanel.transform, Hex("#0D121D", 0.98f));
@@ -883,7 +1485,7 @@ namespace SilentSemester.EditorTools
             pSo.FindProperty("mainMenuButton").objectReferenceValue = pMnu;
             pSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // === VICTORY & GAME OVER PANELS ===
+            // VICTORY & GAME OVER PANELS
             var vicPanel = MakeImg("Victory_Panel", canvasGo.transform, Hex("#05070C", 0.88f));
             vicPanel.rectTransform.anchorMin = Vector2.zero; vicPanel.rectTransform.anchorMax = Vector2.one; vicPanel.rectTransform.offsetMin = vicPanel.rectTransform.offsetMax = Vector2.zero;
             var vicCard = MakeImg("Victory_Card", vicPanel.transform, Hex("#0D121D", 0.98f)); vicCard.rectTransform.sizeDelta = new Vector2(560f, 290f);

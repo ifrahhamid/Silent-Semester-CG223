@@ -1,15 +1,30 @@
+using SilentSemester.Core;
+using SilentSemester.Enemies;
+using SilentSemester.Systems.Economy;
 using UnityEngine;
 
 namespace SilentSemester.Environment
 {
+    public enum DoorBehavior
+    {
+        /// <summary>Connects two real playable rooms; swings open smoothly for Player and roaming Zombies.</summary>
+        PassableRoomDoor,
+        /// <summary>Emergency Exit door; stays locked until the level objective is ready, then swings open to exit.</summary>
+        LevelExitDoor,
+        /// <summary>Outer building door with no room beyond; stays firmly locked closed so it never opens into void.</summary>
+        LockedExteriorDoor
+    }
+
     /// <summary>
     /// Attached to campus door leaves (PF_SM_Door_*).
-    /// Smoothly swings doors open when the Player or a Zombie approaches so doorways
-    /// never trap or block navigation between corridors and rooms.
+    /// Ensures every openable door leads into a real furnished room (or the unlocked Level Exit),
+    /// while unused outer doors stay cleanly closed and locked.
     /// </summary>
     public class InteractiveDoor : MonoBehaviour
     {
-        [Tooltip("Distance at which the door automatically swings open for the player.")]
+        [SerializeField] private DoorBehavior behavior = DoorBehavior.PassableRoomDoor;
+
+        [Tooltip("Distance at which a passable door automatically swings open.")]
         [SerializeField] private float openDistance = 2.8f;
 
         [Tooltip("Degrees to swing open around World Y.")]
@@ -22,6 +37,15 @@ namespace SilentSemester.Environment
         private Collider[] _colliders;
         private Transform _player;
         private bool _isOpen;
+        private float _nextLockedToastTime;
+
+        public DoorBehavior Behavior => behavior;
+
+        public void Configure(DoorBehavior doorBehavior, float customOpenAngle = 88f)
+        {
+            behavior = doorBehavior;
+            openAngle = customOpenAngle;
+        }
 
         private void Awake()
         {
@@ -38,15 +62,54 @@ namespace SilentSemester.Environment
 
         private void Update()
         {
-            if (_player == null) return;
+            if (behavior == DoorBehavior.LockedExteriorDoor)
+                return;
 
-            float dist = Vector3.Distance(transform.position, _player.position);
-            bool shouldBeOpen = dist <= openDistance;
+            bool someoneNear = false;
 
-            if (shouldBeOpen != _isOpen)
+            if (_player != null)
             {
-                _isOpen = shouldBeOpen;
-                // Disable solid door leaf colliders while open so player/zombies never snag on the swing arc.
+                float playerDist = Vector3.Distance(transform.position, _player.position);
+                if (playerDist <= openDistance)
+                {
+                    if (behavior == DoorBehavior.LevelExitDoor)
+                    {
+                        bool unlocked = LevelManager.Instance == null || LevelManager.Instance.IsObjectiveReadyForExit();
+                        if (unlocked)
+                        {
+                            someoneNear = true;
+                        }
+                        else if (playerDist <= 2.1f && Time.time >= _nextLockedToastTime)
+                        {
+                            _nextLockedToastTime = Time.time + 3.5f;
+                            EconomyManager.Instance?.NotifyToast("EXIT LOCKED — COMPLETE THE LEVEL OBJECTIVE FIRST!");
+                        }
+                    }
+                    else
+                    {
+                        someoneNear = true;
+                    }
+                }
+            }
+
+            // Allow roaming zombies to pass through real interior connecting doors too!
+            if (!someoneNear && behavior == DoorBehavior.PassableRoomDoor)
+            {
+                var enemies = FindObjectsByType<EnemyController>(FindObjectsSortMode.None);
+                for (int i = 0; i < enemies.Length; i++)
+                {
+                    if (enemies[i] != null && !enemies[i].IsDead &&
+                        Vector3.Distance(transform.position, enemies[i].transform.position) <= openDistance)
+                    {
+                        someoneNear = true;
+                        break;
+                    }
+                }
+            }
+
+            if (someoneNear != _isOpen)
+            {
+                _isOpen = someoneNear;
                 for (int i = 0; i < _colliders.Length; i++)
                 {
                     if (_colliders[i] != null) _colliders[i].enabled = !_isOpen;

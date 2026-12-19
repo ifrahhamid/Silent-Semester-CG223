@@ -697,8 +697,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Combat.FirstPersonWeapon
   weapons:
-  - {fileID: 11400000, guid: 8e47d86f7ab42154bae58a101f64fe10, type: 2}
   - {fileID: 11400000, guid: 7632b2c152e5b4d47bd1d2cf6e5807dc, type: 2}
+  - {fileID: 11400000, guid: 8e47d86f7ab42154bae58a101f64fe10, type: 2}
   - {fileID: 11400000, guid: 30bb37d74d25dfa42879723217470c70, type: 2}
   - {fileID: 11400000, guid: c7807a1df3feb0f4bbb13ed38d27323f, type: 2}
   unlockAllForTesting: 0

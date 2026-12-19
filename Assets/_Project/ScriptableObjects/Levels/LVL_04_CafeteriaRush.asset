@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Core.LevelData
   levelNumber: 4
   levelTitle: Cafeteria Rush Hour
-  sceneName: Level_02_Cafeteria
+  sceneName: Level_04_CafeteriaRush
   objectiveType: 0
   objectiveHint: Clear the corridor zombies and reach the Exit.
   requiredFuses: 0

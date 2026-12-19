@@ -48,11 +48,12 @@ namespace SilentSemester.Enemies.FSM
         public void Exit() { }
     }
 
-    /// <summary>Wanders between nearby NavMesh points while scanning for the player.</summary>
+    /// <summary>Roams freely across the entire walkable NavMesh (corridors & side rooms) while scanning for the player.</summary>
     public class EnemyPatrolState : IEnemyState
     {
         private readonly EnemyController _enemy;
         private float _repathDeadline;
+        private float _nextGroanTime;
 
         public string StateName => "Patrol";
 
@@ -61,19 +62,32 @@ namespace SilentSemester.Enemies.FSM
         public void Enter()
         {
             _enemy.SetMoveSpeed(_enemy.Data.patrolSpeed);
-            Vector3 randomOffset = Random.insideUnitSphere * _enemy.Data.patrolRadius;
-            randomOffset.y = 0f;
-            Vector3 target = _enemy.SpawnOrigin + randomOffset;
+            _nextGroanTime = Time.time + Random.Range(3.5f, 10.5f);
+            PickNextFreeRoamDestination();
+        }
 
-            if (NavMesh.SamplePosition(target, out NavMeshHit hit, _enemy.Data.patrolRadius, NavMesh.AllAreas))
+        private void PickNextFreeRoamDestination()
+        {
+            float roamRadius = Mathf.Max(8f, _enemy.Data.patrolRadius);
+            for (int attempt = 0; attempt < 5; attempt++)
             {
-                _enemy.MoveTo(hit.position);
-                _repathDeadline = Time.time + 5f;
+                Vector3 randomOffset = Random.insideUnitSphere * roamRadius;
+                randomOffset.y = 0f;
+                // Sample freely from the zombie's CURRENT position so it explores across the whole map!
+                Vector3 anchor = attempt < 4 ? _enemy.transform.position : _enemy.SpawnOrigin;
+                Vector3 candidate = anchor + randomOffset;
+
+                if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, roamRadius, NavMesh.AllAreas))
+                {
+                    if (Vector3.Distance(hit.position, _enemy.transform.position) >= 2.2f || attempt == 4)
+                    {
+                        _enemy.MoveTo(hit.position);
+                        _repathDeadline = Time.time + Random.Range(5.5f, 9.5f);
+                        return;
+                    }
+                }
             }
-            else
-            {
-                _enemy.FSM.ChangeState(_enemy.IdleState);
-            }
+            _repathDeadline = Time.time + 2f;
         }
 
         public void Tick()
@@ -86,9 +100,19 @@ namespace SilentSemester.Enemies.FSM
 
             _enemy.SetAnimSpeed(_enemy.CurrentVelocityMagnitude);
 
-            if (Time.time >= _repathDeadline || _enemy.HasReachedDestination(0.6f))
+            if (Time.time >= _nextGroanTime)
             {
-                _enemy.FSM.ChangeState(_enemy.IdleState);
+                _enemy.PlayAmbientGroanSfx();
+                _nextGroanTime = Time.time + Random.Range(7f, 14f);
+            }
+
+            if (Time.time >= _repathDeadline || _enemy.HasReachedDestination(0.75f))
+            {
+                // Brief pause or immediately keep roaming freely
+                if (Random.value < 0.35f)
+                    _enemy.FSM.ChangeState(_enemy.IdleState);
+                else
+                    PickNextFreeRoamDestination();
             }
         }
 
@@ -147,7 +171,10 @@ namespace SilentSemester.Enemies.FSM
             if (_enemy.Data.archetype == EnemyArchetype.Screamer)
             {
                 _enemy.FSM.ChangeState(_enemy.ScreamState);
+                return;
             }
+            // Audible aggro snarl when spotting and lunging toward the player!
+            _enemy.PlayAttackGrowlSfx(0.72f);
         }
 
         public void Tick()
@@ -196,6 +223,7 @@ namespace SilentSemester.Enemies.FSM
             _enemy.StopMovement();
             _enemy.SetAnimSpeed(0f);
             _enemy.TriggerAttackAnim();
+            _enemy.PlayAttackGrowlSfx(1.0f); // Snarl/growl sound on every zombie attack!
             _hitDealt = false;
 
             float speedScale = _enemy.BossPhase >= 3 ? 0.78f : 1f;
@@ -219,6 +247,7 @@ namespace SilentSemester.Enemies.FSM
                 if (_enemy.DistanceToPlayer() <= _enemy.Data.attackRange + 0.6f)
                 {
                     float dmg = _enemy.Data.attackDamage * (_enemy.BossPhase >= 3 ? 1.35f : 1f);
+                    _enemy.PlayHitImpactSfx();
                     _enemy.DamagePlayer(dmg);
                 }
             }

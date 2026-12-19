@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Core.LevelData
   levelNumber: 5
   levelTitle: Silent Library
-  sceneName: Level_03_Library
+  sceneName: Level_05_Library
   objectiveType: 0
   objectiveHint: Clear the corridor zombies and reach the Exit.
   requiredFuses: 0

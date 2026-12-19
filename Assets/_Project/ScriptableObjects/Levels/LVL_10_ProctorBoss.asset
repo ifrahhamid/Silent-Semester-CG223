@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Core.LevelData
   levelNumber: 10
   levelTitle: 'Auditorium: The Proctor'
-  sceneName: Level_05_Auditorium
+  sceneName: Level_10_ProctorBoss
   objectiveType: 2
   objectiveHint: Clear the corridor zombies and reach the Exit.
   requiredFuses: 0

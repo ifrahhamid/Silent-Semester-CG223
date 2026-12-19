@@ -15,17 +15,17 @@ MonoBehaviour:
   weaponId: cricket_bat
   displayName: Cricket Bat
   weaponKind: 1
-  damage: 18
-  fireRate: 1.5
-  range: 2.6
+  damage: 25
+  fireRate: 1.65
+  range: 2.75
   spreadDegrees: 0.5
-  meleeRadius: 0.55
+  meleeRadius: 0.65
   noisePerShot: 0
   hearingRadius: 0
-  impulseForce: 0.12
+  impulseForce: 0.14
   visualKick: 58
-  unlockCost: 40
-  unlockedByDefault: 0
+  unlockCost: 0
+  unlockedByDefault: 1
   viewModelPrefab: {fileID: 2076587541341681163, guid: 28aa52196369d224d8acc00f4eba9639, type: 3}
   viewModelOffset: {x: 0.1, y: -0.32, z: 0.12}
   viewModelEuler: {x: 108, y: -15, z: 12}

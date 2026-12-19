@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Core.LevelData
   levelNumber: 2
   levelTitle: Hostel Lockdown
-  sceneName: Level_01_HostelCorridor
+  sceneName: Level_02_HostelLockdown
   objectiveType: 0
   objectiveHint: Clear the corridor zombies and reach the Exit.
   requiredFuses: 0

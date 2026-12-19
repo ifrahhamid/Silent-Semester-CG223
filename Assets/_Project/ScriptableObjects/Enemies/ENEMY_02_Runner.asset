@@ -16,7 +16,7 @@ MonoBehaviour:
   archetype: 1
   maxHealth: 12
   chaseSpeed: 4.4
-  patrolSpeed: 1.8
+  patrolSpeed: 2.1
   sightRange: 18
   coinReward: 3
   attackDamage: 14
@@ -24,8 +24,8 @@ MonoBehaviour:
   attackImpactDelay: 0.34
   attackCooldown: 0.95
   canPatrol: 1
-  patrolRadius: 5
-  idleWaitSeconds: 1.5
+  patrolRadius: 14
+  idleWaitSeconds: 0.75
   continuousNoisePerSecond: 0
   screamAnimInterval: 2.8
   scaleSpeedWithNoise: 0

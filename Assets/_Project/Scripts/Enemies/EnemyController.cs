@@ -74,10 +74,12 @@ namespace SilentSemester.Enemies
             if (_audioSource == null)
             {
                 _audioSource = gameObject.AddComponent<AudioSource>();
-                _audioSource.spatialBlend = 1f;
-                _audioSource.maxDistance = 26f;
-                _audioSource.volume = 0.65f;
             }
+            _audioSource.spatialBlend = 0.85f;
+            _audioSource.rolloffMode = AudioRolloffMode.Linear;
+            _audioSource.minDistance = 3f;
+            _audioSource.maxDistance = 26f;
+            _audioSource.volume = 0.85f;
 
             FSM = new EnemyStateMachine();
             IdleState = new EnemyIdleState(this);
@@ -161,7 +163,11 @@ namespace SilentSemester.Enemies
                 _animator.SetFloat(AnimSpeed, 0f);
             }
 
-            FSM.ChangeState(IdleState);
+            // Start zombies actively roaming the campus freely instead of standing frozen!
+            if (enemyData.canPatrol && enemyData.patrolSpeed > 0.05f && enemyData.archetype != EnemyArchetype.Screamer)
+                FSM.ChangeState(PatrolState);
+            else
+                FSM.ChangeState(IdleState);
         }
 
         private void SubscribeNoise(bool subscribe)
@@ -216,7 +222,11 @@ namespace SilentSemester.Enemies
         {
             if (_playerTransform == null || IsPlayerDead || enemyData == null) return false;
             Vector3 toPlayer = _playerTransform.position - transform.position;
-            if (toPlayer.sqrMagnitude > enemyData.sightRange * enemyData.sightRange) return false;
+            float sqrDist = toPlayer.sqrMagnitude;
+            if (sqrDist > enemyData.sightRange * enemyData.sightRange) return false;
+
+            // Close proximity sense: if the player walks right up near a zombie, it senses them immediately.
+            if (sqrDist <= 4.5f * 4.5f) return true;
 
             Vector3 eye = transform.position + Vector3.up * 1.25f;
             Vector3 target = _playerTransform.position + Vector3.up * 1.1f;
@@ -290,7 +300,40 @@ namespace SilentSemester.Enemies
 
         public void PlayScreamSfx()
         {
-            if (_audioSource != null) _audioSource.PlayOneShot(ProceduralSfx.GetZombieScream());
+            if (_audioSource != null)
+            {
+                _audioSource.pitch = UnityEngine.Random.Range(0.94f, 1.08f);
+                _audioSource.PlayOneShot(ProceduralSfx.GetZombieScream(), 0.95f);
+            }
+        }
+
+        public void PlayAttackGrowlSfx(float volumeScale = 1f)
+        {
+            if (_audioSource != null)
+            {
+                float basePitch = enemyData != null && enemyData.archetype == EnemyArchetype.ProctorBoss ? 0.72f
+                    : (enemyData != null && enemyData.archetype == EnemyArchetype.Runner ? 1.18f : 0.95f);
+                _audioSource.pitch = basePitch + UnityEngine.Random.Range(-0.08f, 0.08f);
+                _audioSource.PlayOneShot(ProceduralSfx.GetZombieAttackGrowl(), Mathf.Clamp01(volumeScale));
+            }
+        }
+
+        public void PlayHitImpactSfx()
+        {
+            if (_audioSource != null)
+            {
+                _audioSource.pitch = UnityEngine.Random.Range(0.9f, 1.1f);
+                _audioSource.PlayOneShot(ProceduralSfx.GetZombieHitImpact(), 1f);
+            }
+        }
+
+        public void PlayAmbientGroanSfx()
+        {
+            if (_audioSource != null)
+            {
+                _audioSource.pitch = UnityEngine.Random.Range(0.82f, 1.12f);
+                _audioSource.PlayOneShot(ProceduralSfx.GetZombieAmbientGroan(), 0.55f);
+            }
         }
 
         public void DisableForDeath()

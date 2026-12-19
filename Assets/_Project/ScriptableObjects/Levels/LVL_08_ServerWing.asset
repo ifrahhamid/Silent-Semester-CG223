@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Core.LevelData
   levelNumber: 8
   levelTitle: Server Wing Blackout
-  sceneName: Level_04_ComputerLab
+  sceneName: Level_08_ServerWing
   objectiveType: 1
   objectiveHint: Clear the corridor zombies and reach the Exit.
   requiredFuses: 3

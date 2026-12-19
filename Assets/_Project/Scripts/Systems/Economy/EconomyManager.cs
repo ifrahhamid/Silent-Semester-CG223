@@ -19,15 +19,15 @@ namespace SilentSemester.Systems.Economy
         [Header("Shop Upgrades (4 ScriptableObjects)")]
         [SerializeField] private UpgradeData[] upgrades;
 
-        [Header("Kill-Based Weapon Unlocks")]
-        [Tooltip("Kills required to earn the Cricket Bat (slot 2).")]
-        [SerializeField] private int killsForCricketBat = 2;
+        [Header("Kill-Based Weapon Unlocks (Start with Cricket Bat [1])")]
+        [Tooltip("Kills required to earn the Campus Pistol (slot 2).")]
+        [SerializeField] private int killsForPistol = 2;
 
         [Tooltip("Kills required to earn the Micro SMG (slot 3).")]
         [SerializeField] private int killsForMicroSmg = 5;
 
         [Tooltip("Kills required to earn the Assault Rifle (slot 4).")]
-        [SerializeField] private int killsForAssaultRifle = 10;
+        [SerializeField] private int killsForAssaultRifle = 9;
 
         [Header("Loot Drop Prefab")]
         [SerializeField] private GameObject coinPickupPrefab;
@@ -207,8 +207,8 @@ namespace SilentSemester.Systems.Economy
 
         private void CheckKillBasedWeaponUnlocks()
         {
-            if (TotalKills >= killsForCricketBat && !SaveManager.IsWeaponUnlocked("cricket_bat", false))
-                UnlockWeaponAndNotify("cricket_bat", "Cricket Bat [2] (Silent)");
+            if (TotalKills >= killsForPistol && !SaveManager.IsWeaponUnlocked("pistol", false))
+                UnlockWeaponAndNotify("pistol", "Campus Pistol [2]");
 
             if (TotalKills >= killsForMicroSmg && !SaveManager.IsWeaponUnlocked("micro_smg", false))
                 UnlockWeaponAndNotify("micro_smg", "Micro SMG [3]");
