@@ -8,6 +8,7 @@ using SilentSemester.Systems.Economy;
 using SilentSemester.Systems.Online;
 using SilentSemester.Systems.Persistence;
 using SilentSemester.Systems.Pooling;
+using SilentSemester.Systems.Spawning;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
@@ -31,7 +32,8 @@ namespace SilentSemester.Core
         [SerializeField] private GameObject screamerPrefab;
         [SerializeField] private GameObject bossProctorPrefab;
 
-        [Header("Scene Spawn Points")]
+        [Header("Scene Spawn Points (Room-Based Primary + Legacy Fallback)")]
+        [SerializeField] private ZombieRoomSpawner roomSpawner;
         [SerializeField] private Transform[] enemySpawnPoints;
 
         public LevelData CurrentLevel { get; private set; }
@@ -55,6 +57,7 @@ namespace SilentSemester.Core
                 return;
             }
             Instance = this;
+            if (roomSpawner == null) roomSpawner = GetComponent<ZombieRoomSpawner>();
         }
 
         private void OnEnable()
@@ -177,14 +180,48 @@ namespace SilentSemester.Core
 
                 if (IsLevelComplete) yield break;
 
-                SpawnBatch(walkerPrefab, wave.walkers);
-                SpawnBatch(runnerPrefab, wave.runners);
-                SpawnBatch(screamerPrefab, wave.screamers);
-
-                if (wave.spawnBossProctor && bossProctorPrefab != null)
+                if (roomSpawner != null && roomSpawner.HasConfiguredRooms)
                 {
-                    SpawnBatch(bossProctorPrefab, 1);
-                    EconomyManager.Instance?.NotifyToast("BOSS ALERT: THE PROCTOR HAS ARRIVED!");
+                    // Deliberate, staggered room-based wave emergence (CoD Zombies outbreak pacing!)
+                    if (wave.walkers > 0 && walkerPrefab != null)
+                        yield return StartCoroutine(roomSpawner.SpawnStaggeredBatch(
+                            walkerPrefab, EnemyArchetype.Walker, wave.walkers,
+                            0.55f, 1.05f, isSirenBonus: false, forceChaseAfterEmerge: false, preferNearForSiren: false,
+                            cancelPredicate: () => IsLevelComplete));
+
+                    if (wave.runners > 0 && runnerPrefab != null)
+                        yield return StartCoroutine(roomSpawner.SpawnStaggeredBatch(
+                            runnerPrefab, EnemyArchetype.Runner, wave.runners,
+                            0.45f, 0.85f, isSirenBonus: false, forceChaseAfterEmerge: false, preferNearForSiren: false,
+                            cancelPredicate: () => IsLevelComplete));
+
+                    if (wave.screamers > 0 && screamerPrefab != null)
+                        yield return StartCoroutine(roomSpawner.SpawnStaggeredBatch(
+                            screamerPrefab, EnemyArchetype.Screamer, wave.screamers,
+                            0.60f, 1.0f, isSirenBonus: false, forceChaseAfterEmerge: false, preferNearForSiren: false,
+                            cancelPredicate: () => IsLevelComplete));
+
+                    if (wave.spawnBossProctor && bossProctorPrefab != null)
+                    {
+                        yield return StartCoroutine(roomSpawner.SpawnStaggeredBatch(
+                            bossProctorPrefab, EnemyArchetype.ProctorBoss, 1,
+                            0.2f, 0.2f, isSirenBonus: false, forceChaseAfterEmerge: true, preferNearForSiren: false,
+                            cancelPredicate: () => IsLevelComplete));
+                        EconomyManager.Instance?.NotifyToast("BOSS ALERT: THE PROCTOR HAS EMERGED!");
+                    }
+                }
+                else
+                {
+                    // Legacy fallback for scenes without RoomSpawnPoints
+                    SpawnBatch(walkerPrefab, wave.walkers);
+                    SpawnBatch(runnerPrefab, wave.runners);
+                    SpawnBatch(screamerPrefab, wave.screamers);
+
+                    if (wave.spawnBossProctor && bossProctorPrefab != null)
+                    {
+                        SpawnBatch(bossProctorPrefab, 1);
+                        EconomyManager.Instance?.NotifyToast("BOSS ALERT: THE PROCTOR HAS ARRIVED!");
+                    }
                 }
 
                 // Wait until this wave is almost cleared before spawning the next wave

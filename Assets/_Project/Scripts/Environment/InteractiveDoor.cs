@@ -55,6 +55,7 @@ namespace SilentSemester.Environment
 
         public DoorBehavior Behavior => behavior;
         public bool RequireInteractKey => requireInteractKey;
+        public bool IsOpen => _isOpen;
 
         public void Configure(DoorBehavior doorBehavior, float customOpenAngle = 88f, bool manualInteract = false, NavMeshLink navLink = null)
         {

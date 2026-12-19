@@ -41,6 +41,7 @@ namespace SilentSemester.Enemies
         private NavMeshAgent _agent;
         private Health _health;
         private Collider _collider;
+        private Collider[] _allColliders;
         private Animator _animator;
         private AudioSource _audioSource;
         private Transform _playerTransform;
@@ -53,6 +54,7 @@ namespace SilentSemester.Enemies
         private float _nextFootstepTime;
         private float _nextChargeTime;
         private float _nextSlamTime;
+        private bool _initializedThisSpawn;
 
         private static readonly int AnimSpeed = Animator.StringToHash("Speed");
         private static readonly int AnimAttack = Animator.StringToHash("Attack");
@@ -71,9 +73,22 @@ namespace SilentSemester.Enemies
         /// <summary>True when spawned as a Campus Siren penalty Runner (tracked separately from main wave kills).</summary>
         public bool IsSirenBonusEnemy { get; set; }
 
+        /// <summary>Campus room ID this zombie emerged from (set by ZombieRoomSpawner).</summary>
+        public string AssignedRoomId { get; private set; }
+
+        /// <summary>World point just outside the spawn room doorway that the zombie walks through on emergence.</summary>
+        public Vector3 DoorwayExitPoint { get; private set; }
+
+        /// <summary>True once the zombie has stepped out of its spawn room into the main playable area.</summary>
+        public bool HasEmergedFromRoom { get; set; } = true;
+
+        /// <summary>True when this zombie should immediately Chase after emerging (e.g., Siren Runners or Boss).</summary>
+        public bool PendingForceChaseAfterEmerge { get; private set; }
+
         public event Action<int> OnBossPhaseChanged;
 
         // Reusable pre-allocated state instances (zero GC per state transition!)
+        public EnemyEmergeState EmergeState { get; private set; }
         public EnemyIdleState IdleState { get; private set; }
         public EnemyPatrolState PatrolState { get; private set; }
         public EnemyInvestigateState InvestigateState { get; private set; }
@@ -102,6 +117,7 @@ namespace SilentSemester.Enemies
             _agent = GetComponent<NavMeshAgent>();
             _health = GetComponent<Health>();
             _collider = GetComponent<Collider>();
+            _allColliders = GetComponentsInChildren<Collider>(true);
             _animator = GetComponentInChildren<Animator>();
 
             _audioSource = GetComponent<AudioSource>();
@@ -116,6 +132,7 @@ namespace SilentSemester.Enemies
             _audioSource.volume = 0.85f;
 
             FSM = new EnemyStateMachine();
+            EmergeState = new EnemyEmergeState(this);
             IdleState = new EnemyIdleState(this);
             PatrolState = new EnemyPatrolState(this);
             InvestigateState = new EnemyInvestigateState(this);
@@ -147,7 +164,8 @@ namespace SilentSemester.Enemies
         {
             CachePlayer();
             SubscribeNoise(true);
-            InitializeRuntimeState();
+            if (!_initializedThisSpawn)
+                InitializeRuntimeState();
         }
 
         public void OnSpawnedFromPool()
@@ -159,6 +177,7 @@ namespace SilentSemester.Enemies
 
         public void OnReturnedToPool()
         {
+            _initializedThisSpawn = false;
             FSM?.Clear();
         }
 
@@ -176,8 +195,13 @@ namespace SilentSemester.Enemies
         private void InitializeRuntimeState()
         {
             if (enemyData == null) return;
+            _initializedThisSpawn = true;
 
             SpawnOrigin = transform.position;
+            AssignedRoomId = null;
+            DoorwayExitPoint = transform.position;
+            HasEmergedFromRoom = true;
+            PendingForceChaseAfterEmerge = false;
             BossPhase = 1;
             IsSirenBonusEnemy = false;
             _knockbackVel = Vector3.zero;
@@ -192,7 +216,12 @@ namespace SilentSemester.Enemies
             if (enemyData.archetype == EnemyArchetype.ProctorBoss)
                 OnBossActivated?.Invoke(this);
 
-            if (_collider != null) _collider.enabled = true;
+            if (_allColliders != null)
+            {
+                for (int i = 0; i < _allColliders.Length; i++)
+                    if (_allColliders[i] != null) _allColliders[i].enabled = true;
+            }
+            else if (_collider != null) _collider.enabled = true;
             if (_agent != null)
             {
                 _agent.enabled = true;
@@ -511,7 +540,12 @@ namespace SilentSemester.Enemies
                 _agent.enabled = false;
             }
 
-            if (_collider != null) _collider.enabled = false;
+            if (_allColliders != null)
+            {
+                for (int i = 0; i < _allColliders.Length; i++)
+                    if (_allColliders[i] != null) _allColliders[i].enabled = false;
+            }
+            else if (_collider != null) _collider.enabled = false;
 
             if (_animator != null)
             {
@@ -528,6 +562,24 @@ namespace SilentSemester.Enemies
                 PoolManager.Instance.Despawn(gameObject);
             else
                 Destroy(gameObject);
+        }
+
+        /// <summary>
+        /// Assigns a campus spawn room and doorway exit target so this zombie visibly emerges
+        /// out of the room doorway into the corridor before starting Patrol, Chase, or Scream.
+        /// </summary>
+        public void AssignRoomEmergence(string roomId, Vector3 roomCenter, Vector3 doorwayExitWorldPos, bool forceChaseAfterEmerge)
+        {
+            AssignedRoomId = roomId;
+            SpawnOrigin = roomCenter;
+            DoorwayExitPoint = doorwayExitWorldPos;
+            HasEmergedFromRoom = false;
+            PendingForceChaseAfterEmerge = forceChaseAfterEmerge;
+
+            if (!IsDead && FSM != null && EmergeState != null)
+            {
+                FSM.ChangeState(EmergeState);
+            }
         }
 
         private void HandleNoiseEmitted(Vector3 noisePos, float hearingRadius)

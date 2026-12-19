@@ -4,6 +4,82 @@ using UnityEngine.AI;
 
 namespace SilentSemester.Enemies.FSM
 {
+    /// <summary>
+    /// Room emergence state: guides a newly spawned zombie naturally out through its room's doorway
+    /// into the corridor/hall before handing off cleanly to Patrol, Chase, or Scream.
+    /// </summary>
+    public class EnemyEmergeState : IEnemyState
+    {
+        private readonly EnemyController _enemy;
+        private float _emergeDeadline;
+
+        public string StateName => "Emerge";
+
+        public EnemyEmergeState(EnemyController enemy) => _enemy = enemy;
+
+        public void Enter()
+        {
+            float emergeSpeed = _enemy.Data.archetype == EnemyArchetype.Runner || _enemy.PendingForceChaseAfterEmerge
+                ? _enemy.ComputeCurrentChaseSpeed()
+                : (_enemy.Data.archetype == EnemyArchetype.Screamer
+                    ? 1.15f
+                    : Mathf.Max(1.1f, _enemy.Data.patrolSpeed * 1.15f));
+
+            _enemy.SetMoveSpeed(emergeSpeed);
+            _enemy.MoveTo(_enemy.DoorwayExitPoint);
+            _emergeDeadline = Time.time + 4.5f;
+        }
+
+        public void Tick()
+        {
+            if (_enemy.IsPlayerDead)
+            {
+                _enemy.HasEmergedFromRoom = true;
+                _enemy.FSM.ChangeState(_enemy.IdleState);
+                return;
+            }
+
+            // If a Runner/Walker/Boss spots the player right in the doorway, react immediately!
+            if (_enemy.CanSeePlayer() && _enemy.DistanceToPlayer() <= _enemy.Data.sightRange)
+            {
+                _enemy.HasEmergedFromRoom = true;
+                _enemy.FSM.ChangeState(_enemy.Data.archetype == EnemyArchetype.Screamer
+                    ? (IEnemyState)_enemy.ScreamState
+                    : _enemy.ChaseState);
+                return;
+            }
+
+            _enemy.SetAnimSpeed(_enemy.CurrentVelocityMagnitude);
+
+            bool arrived = _enemy.HasReachedDestination(0.7f);
+            bool timedOut = Time.time >= _emergeDeadline;
+
+            if (arrived || timedOut)
+            {
+                _enemy.HasEmergedFromRoom = true;
+
+                if (_enemy.Data.archetype == EnemyArchetype.Screamer)
+                {
+                    _enemy.FSM.ChangeState(_enemy.ScreamState);
+                }
+                else if (_enemy.PendingForceChaseAfterEmerge || _enemy.Data.archetype == EnemyArchetype.ProctorBoss)
+                {
+                    _enemy.FSM.ChangeState(_enemy.ChaseState);
+                }
+                else if (_enemy.Data.canPatrol && _enemy.Data.patrolSpeed > 0.05f)
+                {
+                    _enemy.FSM.ChangeState(_enemy.PatrolState);
+                }
+                else
+                {
+                    _enemy.FSM.ChangeState(_enemy.IdleState);
+                }
+            }
+        }
+
+        public void Exit() { }
+    }
+
     /// <summary>Waits in place, scans for player sight, or transitions to Patrol / Screamer Scream.</summary>
     public class EnemyIdleState : IEnemyState
     {

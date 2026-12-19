@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using SilentSemester.Enemies;
 using SilentSemester.Systems.Persistence;
 using SilentSemester.Systems.Pooling;
+using SilentSemester.Systems.Spawning;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.AI;
@@ -28,7 +29,10 @@ namespace SilentSemester.Systems
         [Tooltip("Number of fast Runners spawned per Siren event (GDD = 6).")]
         [SerializeField] private int runnersPerSiren = 6;
 
-        [Tooltip("Door / corridor positions where Siren Runners emerge.")]
+        [Tooltip("Room-based spawner used to distribute Siren Runners across multiple campus doorways.")]
+        [SerializeField] private ZombieRoomSpawner roomSpawner;
+
+        [Tooltip("Legacy fallback door positions if no RoomSpawnPoints are configured.")]
         [SerializeField] private Transform[] doorSpawnPoints;
 
         [Tooltip("Duration (seconds) the red rotating Siren lights and alarm stay active.")]
@@ -69,6 +73,8 @@ namespace SilentSemester.Systems
 
             if (sirenImpulse == null)
                 sirenImpulse = GetComponent<CinemachineImpulseSource>();
+            if (roomSpawner == null)
+                roomSpawner = GetComponent<ZombieRoomSpawner>();
         }
 
         private void Start()
@@ -137,23 +143,53 @@ namespace SilentSemester.Systems
                     activeEnemies[i].ForceChasePlayer();
             }
 
-            // Spawn 6 fast Runners from the nearest door spawn point (per GDD).
-            Transform spawnDoor = FindNearestDoor(triggerPosition);
-            Vector3 basePos = spawnDoor != null ? spawnDoor.position : triggerPosition;
-
             float endTime = Time.time + sirenDuration;
             float nextAlarmSound = 0f;
 
-            for (int i = 0; i < runnersPerSiren; i++)
+            if (_audioSource != null)
             {
-                if (Time.time >= nextAlarmSound && _audioSource != null)
-                {
-                    _audioSource.PlayOneShot(ProceduralSfx.GetSirenAlarm(), SaveManager.SfxVolume);
-                    nextAlarmSound = Time.time + 1.8f;
-                }
+                _audioSource.PlayOneShot(ProceduralSfx.GetSirenAlarm(), SaveManager.SfxVolume);
+                nextAlarmSound = Time.time + 1.8f;
+            }
 
-                SpawnOneRunner(basePos, i);
-                yield return new WaitForSeconds(spawnStagger);
+            if (roomSpawner != null && roomSpawner.HasConfiguredRooms && runnerPrefab != null)
+            {
+                // Distribute the 6 Siren Runners across MULTIPLE valid campus rooms (CoD outbreak response!)
+                yield return StartCoroutine(roomSpawner.SpawnStaggeredBatch(
+                    runnerPrefab,
+                    EnemyArchetype.Runner,
+                    runnersPerSiren,
+                    Mathf.Max(0.25f, spawnStagger),
+                    Mathf.Max(0.45f, spawnStagger + 0.2f),
+                    isSirenBonus: true,
+                    forceChaseAfterEmerge: true,
+                    preferNearForSiren: true,
+                    cancelPredicate: () => !IsSirenActive,
+                    onEachSpawned: _ =>
+                    {
+                        SpawnedRunnersLastSiren++;
+                        if (Time.time >= nextAlarmSound && _audioSource != null)
+                        {
+                            _audioSource.PlayOneShot(ProceduralSfx.GetSirenAlarm(), SaveManager.SfxVolume);
+                            nextAlarmSound = Time.time + 1.8f;
+                        }
+                    }));
+            }
+            else
+            {
+                // Legacy fallback if a scene has no RoomSpawnPoints
+                Transform spawnDoor = FindNearestDoor(triggerPosition);
+                Vector3 basePos = spawnDoor != null ? spawnDoor.position : triggerPosition;
+                for (int i = 0; i < runnersPerSiren; i++)
+                {
+                    if (Time.time >= nextAlarmSound && _audioSource != null)
+                    {
+                        _audioSource.PlayOneShot(ProceduralSfx.GetSirenAlarm(), SaveManager.SfxVolume);
+                        nextAlarmSound = Time.time + 1.8f;
+                    }
+                    SpawnOneRunner(basePos, i);
+                    yield return new WaitForSeconds(spawnStagger);
+                }
             }
 
             // Keep siren lights spinning and alarm pulsing for the remaining duration.
