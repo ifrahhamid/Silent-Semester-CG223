@@ -96,7 +96,6 @@ namespace SilentSemester.EditorTools
                 EditorSceneManager.OpenScene("Assets/_Project/Scenes/Levels/Level_01_HostelCorridor.unity");
 
             Debug.Log("[Silent Semester] Built all 10 UNIQUE Campus Level Scenes + Build Settings:\n" + report);
-            EditorUtility.DisplayDialog("Silent Semester", "Built all 10 unique campus level scenes!\n\n- Start weapon: Cricket Bat [1]\n- Kill unlocks: Pistol [2], SMG [3], Rifle [4]\n- Openable doors lead to real rooms\n- Zombies roam freely & growl on attack", "Awesome!");
             return report.ToString();
         }
 
@@ -276,10 +275,12 @@ namespace SilentSemester.EditorTools
             // Main 16m x 4m Hostel Corridor (X=[-16..0], Z=[-4..0])
             InstantiateLayoutJson("Layout_HostelCorridor.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
 
-            // Attach REAL furnished Dorm Room 101 behind South-East door (X=[-4..0], Z=[-8..-4])
+            // Attach 3 REAL furnished Hostel Dorm Rooms behind corridor doors:
+            // - Dorm 101 South-East (X=[-4..0], Z=[-8..-4]) behind doorway at (-2, -4)
             InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(0f, 0f, -4f), 0f, skipSharedNorthDoor: true);
-
-            // Attach REAL furnished Dorm Room 104 behind North-West door (X=[-12..-8], Z=[0..+4], rotated 180)
+            // - Dorm 102 North-East (X=[-4..0], Z=[0..+4], rotated 180) behind doorway at (-2, 0) right by Upgrade Station!
+            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-4f, 0f, 0f), 180f, skipSharedNorthDoor: true);
+            // - Dorm 104 North-West (X=[-12..-8], Z=[0..+4], rotated 180) behind doorway at (-10, 0)
             InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-12f, 0f, 0f), 180f, skipSharedNorthDoor: true);
         }
 
@@ -991,7 +992,12 @@ namespace SilentSemester.EditorTools
             var candidates = new List<Vector3>();
             foreach (var p in pts) if (Vector3.Distance(p, playerSpawn) >= minDistFromPlayer) candidates.Add(p);
             if (candidates.Count == 0) candidates = pts;
-            result.Add(PickFarthestPoint(candidates, playerSpawn));
+
+            // Put the first spawn point at a visible mid-range distance (5.5..9.5m) so zombies are
+            // immediately seen roaming down the hall instead of hiding exclusively at the far edge!
+            Vector3 firstMid = PickPointAtDistance(candidates, playerSpawn, 5.5f, 9.5f);
+            result.Add(firstMid);
+
             while (result.Count < count && result.Count < candidates.Count)
             {
                 Vector3 next = candidates[0]; float bestMinD = -1f;

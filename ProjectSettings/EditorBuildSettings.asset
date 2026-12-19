@@ -12,17 +12,32 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Levels/Level_01_HostelCorridor.unity
     guid: 4344adc86009e2c46bfd04fd4d46d3b1
   - enabled: 1
-    path: Assets/_Project/Scenes/Levels/Level_02_Cafeteria.unity
-    guid: 7e0ade00e658c0c40b8c12f49caa42b1
+    path: Assets/_Project/Scenes/Levels/Level_02_HostelLockdown.unity
+    guid: 12164619cdcf58b4d81a231a4d93486f
   - enabled: 1
-    path: Assets/_Project/Scenes/Levels/Level_03_Library.unity
-    guid: cf2fe064a70a3ca46b084b900739d2cb
+    path: Assets/_Project/Scenes/Levels/Level_03_Cafeteria.unity
+    guid: 183496a239f1166469ab3e70588d5542
   - enabled: 1
-    path: Assets/_Project/Scenes/Levels/Level_04_ComputerLab.unity
-    guid: 2139b6675c0d37a49a8607b6087c3d28
+    path: Assets/_Project/Scenes/Levels/Level_04_CafeteriaRush.unity
+    guid: 1cebad95e25c3ee49991db359776ad05
   - enabled: 1
-    path: Assets/_Project/Scenes/Levels/Level_05_Auditorium.unity
-    guid: 03fb1eb2cc9c10849aa34d3b3fefc7f5
+    path: Assets/_Project/Scenes/Levels/Level_05_Library.unity
+    guid: c7bccae9e0eed77438ad8e966fc99dbc
+  - enabled: 1
+    path: Assets/_Project/Scenes/Levels/Level_06_LibraryArchive.unity
+    guid: e189c6658ec511b4a87b9fa5b511255e
+  - enabled: 1
+    path: Assets/_Project/Scenes/Levels/Level_07_ComputerLab.unity
+    guid: 328ba8f24da48c4438d506c71292046c
+  - enabled: 1
+    path: Assets/_Project/Scenes/Levels/Level_08_ServerWing.unity
+    guid: 987369438a685a54bb97f44df8908bef
+  - enabled: 1
+    path: Assets/_Project/Scenes/Levels/Level_09_AuditoriumHall.unity
+    guid: ed776d62687978642bda15726c385938
+  - enabled: 1
+    path: Assets/_Project/Scenes/Levels/Level_10_ProctorBoss.unity
+    guid: 0d97ddadced96d84f928b002b796800c
   - enabled: 1
     path: Assets/_Project/Scenes/Levels/Prototype_Corridor.unity
     guid: 588dc030c32661546ada1b6a18b1151f
