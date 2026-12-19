@@ -54,8 +54,14 @@ namespace SilentSemester.Enemies
         private NavMeshAgent _agent;
         private Health _health;
         private Collider _collider;
+        private Animator _animator;
         private Transform _playerTransform;
         private Health _playerHealth;
+
+        private static readonly int AnimSpeed = Animator.StringToHash("Speed");
+        private static readonly int AnimAttack = Animator.StringToHash("Attack");
+        private static readonly int AnimHit = Animator.StringToHash("Hit");
+        private static readonly int AnimDead = Animator.StringToHash("Dead");
 
         private float _nextRepathTime;
         private float _nextAttackTime;
@@ -73,6 +79,8 @@ namespace SilentSemester.Enemies
             {
                 modelRoot = transform.Find("Model");
             }
+
+            _animator = GetComponentInChildren<Animator>();
         }
 
         private void OnEnable()
@@ -126,17 +134,20 @@ namespace SilentSemester.Enemies
                 {
                     _agent.isStopped = true;
                 }
+                UpdateAnimatorSpeed(0f);
                 return;
             }
 
             switch (CurrentState)
             {
                 case ZombieState.Idle:
+                    UpdateAnimatorSpeed(0f);
                     CheckForPlayerSight();
                     break;
 
                 case ZombieState.Chasing:
                     UpdateChaseAndAttack();
+                    UpdateAnimatorSpeed(_agent.isOnNavMesh && !_agent.isStopped ? _agent.velocity.magnitude : 0f);
                     break;
             }
         }
@@ -184,6 +195,7 @@ namespace SilentSemester.Enemies
 
                 if (Time.time >= _nextAttackTime)
                 {
+                    if (_animator != null) _animator.SetTrigger(AnimAttack);
                     _playerHealth?.TakeDamage(attackDamage);
                     _nextAttackTime = Time.time + attackCooldown;
                 }
@@ -227,8 +239,20 @@ namespace SilentSemester.Enemies
 
         private void HandleDamaged(float amount)
         {
-            // Taking damage immediately alerts an idle zombie.
+            // Taking damage immediately alerts an idle zombie and triggers hit react animation.
             AlertZombie();
+            if (_animator != null && CurrentState != ZombieState.Dead)
+            {
+                _animator.SetTrigger(AnimHit);
+            }
+        }
+
+        private void UpdateAnimatorSpeed(float speed)
+        {
+            if (_animator != null)
+            {
+                _animator.SetFloat(AnimSpeed, speed);
+            }
         }
 
         private void HandleDied()
@@ -251,8 +275,14 @@ namespace SilentSemester.Enemies
                 _collider.enabled = false;
             }
 
-            // Simple visual death feedback (darken + tip backward onto the floor).
-            if (modelRoot != null)
+            // Play real Humanoid death animation when an Animator is present;
+            // otherwise keep the prototype capsule tip-over fallback.
+            if (_animator != null)
+            {
+                _animator.SetFloat(AnimSpeed, 0f);
+                _animator.SetBool(AnimDead, true);
+            }
+            else if (modelRoot != null)
             {
                 modelRoot.localRotation = Quaternion.Euler(-85f, 0f, 0f);
                 modelRoot.localPosition = new Vector3(0f, 0.25f, 0f);

@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/Levels/Level_01_HostelCorridor.unity
+    guid: 4344adc86009e2c46bfd04fd4d46d3b1
+  - enabled: 1
     path: Assets/_Project/Scenes/Levels/Prototype_Corridor.unity
     guid: 588dc030c32661546ada1b6a18b1151f
   - enabled: 1

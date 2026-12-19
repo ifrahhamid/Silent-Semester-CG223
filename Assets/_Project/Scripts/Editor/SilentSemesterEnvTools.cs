@@ -309,7 +309,8 @@ namespace SilentSemester.EditorTools
                 if (src == null) { missing++; continue; }
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(src, parent.transform);
                 go.transform.localPosition = new Vector3(it.position[0], it.position[1], it.position[2]);
-                go.transform.localRotation = new Quaternion(it.rotation[0], it.rotation[1], it.rotation[2], it.rotation[3]);
+                var layoutRot = new Quaternion(it.rotation[0], it.rotation[1], it.rotation[2], it.rotation[3]);
+                go.transform.localRotation = layoutRot * go.transform.localRotation;
             }
             Selection.activeGameObject = parent;
             Debug.Log($"[Silent Semester] Built {layout.area}: {layout.items.Length - missing} pieces" + (missing > 0 ? $", {missing} assets not found" : ""));

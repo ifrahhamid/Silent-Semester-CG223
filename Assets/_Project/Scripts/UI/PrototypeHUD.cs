@@ -17,6 +17,10 @@ namespace SilentSemester.UI
         [Header("Gameplay References")]
         [SerializeField] private Health playerHealth;
         [SerializeField] private NoiseSystem noiseSystem;
+        [SerializeField] private FirstPersonWeapon fpsWeapon;
+
+        [Header("Crosshair (First-Person)")]
+        [SerializeField] private RectTransform crosshairRect;
 
         [Header("Health UI")]
         [SerializeField] private Image healthFillImage;
@@ -60,6 +64,11 @@ namespace SilentSemester.UI
             {
                 noiseSystem.OnNoiseChanged += UpdateNoiseUI;
             }
+
+            if (fpsWeapon != null)
+            {
+                fpsWeapon.OnShotFired += PulseCrosshair;
+            }
         }
 
         private void OnDisable()
@@ -73,6 +82,11 @@ namespace SilentSemester.UI
             if (noiseSystem != null)
             {
                 noiseSystem.OnNoiseChanged -= UpdateNoiseUI;
+            }
+
+            if (fpsWeapon != null)
+            {
+                fpsWeapon.OnShotFired -= PulseCrosshair;
             }
         }
 
@@ -102,10 +116,23 @@ namespace SilentSemester.UI
 
         private void Update()
         {
+            if (crosshairRect != null)
+            {
+                crosshairRect.localScale = Vector3.Lerp(crosshairRect.localScale, Vector3.one, Time.deltaTime * 14f);
+            }
+
             // Allow quick restart with R key once the player has died.
             if (gameOverPanel != null && gameOverPanel.activeSelf && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
             {
                 RestartScene();
+            }
+        }
+
+        private void PulseCrosshair()
+        {
+            if (crosshairRect != null)
+            {
+                crosshairRect.localScale = Vector3.one * 1.45f;
             }
         }
 
@@ -148,6 +175,14 @@ namespace SilentSemester.UI
 
         private void ShowGameOver()
         {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            if (crosshairRect != null)
+            {
+                crosshairRect.gameObject.SetActive(false);
+            }
+
             if (gameOverPanel != null)
             {
                 gameOverPanel.SetActive(true);
