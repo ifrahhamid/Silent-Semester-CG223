@@ -1,0 +1,32 @@
+{
+  "materials": [
+    {
+      "name": "M_Player_Hoodie",
+      "detailTiling": 4.94,
+      "detailAlbedo": "T_Player_Hoodie_DetailAlbedo",
+      "detailNormal": "T_Player_Hoodie_DetailNormal",
+      "detailNormalScale": 0.6
+    },
+    {
+      "name": "M_Player_Trousers",
+      "detailTiling": 4.02,
+      "detailAlbedo": "T_Player_Trousers_DetailAlbedo",
+      "detailNormal": "T_Player_Trousers_DetailNormal",
+      "detailNormalScale": 0.6
+    },
+    {
+      "name": "M_Player_Shoes",
+      "detailTiling": 3.42,
+      "detailAlbedo": "T_Player_Shoes_DetailAlbedo",
+      "detailNormal": "T_Player_Shoes_DetailNormal",
+      "detailNormalScale": 0.6
+    },
+    {
+      "name": "M_Player_Backpack",
+      "detailTiling": 4.07,
+      "detailAlbedo": "T_Player_Backpack_DetailAlbedo",
+      "detailNormal": "T_Player_Backpack_DetailNormal",
+      "detailNormalScale": 0.6
+    }
+  ]
+}

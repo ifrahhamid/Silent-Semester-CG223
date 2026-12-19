@@ -1,0 +1,903 @@
+{
+ "area": "Cafeteria",
+ "units": "metres",
+ "space": "Unity (left-handed, Y up)",
+ "items": [
+  {
+   "asset": "MOD_Floor_4m_CeramicTile",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_CeramicTile",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_CeramicTile",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_CeramicTile",
+   "position": [
+    -4.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_CeramicTile",
+   "position": [
+    -8.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_CeramicTile",
+   "position": [
+    -8.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    -4.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    -8.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    -8.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_DoubleDoor",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_DoorFrame_Double",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Door_Double_Leaf_L",
+   "position": [
+    -5.045,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    -0.087156,
+    0.0,
+    0.996195
+   ]
+  },
+  {
+   "asset": "SM_Door_Double_Leaf_R",
+   "position": [
+    -6.955,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.087156,
+    0.0,
+    0.996195
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -8.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Window",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Window_4m_Insert",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Window",
+   "position": [
+    -4.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Window_4m_Insert_Broken",
+   "position": [
+    -4.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Window",
+   "position": [
+    -8.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Window_4m_Insert",
+   "position": [
+    -8.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -12.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -12.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -12.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Counter_Serving",
+   "position": [
+    -1.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Table_Cafeteria",
+   "position": [
+    -4.5,
+    0.0,
+    -2.6
+   ],
+   "rotation": [
+    0.0,
+    -0.063836,
+    0.0,
+    0.99796
+   ]
+  },
+  {
+   "asset": "SM_Bench_Cafeteria",
+   "position": [
+    -4.5,
+    0.0,
+    -1.85
+   ],
+   "rotation": [
+    0.0,
+    -0.063836,
+    0.0,
+    0.99796
+   ]
+  },
+  {
+   "asset": "SM_Bench_Cafeteria",
+   "position": [
+    -4.5,
+    0.0,
+    -3.35
+   ],
+   "rotation": [
+    0.0,
+    -0.063836,
+    0.0,
+    0.99796
+   ]
+  },
+  {
+   "asset": "SM_Table_Cafeteria",
+   "position": [
+    -4.5,
+    0.0,
+    -5.6
+   ],
+   "rotation": [
+    0.0,
+    -0.06445,
+    0.0,
+    0.997921
+   ]
+  },
+  {
+   "asset": "SM_Bench_Cafeteria",
+   "position": [
+    -4.5,
+    0.0,
+    -4.85
+   ],
+   "rotation": [
+    0.0,
+    -0.06445,
+    0.0,
+    0.997921
+   ]
+  },
+  {
+   "asset": "SM_Bench_Cafeteria",
+   "position": [
+    -4.5,
+    0.0,
+    -6.35
+   ],
+   "rotation": [
+    0.0,
+    -0.361548,
+    0.0,
+    0.932353
+   ]
+  },
+  {
+   "asset": "SM_Table_Cafeteria",
+   "position": [
+    -8.0,
+    0.4,
+    -2.6
+   ],
+   "rotation": [
+    0.690346,
+    -0.153046,
+    0.153046,
+    0.690346
+   ]
+  },
+  {
+   "asset": "SM_Table_Cafeteria",
+   "position": [
+    -8.0,
+    0.0,
+    -5.6
+   ],
+   "rotation": [
+    0.0,
+    0.044847,
+    0.0,
+    0.998994
+   ]
+  },
+  {
+   "asset": "SM_Bench_Cafeteria",
+   "position": [
+    -8.0,
+    0.0,
+    -4.85
+   ],
+   "rotation": [
+    0.0,
+    0.044847,
+    0.0,
+    0.998994
+   ]
+  },
+  {
+   "asset": "SM_Bench_Cafeteria",
+   "position": [
+    -8.0,
+    0.0,
+    -6.35
+   ],
+   "rotation": [
+    0.0,
+    0.044847,
+    0.0,
+    0.998994
+   ]
+  },
+  {
+   "asset": "SM_Tray_Food",
+   "position": [
+    -4.3,
+    0.75,
+    -2.7
+   ],
+   "rotation": [
+    0.0,
+    -0.087156,
+    0.0,
+    0.996195
+   ]
+  },
+  {
+   "asset": "SM_Tray_Food",
+   "position": [
+    -7.6,
+    0.75,
+    -5.4
+   ],
+   "rotation": [
+    0.0,
+    0.173648,
+    0.0,
+    0.984808
+   ]
+  },
+  {
+   "asset": "SM_VendingMachine",
+   "position": [
+    -11.45,
+    0.0,
+    -6.5
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_VendingMachine",
+   "position": [
+    -11.45,
+    0.0,
+    -5.5
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_TrashBin",
+   "position": [
+    -11.5,
+    0.0,
+    -1.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_FuseBox",
+   "position": [
+    -0.125,
+    0.0,
+    -6.5
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Siren_Alarm",
+   "position": [
+    -6.0,
+    0.0,
+    -7.875
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Sign_EmergencyExit",
+   "position": [
+    -6.0,
+    0.0,
+    -0.125
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "asset": "SM_Pickup_Fuse",
+   "position": [
+    -9.5,
+    0.0,
+    -3.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Pickup_Coin",
+   "position": [
+    -6.2,
+    0.0,
+    -4.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Paper_Scatter",
+   "position": [
+    -7.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -2.0,
+    3.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -6.0,
+    3.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent",
+   "position": [
+    -10.0,
+    3.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent",
+   "position": [
+    -2.0,
+    3.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -6.0,
+    3.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -10.0,
+    3.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  }
+ ]
+}

@@ -1,0 +1,262 @@
+{
+  "materials": [
+    {
+      "name": "M_Env_Carpet",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_Concrete",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 2.0
+    },
+    {
+      "name": "M_Env_DoorWood",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.2
+    },
+    {
+      "name": "M_Env_FloorTile",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.2
+    },
+    {
+      "name": "M_Env_FrameMetal",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_Glass",
+      "emissionIntensity": 0.0,
+      "transparent": true,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_GlassBroken",
+      "emissionIntensity": 0.0,
+      "transparent": true,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_Laminate",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_Lino",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 2.0
+    },
+    {
+      "name": "M_Env_MetalBare",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.5
+    },
+    {
+      "name": "M_Env_PaintCeiling",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.2
+    },
+    {
+      "name": "M_Env_PaintLower",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 3.5
+    },
+    {
+      "name": "M_Env_PaintUpper",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 3.5
+    },
+    {
+      "name": "M_Env_PlasticBlack",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.5
+    },
+    {
+      "name": "M_Env_Rubber",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.5
+    },
+    {
+      "name": "M_Env_SignWhite",
+      "emissionIntensity": 2.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_Skirting",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_StageWood",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.5
+    },
+    {
+      "name": "M_Prop_Brass",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.2
+    },
+    {
+      "name": "M_Env_Blanket",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.5
+    },
+    {
+      "name": "M_Env_Books",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_ExitGreen",
+      "emissionIntensity": 3.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_FabricRed",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.4
+    },
+    {
+      "name": "M_Env_FabricSeat",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.4
+    },
+    {
+      "name": "M_Env_LightDiffuser",
+      "emissionIntensity": 4.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_Mattress",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.6
+    },
+    {
+      "name": "M_Env_MetalCabinet",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_MetalLocker",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_Paper",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_PlasticBeige",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.5
+    },
+    {
+      "name": "M_Env_PlasticChair",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.5
+    },
+    {
+      "name": "M_Env_RedPaint",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.5
+    },
+    {
+      "name": "M_Env_Screen",
+      "emissionIntensity": 0.4,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_WoodVeneer",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Prop_GlowAmber",
+      "emissionIntensity": 3.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Prop_GlowGreen",
+      "emissionIntensity": 3.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Env_Cork",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.5
+    },
+    {
+      "name": "M_Prop_RedPlastic",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.3
+    },
+    {
+      "name": "M_Prop_WhitePlastic",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.3
+    },
+    {
+      "name": "M_Prop_Gold",
+      "emissionIntensity": 0.6,
+      "transparent": false,
+      "tileMetres": 0.1
+    },
+    {
+      "name": "M_Prop_Grip",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.1
+    },
+    {
+      "name": "M_Prop_SirenLens",
+      "emissionIntensity": 4.0,
+      "transparent": false,
+      "tileMetres": 1.0
+    },
+    {
+      "name": "M_Prop_Willow",
+      "emissionIntensity": 0.0,
+      "transparent": false,
+      "tileMetres": 0.6
+    }
+  ]
+}

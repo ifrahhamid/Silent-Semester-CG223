@@ -1,0 +1,17 @@
+{
+  "materials": [
+    {
+      "name": "M_Zombie_Screamer_Clothes",
+      "detailTiling": 10.98,
+      "detailAlbedo": "T_Zombie_Screamer_Clothes_DetailAlbedo",
+      "detailNormal": "T_Zombie_Screamer_Clothes_DetailNormal",
+      "detailNormalScale": 0.6,
+      "emissionIntensity": 5.0
+    },
+    {
+      "name": "M_Zombie_Screamer_Eyes",
+      "detailTiling": 0,
+      "emissionIntensity": 1.5
+    }
+  ]
+}

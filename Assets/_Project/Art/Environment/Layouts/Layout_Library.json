@@ -1,0 +1,1197 @@
+{
+ "area": "Library",
+ "units": "metres",
+ "space": "Unity (left-handed, Y up)",
+ "items": [
+  {
+   "asset": "MOD_Floor_4m_Carpet",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_Carpet",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_Carpet",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_Carpet",
+   "position": [
+    -4.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_Carpet",
+   "position": [
+    -8.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_Carpet",
+   "position": [
+    -8.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    -4.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    -8.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    -8.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Door",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_DoorFrame_Single",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Door_Classroom_Leaf",
+   "position": [
+    -1.545,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.5,
+    0.0,
+    0.866025
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -8.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Window",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Window_4m_Insert",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -4.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Window",
+   "position": [
+    -8.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Window_4m_Insert",
+   "position": [
+    -8.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -12.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -12.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -12.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -6.6,
+    0.0,
+    -1.85
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf_Empty",
+   "position": [
+    -6.95,
+    0.0,
+    -1.85
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -6.6,
+    0.0,
+    -2.75
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -6.95,
+    0.0,
+    -2.75
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -6.6,
+    0.0,
+    -3.65
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -6.95,
+    0.0,
+    -3.65
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -6.6,
+    0.0,
+    -4.55
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf_Empty",
+   "position": [
+    -6.95,
+    0.0,
+    -4.55
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -8.3,
+    0.0,
+    -1.85
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -8.65,
+    0.0,
+    -1.85
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -8.3,
+    0.0,
+    -2.75
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -8.65,
+    0.0,
+    -2.75
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -8.9,
+    0.18,
+    -3.6
+   ],
+   "rotation": [
+    -0.183013,
+    -0.183013,
+    0.683013,
+    0.683013
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -8.3,
+    0.0,
+    -4.55
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -8.65,
+    0.0,
+    -4.55
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -10.0,
+    0.0,
+    -1.85
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -10.35,
+    0.0,
+    -1.85
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -10.0,
+    0.0,
+    -2.75
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf_Empty",
+   "position": [
+    -10.35,
+    0.0,
+    -2.75
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -10.0,
+    0.0,
+    -3.65
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -10.35,
+    0.0,
+    -3.65
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -10.0,
+    0.0,
+    -4.55
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Bookshelf",
+   "position": [
+    -10.35,
+    0.0,
+    -4.55
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Table_Library",
+   "position": [
+    -3.0,
+    0.0,
+    -2.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Lamp_Desk",
+   "position": [
+    -2.5,
+    0.75,
+    -2.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Lamp_Desk",
+   "position": [
+    -3.6,
+    0.75,
+    -2.3
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Student",
+   "position": [
+    -2.2,
+    0.0,
+    -1.5
+   ],
+   "rotation": [
+    0.0,
+    0.193408,
+    0.0,
+    0.981118
+   ]
+  },
+  {
+   "asset": "SM_Chair_Student",
+   "position": [
+    -2.2,
+    0.0,
+    -3.1
+   ],
+   "rotation": [
+    -0.0,
+    -0.998705,
+    -0.0,
+    0.050868
+   ]
+  },
+  {
+   "asset": "SM_Chair_Student",
+   "position": [
+    -3.8,
+    0.0,
+    -1.5
+   ],
+   "rotation": [
+    0.0,
+    0.039925,
+    0.0,
+    0.999203
+   ]
+  },
+  {
+   "asset": "SM_Chair_Student",
+   "position": [
+    -3.8,
+    0.0,
+    -3.1
+   ],
+   "rotation": [
+    -0.0,
+    -0.980381,
+    -0.0,
+    0.197112
+   ]
+  },
+  {
+   "asset": "SM_Table_Library",
+   "position": [
+    -3.0,
+    0.0,
+    -5.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Lamp_Desk",
+   "position": [
+    -2.5,
+    0.75,
+    -5.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Lamp_Desk",
+   "position": [
+    -3.6,
+    0.75,
+    -5.6
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Student",
+   "position": [
+    -2.2,
+    0.0,
+    -4.8
+   ],
+   "rotation": [
+    0.0,
+    0.195622,
+    0.0,
+    0.980679
+   ]
+  },
+  {
+   "asset": "SM_Chair_Student",
+   "position": [
+    -2.2,
+    0.0,
+    -6.4
+   ],
+   "rotation": [
+    0.0,
+    0.976374,
+    0.0,
+    0.216089
+   ]
+  },
+  {
+   "asset": "SM_Chair_Student",
+   "position": [
+    -3.8,
+    0.0,
+    -4.8
+   ],
+   "rotation": [
+    0.0,
+    -0.066435,
+    0.0,
+    0.997791
+   ]
+  },
+  {
+   "asset": "SM_Chair_Student",
+   "position": [
+    -3.8,
+    0.0,
+    -6.4
+   ],
+   "rotation": [
+    -0.0,
+    -0.993298,
+    -0.0,
+    0.115583
+   ]
+  },
+  {
+   "asset": "SM_Book_Single",
+   "position": [
+    -3.2,
+    0.75,
+    -2.4
+   ],
+   "rotation": [
+    0.0,
+    -0.258819,
+    0.0,
+    0.965926
+   ]
+  },
+  {
+   "asset": "SM_Book_Single",
+   "position": [
+    -6.3,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0.0,
+    -0.642788,
+    0.0,
+    0.766044
+   ]
+  },
+  {
+   "asset": "SM_Book_Single",
+   "position": [
+    -6.1,
+    0.0,
+    -3.3
+   ],
+   "rotation": [
+    0.0,
+    -0.173648,
+    0.0,
+    0.984808
+   ]
+  },
+  {
+   "asset": "SM_Cabinet_Filing",
+   "position": [
+    -0.45,
+    0.0,
+    -7.4
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_NoticeBoard_University",
+   "position": [
+    -0.125,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Clock_Wall",
+   "position": [
+    -6.0,
+    0.0,
+    -7.875
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Sign_EmergencyExit",
+   "position": [
+    -11.875,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Pickup_Coin",
+   "position": [
+    -5.4,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -2.0,
+    3.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent",
+   "position": [
+    -6.0,
+    3.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -10.0,
+    3.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -2.0,
+    3.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -6.0,
+    3.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent",
+   "position": [
+    -10.0,
+    3.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  }
+ ]
+}

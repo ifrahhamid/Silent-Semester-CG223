@@ -1,0 +1,427 @@
+{
+ "area": "HostelRoom",
+ "units": "metres",
+ "space": "Unity (left-handed, Y up)",
+ "items": [
+  {
+   "asset": "MOD_Floor_4m_Lino",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Door",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_DoorFrame_Single",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Door_Hostel_Leaf",
+   "position": [
+    -1.545,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.573576,
+    0.0,
+    0.819152
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Window",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Window_4m_Insert",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -4.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -4.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Bed_Single",
+   "position": [
+    -0.62,
+    0.0,
+    -2.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Bed_Single",
+   "position": [
+    -3.38,
+    0.0,
+    -2.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Desk_Student",
+   "position": [
+    -2.0,
+    0.0,
+    -3.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -2.1,
+    0.0,
+    -2.8
+   ],
+   "rotation": [
+    -0.0,
+    -0.984808,
+    -0.0,
+    0.173648
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -1.8,
+    0.75,
+    -3.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -1.8,
+    0.75,
+    -3.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Decoy_AlarmClock",
+   "position": [
+    -2.45,
+    0.75,
+    -3.55
+   ],
+   "rotation": [
+    0.0,
+    -0.173648,
+    0.0,
+    0.984808
+   ]
+  },
+  {
+   "asset": "SM_Wardrobe",
+   "position": [
+    -3.4,
+    0.0,
+    -0.45
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "asset": "SM_Shelf_Wall",
+   "position": [
+    -0.125,
+    0.0,
+    -1.2
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_TrashBin",
+   "position": [
+    -0.4,
+    0.0,
+    -0.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Paper_Scatter",
+   "position": [
+    -2.0,
+    0.0,
+    -1.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Pickup_Health",
+   "position": [
+    -0.65,
+    0.6,
+    -1.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent",
+   "position": [
+    -2.0,
+    3.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  }
+ ]
+}

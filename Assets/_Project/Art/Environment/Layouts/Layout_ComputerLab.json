@@ -1,0 +1,1281 @@
+{
+ "area": "ComputerLab",
+ "units": "metres",
+ "space": "Unity (left-handed, Y up)",
+ "items": [
+  {
+   "asset": "MOD_Floor_4m_Carpet",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_Carpet",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_Carpet",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Floor_4m_Carpet",
+   "position": [
+    -4.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Ceiling_4m_Tiles",
+   "position": [
+    -4.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Door",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_DoorFrame_Single",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Door_Classroom_Leaf",
+   "position": [
+    -1.545,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -4.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -8.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Window",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Window_4m_Insert",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Window",
+   "position": [
+    -4.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Window_4m_Insert",
+   "position": [
+    -4.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -8.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    0.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    0.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -8.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -8.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_4m_Plain",
+   "position": [
+    -8.0,
+    0.0,
+    -4.0
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "MOD_Wall_Corner",
+   "position": [
+    -8.0,
+    0.0,
+    -8.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Desk_ComputerLab",
+   "position": [
+    -2.0,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -1.2,
+    0.75,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -1.2,
+    0.75,
+    -2.85
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -1.45,
+    0.0,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -1.2,
+    0.0,
+    -2.25
+   ],
+   "rotation": [
+    -0.0,
+    -0.998969,
+    -0.0,
+    0.0454
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -2.0,
+    0.75,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -2.0,
+    0.75,
+    -2.85
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -2.25,
+    0.0,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -2.0,
+    0.0,
+    -2.25
+   ],
+   "rotation": [
+    0.0,
+    0.945703,
+    0.0,
+    0.325031
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -2.8,
+    0.75,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -2.8,
+    0.75,
+    -2.85
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -3.05,
+    0.0,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -2.8,
+    0.0,
+    -2.25
+   ],
+   "rotation": [
+    0.0,
+    0.961707,
+    0.0,
+    0.274078
+   ]
+  },
+  {
+   "asset": "SM_Desk_ComputerLab",
+   "position": [
+    -5.2,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -4.4,
+    0.75,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -4.4,
+    0.75,
+    -2.85
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -4.65,
+    0.0,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -4.4,
+    0.0,
+    -2.25
+   ],
+   "rotation": [
+    0.0,
+    0.971262,
+    0.0,
+    0.238012
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -5.2,
+    0.75,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -5.2,
+    0.75,
+    -2.85
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -5.45,
+    0.0,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -5.2,
+    0.0,
+    -2.25
+   ],
+   "rotation": [
+    -0.0,
+    -0.99718,
+    -0.0,
+    0.075045
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -6.0,
+    0.75,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -6.0,
+    0.75,
+    -2.85
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -6.25,
+    0.0,
+    -3.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -6.0,
+    0.0,
+    -2.25
+   ],
+   "rotation": [
+    -0.0,
+    -0.999988,
+    -0.0,
+    0.004871
+   ]
+  },
+  {
+   "asset": "SM_Desk_ComputerLab",
+   "position": [
+    -2.0,
+    0.0,
+    -5.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -1.2,
+    0.75,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -1.2,
+    0.75,
+    -5.05
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -1.45,
+    0.0,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -1.2,
+    0.0,
+    -4.45
+   ],
+   "rotation": [
+    0.0,
+    0.992402,
+    0.0,
+    0.12304
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -2.0,
+    0.75,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -2.0,
+    0.75,
+    -5.05
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -2.25,
+    0.0,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -2.0,
+    0.0,
+    -4.45
+   ],
+   "rotation": [
+    -0.0,
+    -0.95336,
+    -0.0,
+    0.301836
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -2.8,
+    0.75,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -2.8,
+    0.75,
+    -5.05
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -3.05,
+    0.0,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -2.8,
+    0.0,
+    -4.45
+   ],
+   "rotation": [
+    0.0,
+    0.999247,
+    0.0,
+    0.038804
+   ]
+  },
+  {
+   "asset": "SM_Desk_ComputerLab",
+   "position": [
+    -5.2,
+    0.0,
+    -5.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -4.4,
+    0.75,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -4.4,
+    0.75,
+    -5.05
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -4.65,
+    0.0,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -4.4,
+    0.0,
+    -4.45
+   ],
+   "rotation": [
+    -0.0,
+    -0.987298,
+    -0.0,
+    0.158881
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -5.2,
+    0.15,
+    -5.7
+   ],
+   "rotation": [
+    -0.642788,
+    0.0,
+    0.0,
+    0.766044
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -5.2,
+    0.75,
+    -5.05
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -5.45,
+    0.0,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -5.2,
+    0.0,
+    -4.45
+   ],
+   "rotation": [
+    0.0,
+    0.96508,
+    0.0,
+    0.261954
+   ]
+  },
+  {
+   "asset": "SM_Monitor",
+   "position": [
+    -6.0,
+    0.75,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Keyboard",
+   "position": [
+    -6.0,
+    0.75,
+    -5.05
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Computer_Tower",
+   "position": [
+    -6.25,
+    0.0,
+    -5.35
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Chair_Office",
+   "position": [
+    -6.0,
+    0.0,
+    -4.45
+   ],
+   "rotation": [
+    -0.0,
+    -0.954076,
+    -0.0,
+    0.299564
+   ]
+  },
+  {
+   "asset": "SM_UpgradeStation",
+   "position": [
+    -7.4,
+    0.0,
+    -1.5
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Cabinet_Storage",
+   "position": [
+    -0.35,
+    0.0,
+    -6.8
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Cabinet_Filing",
+   "position": [
+    -0.35,
+    0.0,
+    -5.8
+   ],
+   "rotation": [
+    -0.0,
+    -0.707107,
+    -0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_FuseBox",
+   "position": [
+    -7.875,
+    0.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    0.707107,
+    0.0,
+    0.707107
+   ]
+  },
+  {
+   "asset": "SM_Clock_Wall",
+   "position": [
+    -4.0,
+    0.0,
+    -0.125
+   ],
+   "rotation": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "asset": "SM_Weapon_CricketBat",
+   "position": [
+    -3.6,
+    0.03,
+    -1.6
+   ],
+   "rotation": [
+    0.579228,
+    -0.40558,
+    0.40558,
+    0.579228
+   ]
+  },
+  {
+   "asset": "SM_Pickup_Fuse",
+   "position": [
+    -6.4,
+    0.0,
+    -7.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -2.0,
+    3.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent",
+   "position": [
+    -6.0,
+    3.0,
+    -2.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -2.0,
+    3.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Light_Ceiling_Fluorescent_Broken",
+   "position": [
+    -6.0,
+    3.0,
+    -6.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  }
+ ]
+}

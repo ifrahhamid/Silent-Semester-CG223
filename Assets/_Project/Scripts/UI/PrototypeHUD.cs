@@ -1,0 +1,165 @@
+using SilentSemester.Combat;
+using SilentSemester.Systems;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace SilentSemester.UI
+{
+    /// <summary>
+    /// Controls the prototype HUD: Player Health bar, Campus Noise Meter,
+    /// and the Game Over panel with Restart functionality.
+    /// Uses C# events from Health and NoiseSystem so UI only updates when values change.
+    /// </summary>
+    public class PrototypeHUD : MonoBehaviour
+    {
+        [Header("Gameplay References")]
+        [SerializeField] private Health playerHealth;
+        [SerializeField] private NoiseSystem noiseSystem;
+
+        [Header("Health UI")]
+        [SerializeField] private Image healthFillImage;
+        [SerializeField] private Text healthValueText;
+
+        [Header("Noise UI")]
+        [SerializeField] private Image noiseFillImage;
+        [SerializeField] private Text noiseValueText;
+
+        [Header("Game Over UI")]
+        [SerializeField] private GameObject gameOverPanel;
+        [SerializeField] private Button restartButton;
+
+        // Silent Semester GDD palette colors
+        private static readonly Color TealHero = new Color(0.165f, 0.659f, 0.608f, 1f);
+        private static readonly Color AlarmOrange = new Color(0.910f, 0.482f, 0.208f, 1f);
+        private static readonly Color SirenRed = new Color(0.851f, 0.231f, 0.231f, 1f);
+
+        private void Awake()
+        {
+            if (gameOverPanel != null)
+            {
+                gameOverPanel.SetActive(false);
+            }
+
+            if (restartButton != null)
+            {
+                restartButton.onClick.AddListener(RestartScene);
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (playerHealth != null)
+            {
+                playerHealth.OnHealthChanged += UpdateHealthUI;
+                playerHealth.OnDied += ShowGameOver;
+            }
+
+            if (noiseSystem != null)
+            {
+                noiseSystem.OnNoiseChanged += UpdateNoiseUI;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (playerHealth != null)
+            {
+                playerHealth.OnHealthChanged -= UpdateHealthUI;
+                playerHealth.OnDied -= ShowGameOver;
+            }
+
+            if (noiseSystem != null)
+            {
+                noiseSystem.OnNoiseChanged -= UpdateNoiseUI;
+            }
+        }
+
+        private void Start()
+        {
+            // Sync initial UI state right after Awake initializes Health and Noise.
+            if (playerHealth != null)
+            {
+                UpdateHealthUI(playerHealth.CurrentHealth, playerHealth.MaxHealth);
+            }
+
+            if (noiseSystem == null)
+            {
+                noiseSystem = NoiseSystem.Instance;
+                if (noiseSystem != null)
+                {
+                    noiseSystem.OnNoiseChanged -= UpdateNoiseUI;
+                    noiseSystem.OnNoiseChanged += UpdateNoiseUI;
+                }
+            }
+
+            if (noiseSystem != null)
+            {
+                UpdateNoiseUI(noiseSystem.CurrentNoise, noiseSystem.MaxNoise);
+            }
+        }
+
+        private void Update()
+        {
+            // Allow quick restart with R key once the player has died.
+            if (gameOverPanel != null && gameOverPanel.activeSelf && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
+            {
+                RestartScene();
+            }
+        }
+
+        private void UpdateHealthUI(float current, float max)
+        {
+            float ratio = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+
+            if (healthFillImage != null)
+            {
+                healthFillImage.fillAmount = ratio;
+                if (ratio <= 0.25f)
+                    healthFillImage.color = SirenRed;
+                else if (ratio <= 0.5f)
+                    healthFillImage.color = AlarmOrange;
+                else
+                    healthFillImage.color = TealHero;
+            }
+
+            if (healthValueText != null)
+            {
+                healthValueText.text = $"HEALTH  {Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)}";
+            }
+        }
+
+        private void UpdateNoiseUI(float current, float max)
+        {
+            float ratio = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+
+            if (noiseFillImage != null)
+            {
+                noiseFillImage.fillAmount = ratio;
+                noiseFillImage.color = ratio >= 0.7f ? SirenRed : AlarmOrange;
+            }
+
+            if (noiseValueText != null)
+            {
+                noiseValueText.text = $"NOISE  {Mathf.RoundToInt(ratio * 100f)}%";
+            }
+        }
+
+        private void ShowGameOver()
+        {
+            if (gameOverPanel != null)
+            {
+                gameOverPanel.SetActive(true);
+            }
+        }
+
+        /// <summary>
+        /// Reloads the active prototype corridor scene for a fresh test run.
+        /// </summary>
+        public void RestartScene()
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+    }
+}
