@@ -182,7 +182,10 @@ namespace SilentSemester.EditorTools
                 var doorComp = t.GetComponent<InteractiveDoor>() ?? t.gameObject.AddComponent<InteractiveDoor>();
                 if (isRealInterior)
                 {
-                    doorComp.Configure(DoorBehavior.PassableRoomDoor, 88f);
+                    // In Level 1, Dorm 101's spawn doorway (X ~ -2, Z ~ -4) stays closed until the player presses [E]!
+                    bool isSpawnRoomDoor = spec.LevelNumber == 1 &&
+                        Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(-2.0f, -4.0f)) <= 1.2f;
+                    doorComp.Configure(DoorBehavior.PassableRoomDoor, 88f, manualInteract: isSpawnRoomDoor);
                     roomDoors++;
                     foreach (var c in t.GetComponentsInChildren<Collider>(true))
                     {
@@ -303,6 +306,12 @@ namespace SilentSemester.EditorTools
             // 9b. Atmospheric Nighttime Campus Exterior Diorama (dark asphalt road, trees, streetlamps & moon
             // outside every window and damaged wall hole so players never stare into empty black void!)
             AddNightCampusExteriorDiorama(overallFloorBounds);
+
+            // 9c. Task 10 Optimization: Mark static architecture & exterior diorama meshes BatchingStatic
+            // (skipping animated doors/pickups/lights) to slash URP Draw Calls & SetPass Calls!
+            MarkStaticBatching(area.transform);
+            var extVista = GameObject.Find("NightCampus_ExteriorVista");
+            if (extVista != null) MarkStaticBatching(extVista.transform);
 
             // 10. Tactical FPS HUD (Bat Starter -> Pistol -> SMG -> Rifle) + Shop + Pause + Settings
             BuildTacticalHudCanvas(player, systems);
@@ -1496,6 +1505,18 @@ namespace SilentSemester.EditorTools
             moon.transform.localScale = Vector3.one * 3.8f;
             Object.DestroyImmediate(moon.GetComponent<Collider>());
             moon.GetComponent<Renderer>().sharedMaterial = matMoon;
+        }
+
+        private static void MarkStaticBatching(Transform root)
+        {
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.GetComponentInParent<InteractiveDoor>() != null) continue;
+                if (r.GetComponentInParent<SSRotator>() != null) continue;
+                if (r.GetComponentInParent<SSBobber>() != null) continue;
+                if (r.GetComponentInParent<PickupItem>() != null) continue;
+                GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+            }
         }
 
         private static void BuildTacticalHudCanvas(GameObject player, GameObject systems)
