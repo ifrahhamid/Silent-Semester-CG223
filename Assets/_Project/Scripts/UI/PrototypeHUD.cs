@@ -1,7 +1,9 @@
 using SilentSemester.Combat;
 using SilentSemester.Core;
+using SilentSemester.Player;
 using SilentSemester.Systems;
 using SilentSemester.Systems.Economy;
+using SilentSemester.Systems.Persistence;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -10,91 +12,99 @@ using UnityEngine.UI;
 namespace SilentSemester.UI
 {
     /// <summary>
-    /// Controls the prototype HUD: Player Health bar, Campus Noise Meter,
-    /// and the Game Over panel with Restart functionality.
-    /// Uses C# events from Health and NoiseSystem so UI only updates when values change.
+    /// Sleek Tactical FPS HUD matching the reference screenshot:
+    /// - Top-Left: Objective checklist + kill progress ticks + Reach Exit lock state
+    /// - Top-Center: Live rotating Compass + Exit distance beacon (EXIT X m)
+    /// - Top-Right: Coins & Kills dark pill badges
+    /// - Bottom-Left: Segmented Health bar (10 blocks) + STABLE/CRITICAL status + Stamina bar
+    /// - Bottom-Center: Segmented Noise EQ bars (20 blocks, SILENT/QUIET/LOUD/ALERT) + keycap hints
+    /// - Bottom-Right: 4-slot Weapon tabs [1 PISTOL][2 BAT][3 SMG][4 RIFLE] + Decoy & Torch status
     /// </summary>
     public class PrototypeHUD : MonoBehaviour
     {
         [Header("Gameplay References")]
         [SerializeField] private Health playerHealth;
+        [SerializeField] private FirstPersonController playerController;
         [SerializeField] private NoiseSystem noiseSystem;
         [SerializeField] private SirenSystem sirenSystem;
         [SerializeField] private FirstPersonWeapon fpsWeapon;
 
-        [Header("Crosshair (First-Person)")]
+        [Header("Health & Stamina (Bottom-Left)")]
+        [SerializeField] private Image healthFillImage;
+        [SerializeField] private Image[] healthSegments;
+        [SerializeField] private Text healthValueText;
+        [SerializeField] private Text healthStatusText;
+        [SerializeField] private Image staminaFillImage;
+
+        [Header("Noise EQ Meter (Bottom-Center)")]
+        [SerializeField] private Image noiseFillImage;
+        [SerializeField] private Image[] noiseSegments;
+        [SerializeField] private Text noiseValueText;
+        [SerializeField] private Text noiseStateText;
+
+        [Header("Compass (Top-Center)")]
+        [SerializeField] private Text compassHeadingText;
+        [SerializeField] private Text exitDistanceText;
+
+        [Header("Crosshair (Center)")]
         [SerializeField] private RectTransform crosshairRect;
 
-        [Header("Weapon & Decoy UI")]
+        [Header("Weapon & Decoy Card (Bottom-Right)")]
+        [SerializeField] private Image[] weaponTabBgs;
+        [SerializeField] private Text[] weaponTabTexts;
         [SerializeField] private Text weaponNameText;
         [SerializeField] private Text weaponNoiseText;
         [SerializeField] private Text decoyStatusText;
+        [SerializeField] private Text torchStatusText;
 
         [Header("Siren & Quiet Zone UI")]
         [SerializeField] private GameObject sirenAlertBanner;
         [SerializeField] private Text quietZoneText;
 
-        [Header("Progression, Coins, Objective & Victory UI")]
+        [Header("Objective, Coins, Toast & Overlays")]
+        [SerializeField] private Text coinsText;
+        [SerializeField] private Text killsText;
         [SerializeField] private Text coinsKillsText;
         [SerializeField] private Text levelHeaderText;
         [SerializeField] private Text objectiveDetailText;
+        [SerializeField] private Text exitObjectiveText;
         [SerializeField] private Text toastText;
         [SerializeField] private Text stationPromptText;
+        [SerializeField] private GameObject controlsOverlay;
+
+        [Header("Victory & Game Over")]
         [SerializeField] private GameObject victoryPanel;
         [SerializeField] private Text victoryTitleText;
         [SerializeField] private Text victorySummaryText;
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private Button replayLevelButton;
-
-        private float _toastHideTime;
-
-        [Header("Health UI")]
-        [SerializeField] private Image healthFillImage;
-        [SerializeField] private Text healthValueText;
-
-        [Header("Noise UI")]
-        [SerializeField] private Image noiseFillImage;
-        [SerializeField] private Text noiseValueText;
-
-        [Header("Game Over UI")]
         [SerializeField] private GameObject gameOverPanel;
         [SerializeField] private Button restartButton;
 
-        // Silent Semester GDD palette colors
+        private Transform _playerTransform;
+        private Transform _exitTransform;
+        private Light _playerFlashlight;
+        private float _toastHideTime;
+
+        private static readonly Color EmeraldGood = new Color(0.22f, 0.85f, 0.56f, 1f);
         private static readonly Color TealHero = new Color(0.165f, 0.659f, 0.608f, 1f);
-        private static readonly Color AlarmOrange = new Color(0.910f, 0.482f, 0.208f, 1f);
-        private static readonly Color SirenRed = new Color(0.851f, 0.231f, 0.231f, 1f);
+        private static readonly Color AlarmOrange = new Color(0.910f, 0.52f, 0.21f, 1f);
+        private static readonly Color SirenRed = new Color(0.86f, 0.24f, 0.24f, 1f);
+        private static readonly Color DimSegment = new Color(0.18f, 0.21f, 0.27f, 0.9f);
 
         private void Awake()
         {
-            if (gameOverPanel != null)
-            {
-                gameOverPanel.SetActive(false);
-            }
-
-            if (sirenAlertBanner != null)
-            {
-                sirenAlertBanner.SetActive(false);
-            }
-
-            if (quietZoneText != null)
-            {
-                quietZoneText.gameObject.SetActive(false);
-            }
-
+            if (gameOverPanel != null) gameOverPanel.SetActive(false);
+            if (sirenAlertBanner != null) sirenAlertBanner.SetActive(false);
+            if (quietZoneText != null) quietZoneText.gameObject.SetActive(false);
             if (toastText != null) toastText.gameObject.SetActive(false);
             if (stationPromptText != null) stationPromptText.gameObject.SetActive(false);
             if (victoryPanel != null) victoryPanel.SetActive(false);
+            if (controlsOverlay != null) controlsOverlay.SetActive(false);
 
-            if (nextLevelButton != null)
-                nextLevelButton.onClick.AddListener(() => LevelManager.Instance?.LoadNextLevel());
-            if (replayLevelButton != null)
-                replayLevelButton.onClick.AddListener(RestartScene);
-
-            if (restartButton != null)
-            {
-                restartButton.onClick.AddListener(RestartScene);
-            }
+            if (restartButton != null) restartButton.onClick.AddListener(RestartScene);
+            if (nextLevelButton != null) nextLevelButton.onClick.AddListener(() => LevelManager.Instance?.LoadNextLevel());
+            if (replayLevelButton != null) replayLevelButton.onClick.AddListener(RestartScene);
         }
 
         private void OnEnable()
@@ -104,24 +114,17 @@ namespace SilentSemester.UI
                 playerHealth.OnHealthChanged += UpdateHealthUI;
                 playerHealth.OnDied += ShowGameOver;
             }
-
             if (noiseSystem != null)
             {
                 noiseSystem.OnNoiseChanged += UpdateNoiseUI;
                 noiseSystem.OnQuietZoneChanged += UpdateQuietZoneUI;
             }
-
-            if (sirenSystem != null)
-            {
-                sirenSystem.OnSirenStateChanged += UpdateSirenBanner;
-            }
-
+            if (sirenSystem != null) sirenSystem.OnSirenStateChanged += UpdateSirenBanner;
             if (fpsWeapon != null)
             {
                 fpsWeapon.OnShotFired += PulseCrosshair;
                 fpsWeapon.OnWeaponChanged += UpdateWeaponUI;
             }
-
             UpgradeStationTrigger.OnStationProximityChanged += UpdateStationPrompt;
         }
 
@@ -132,24 +135,17 @@ namespace SilentSemester.UI
                 playerHealth.OnHealthChanged -= UpdateHealthUI;
                 playerHealth.OnDied -= ShowGameOver;
             }
-
             if (noiseSystem != null)
             {
                 noiseSystem.OnNoiseChanged -= UpdateNoiseUI;
                 noiseSystem.OnQuietZoneChanged -= UpdateQuietZoneUI;
             }
-
-            if (sirenSystem != null)
-            {
-                sirenSystem.OnSirenStateChanged -= UpdateSirenBanner;
-            }
-
+            if (sirenSystem != null) sirenSystem.OnSirenStateChanged -= UpdateSirenBanner;
             if (fpsWeapon != null)
             {
                 fpsWeapon.OnShotFired -= PulseCrosshair;
                 fpsWeapon.OnWeaponChanged -= UpdateWeaponUI;
             }
-
             UpgradeStationTrigger.OnStationProximityChanged -= UpdateStationPrompt;
 
             if (EconomyManager.Instance != null)
@@ -157,8 +153,8 @@ namespace SilentSemester.UI
                 EconomyManager.Instance.OnCoinsChanged -= HandleEconomyChanged;
                 EconomyManager.Instance.OnKillsChanged -= HandleEconomyChanged;
                 EconomyManager.Instance.OnToastMessage -= ShowToast;
+                EconomyManager.Instance.OnWeaponUnlocked -= HandleWeaponUnlocked;
             }
-
             if (LevelManager.Instance != null)
             {
                 LevelManager.Instance.OnObjectiveUpdated -= UpdateObjectiveUI;
@@ -168,11 +164,17 @@ namespace SilentSemester.UI
 
         private void Start()
         {
-            // Sync initial UI state right after Awake initializes Health and Noise.
             if (playerHealth != null)
             {
+                _playerTransform = playerHealth.transform;
+                if (playerController == null) playerController = playerHealth.GetComponent<FirstPersonController>();
+                var fl = playerHealth.transform.Find("CameraPivot/Flashlight");
+                if (fl != null) _playerFlashlight = fl.GetComponent<Light>();
                 UpdateHealthUI(playerHealth.CurrentHealth, playerHealth.MaxHealth);
             }
+
+            var exitZone = FindFirstObjectByType<LevelExitZone>();
+            if (exitZone != null) _exitTransform = exitZone.transform;
 
             if (noiseSystem == null)
             {
@@ -180,10 +182,11 @@ namespace SilentSemester.UI
                 if (noiseSystem != null)
                 {
                     noiseSystem.OnNoiseChanged -= UpdateNoiseUI;
+                    noiseSystem.OnQuietZoneChanged -= UpdateQuietZoneUI;
                     noiseSystem.OnNoiseChanged += UpdateNoiseUI;
+                    noiseSystem.OnQuietZoneChanged += UpdateQuietZoneUI;
                 }
             }
-
             if (noiseSystem != null)
             {
                 UpdateNoiseUI(noiseSystem.CurrentNoise, noiseSystem.MaxNoise);
@@ -207,19 +210,15 @@ namespace SilentSemester.UI
 
             if (EconomyManager.Instance != null)
             {
-                EconomyManager.Instance.OnCoinsChanged -= HandleEconomyChanged;
-                EconomyManager.Instance.OnKillsChanged -= HandleEconomyChanged;
-                EconomyManager.Instance.OnToastMessage -= ShowToast;
                 EconomyManager.Instance.OnCoinsChanged += HandleEconomyChanged;
                 EconomyManager.Instance.OnKillsChanged += HandleEconomyChanged;
                 EconomyManager.Instance.OnToastMessage += ShowToast;
+                EconomyManager.Instance.OnWeaponUnlocked += HandleWeaponUnlocked;
                 RefreshEconomyText();
             }
 
             if (LevelManager.Instance != null)
             {
-                LevelManager.Instance.OnObjectiveUpdated -= UpdateObjectiveUI;
-                LevelManager.Instance.OnLevelCompleted -= ShowVictory;
                 LevelManager.Instance.OnObjectiveUpdated += UpdateObjectiveUI;
                 LevelManager.Instance.OnLevelCompleted += ShowVictory;
             }
@@ -228,81 +227,94 @@ namespace SilentSemester.UI
         private void Update()
         {
             if (crosshairRect != null)
-            {
                 crosshairRect.localScale = Vector3.Lerp(crosshairRect.localScale, Vector3.one, Time.deltaTime * 14f);
-            }
 
             if (toastText != null && toastText.gameObject.activeSelf && Time.unscaledTime >= _toastHideTime)
-            {
                 toastText.gameObject.SetActive(false);
-            }
+
+            if (staminaFillImage != null && playerController != null)
+                staminaFillImage.fillAmount = playerController.NormalizedStamina;
 
             if (decoyStatusText != null && fpsWeapon != null)
             {
                 float cd = fpsWeapon.DecoyCooldownRemaining;
-                decoyStatusText.text = cd <= 0.05f
-                    ? "[G] DECOY: READY"
-                    : $"[G] DECOY: {Mathf.CeilToInt(cd)}s";
+                decoyStatusText.text = cd <= 0.05f ? "[G] DECOY  READY" : $"[G] DECOY  {Mathf.CeilToInt(cd)}s";
             }
 
-            // Allow quick restart with R key once the player has died.
+            if (torchStatusText != null && _playerFlashlight != null)
+                torchStatusText.text = _playerFlashlight.enabled ? "[F] TORCH  ON" : "[F] TORCH  OFF";
+
+            if (controlsOverlay != null && Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
+                controlsOverlay.SetActive(!controlsOverlay.activeSelf);
+
+            UpdateCompass();
+
             if (gameOverPanel != null && gameOverPanel.activeSelf && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
-            {
                 RestartScene();
-            }
         }
 
-        private void UpdateWeaponUI(WeaponData weapon, int slotNumber)
+        private void UpdateCompass()
         {
-            if (weapon == null)
-                return;
+            if (_playerTransform == null) return;
 
-            if (weaponNameText != null)
+            if (compassHeadingText != null)
             {
-                weaponNameText.text = $"[{slotNumber}] {weapon.displayName.ToUpperInvariant()}";
+                float yaw = Mathf.Repeat(_playerTransform.eulerAngles.y, 360f);
+                string[] dirs = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+                int idx = Mathf.RoundToInt(yaw / 45f) % 8;
+                string prev = dirs[(idx + 7) % 8];
+                string cur = dirs[idx];
+                string next = dirs[(idx + 1) % 8];
+                compassHeadingText.text = $"{prev}        |        {cur}        |        {next}";
             }
 
-            if (weaponNoiseText != null)
+            if (exitDistanceText != null && _exitTransform != null)
             {
-                weaponNoiseText.text = weapon.noisePerShot <= 0f
-                    ? "SILENT MELEE  (0 NOISE)"
-                    : $"+{weapon.noisePerShot:0.#} NOISE / SHOT   |   {weapon.damage:0} DMG";
-                weaponNoiseText.color = weapon.noisePerShot <= 0f ? TealHero : AlarmOrange;
+                int meters = Mathf.RoundToInt(Vector3.Distance(_playerTransform.position, _exitTransform.position));
+                exitDistanceText.text = $"EXIT  {meters} m";
             }
         }
 
         private void PulseCrosshair()
         {
-            if (crosshairRect != null)
-            {
-                crosshairRect.localScale = Vector3.one * 1.45f;
-            }
+            if (crosshairRect != null) crosshairRect.localScale = Vector3.one * 1.45f;
         }
 
         private void UpdateHealthUI(float current, float max)
         {
             float ratio = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+            Color barCol = ratio <= 0.25f ? SirenRed : (ratio <= 0.55f ? AlarmOrange : EmeraldGood);
 
             if (healthFillImage != null)
             {
                 healthFillImage.fillAmount = ratio;
-                if (ratio <= 0.25f)
-                    healthFillImage.color = SirenRed;
-                else if (ratio <= 0.5f)
-                    healthFillImage.color = AlarmOrange;
-                else
-                    healthFillImage.color = TealHero;
+                healthFillImage.color = barCol;
+            }
+
+            if (healthSegments != null && healthSegments.Length > 0)
+            {
+                int lit = Mathf.CeilToInt(ratio * healthSegments.Length);
+                for (int i = 0; i < healthSegments.Length; i++)
+                {
+                    if (healthSegments[i] != null)
+                        healthSegments[i].color = i < lit ? barCol : DimSegment;
+                }
             }
 
             if (healthValueText != null)
+                healthValueText.text = $"+ {Mathf.CeilToInt(current)}  / {Mathf.CeilToInt(max)}";
+
+            if (healthStatusText != null)
             {
-                healthValueText.text = $"HEALTH  {Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)}";
+                healthStatusText.text = ratio <= 0.25f ? "CRITICAL" : (ratio <= 0.55f ? "INJURED" : "STABLE");
+                healthStatusText.color = barCol;
             }
         }
 
         private void UpdateNoiseUI(float current, float max)
         {
             float ratio = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+            int pct = Mathf.RoundToInt(ratio * 100f);
 
             if (noiseFillImage != null)
             {
@@ -310,42 +322,102 @@ namespace SilentSemester.UI
                 noiseFillImage.color = ratio >= 0.7f ? SirenRed : AlarmOrange;
             }
 
-            if (noiseValueText != null)
+            if (noiseSegments != null && noiseSegments.Length > 0)
             {
-                noiseValueText.text = $"NOISE  {Mathf.RoundToInt(ratio * 100f)}%";
+                int lit = Mathf.RoundToInt(ratio * noiseSegments.Length);
+                for (int i = 0; i < noiseSegments.Length; i++)
+                {
+                    if (noiseSegments[i] == null) continue;
+                    float segPos = (float)i / noiseSegments.Length;
+                    Color segCol = segPos < 0.30f ? TealHero : (segPos < 0.68f ? AlarmOrange : SirenRed);
+                    noiseSegments[i].color = i < lit ? segCol : DimSegment;
+                }
+            }
+
+            if (noiseValueText != null)
+                noiseValueText.text = $"{pct}%";
+
+            if (noiseStateText != null)
+            {
+                if (pct >= 75) { noiseStateText.text = "ALERT"; noiseStateText.color = SirenRed; }
+                else if (pct >= 40) { noiseStateText.text = "LOUD"; noiseStateText.color = AlarmOrange; }
+                else if (pct >= 10) { noiseStateText.text = "QUIET"; noiseStateText.color = new Color(0.85f, 0.87f, 0.90f); }
+                else { noiseStateText.text = "SILENT"; noiseStateText.color = TealHero; }
+            }
+        }
+
+        private void UpdateWeaponUI(WeaponData weapon, int slotNumber)
+        {
+            if (weapon == null) return;
+
+            if (weaponNameText != null)
+                weaponNameText.text = weapon.displayName.ToUpperInvariant();
+
+            if (weaponNoiseText != null)
+            {
+                string mode = weapon.weaponKind == WeaponKind.Melee ? "SILENT" : (weapon.fireRate >= 4f ? "AUTO" : "SEMI");
+                weaponNoiseText.text = weapon.noisePerShot <= 0f
+                    ? $"{weapon.damage:0} DMG   |   0 NOISE   |   {mode}"
+                    : $"{weapon.damage:0} DMG   |   +{weapon.noisePerShot:0.#} NOISE / SHOT   |   {mode}";
+                weaponNoiseText.color = weapon.noisePerShot <= 0f ? EmeraldGood : AlarmOrange;
+            }
+
+            RefreshWeaponTabs(slotNumber - 1);
+        }
+
+        private void HandleWeaponUnlocked(string _)
+        {
+            if (fpsWeapon != null) RefreshWeaponTabs(fpsWeapon.CurrentSlotNumber - 1);
+        }
+
+        private void RefreshWeaponTabs(int activeIndex)
+        {
+            if (weaponTabBgs == null || fpsWeapon == null || fpsWeapon.Weapons == null) return;
+            for (int i = 0; i < weaponTabBgs.Length && i < fpsWeapon.Weapons.Length; i++)
+            {
+                var w = fpsWeapon.Weapons[i];
+                bool unlocked = w != null && SaveManager.IsWeaponUnlocked(w.weaponId, w.unlockedByDefault);
+                bool active = i == activeIndex;
+                if (weaponTabBgs[i] != null)
+                    weaponTabBgs[i].color = active ? new Color(0.86f, 0.56f, 0.22f, 0.95f)
+                                        : (unlocked ? new Color(0.16f, 0.20f, 0.28f, 0.92f) : new Color(0.09f, 0.11f, 0.15f, 0.65f));
+                if (weaponTabTexts != null && i < weaponTabTexts.Length && weaponTabTexts[i] != null)
+                    weaponTabTexts[i].color = active ? new Color(0.08f, 0.10f, 0.14f, 1f)
+                                           : (unlocked ? new Color(0.88f, 0.90f, 0.94f, 1f) : new Color(0.42f, 0.45f, 0.50f, 0.7f));
             }
         }
 
         private void UpdateSirenBanner(bool active)
         {
-            if (sirenAlertBanner != null)
-            {
-                sirenAlertBanner.SetActive(active);
-            }
+            if (sirenAlertBanner != null) sirenAlertBanner.SetActive(active);
         }
 
         private void UpdateQuietZoneUI(bool inQuietZone)
         {
-            if (quietZoneText != null)
-            {
-                quietZoneText.gameObject.SetActive(inQuietZone);
-            }
+            if (quietZoneText != null) quietZoneText.gameObject.SetActive(inQuietZone);
         }
 
         private void HandleEconomyChanged(int _) => RefreshEconomyText();
 
         private void RefreshEconomyText()
         {
-            if (coinsKillsText != null && EconomyManager.Instance != null)
-            {
-                coinsKillsText.text = $"COINS: {EconomyManager.Instance.Coins}   |   KILLS: {EconomyManager.Instance.TotalKills}";
-            }
+            if (EconomyManager.Instance == null) return;
+            if (coinsText != null) coinsText.text = $"{EconomyManager.Instance.Coins}  COINS";
+            if (killsText != null) killsText.text = $"{EconomyManager.Instance.TotalKills}  KILLS";
+            if (coinsKillsText != null) coinsKillsText.text = $"COINS: {EconomyManager.Instance.Coins}   |   KILLS: {EconomyManager.Instance.TotalKills}";
         }
 
         private void UpdateObjectiveUI(string header, string detail)
         {
             if (levelHeaderText != null) levelHeaderText.text = header;
             if (objectiveDetailText != null) objectiveDetailText.text = detail;
+
+            if (exitObjectiveText != null && LevelManager.Instance != null)
+            {
+                bool ready = LevelManager.Instance.IsObjectiveReadyForExit();
+                exitObjectiveText.text = ready ? "[OPEN]  Reach the Emergency Exit" : "[LOCKED]  Reach the Emergency Exit";
+                exitObjectiveText.color = ready ? EmeraldGood : new Color(0.55f, 0.58f, 0.64f);
+            }
         }
 
         private void ShowToast(string message)
@@ -358,8 +430,11 @@ namespace SilentSemester.UI
 
         private void UpdateStationPrompt(bool nearStation)
         {
-            if (stationPromptText != null)
-                stationPromptText.gameObject.SetActive(nearStation);
+            if (stationPromptText == null) return;
+            GameObject target = stationPromptText.transform.parent != null && stationPromptText.transform.parent.name == "Station_PromptPill"
+                ? stationPromptText.transform.parent.gameObject
+                : stationPromptText.gameObject;
+            target.SetActive(nearStation);
         }
 
         private void ShowVictory(LevelData level, int stars, int rewardCoins, float clearTime)
@@ -378,21 +453,10 @@ namespace SilentSemester.UI
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-
-            if (crosshairRect != null)
-            {
-                crosshairRect.gameObject.SetActive(false);
-            }
-
-            if (gameOverPanel != null)
-            {
-                gameOverPanel.SetActive(true);
-            }
+            if (crosshairRect != null) crosshairRect.gameObject.SetActive(false);
+            if (gameOverPanel != null) gameOverPanel.SetActive(true);
         }
 
-        /// <summary>
-        /// Reloads the active prototype corridor scene for a fresh test run.
-        /// </summary>
         public void RestartScene()
         {
             Time.timeScale = 1f;

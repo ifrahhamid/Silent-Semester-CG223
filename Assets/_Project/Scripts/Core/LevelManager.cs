@@ -5,6 +5,7 @@ using SilentSemester.Enemies;
 using SilentSemester.Player;
 using SilentSemester.Systems;
 using SilentSemester.Systems.Economy;
+using SilentSemester.Systems.Online;
 using SilentSemester.Systems.Persistence;
 using SilentSemester.Systems.Pooling;
 using UnityEngine;
@@ -281,6 +282,10 @@ namespace SilentSemester.Core
             int stars = CalculateStars();
             EconomyManager.Instance?.AddCoins(CurrentLevel.clearCoinReward);
             SaveManager.RecordLevelCompletion(CurrentLevel.levelNumber, stars, ElapsedTime);
+
+            // Submit run score to Task 9 Online/Offline Leaderboard automatically!
+            int runScore = (CurrentLevel.levelNumber * 120) + (stars * 100) + (EnemiesKilledInLevel * 15);
+            OnlineLeaderboardService.Instance?.SubmitScore(SaveManager.PlayerName, runScore, SaveManager.TotalKills, SaveManager.HighestUnlockedLevel);
 
             Time.timeScale = 0f;
             FirstPersonController.UnlockCursor();

@@ -1,4 +1,6 @@
 using SilentSemester.Combat;
+using SilentSemester.Systems.Persistence;
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -46,17 +48,32 @@ namespace SilentSemester.Player
         private float _defaultPivotY = 1.62f;
         private float _bobTimer;
         private float _speedBonus;
+        private float _stamina = 1f;
         private Vector3 _lastSafeGroundedPos;
         private bool _hasSafePos;
 
         /// <summary>Transform at eye level tracked by the First-Person Cinemachine camera.</summary>
         public Transform CameraPivot => cameraPivot;
 
+        /// <summary>Normalized stamina from 0 to 1 for the tactical HUD stamina bar.</summary>
+        public float NormalizedStamina => _stamina;
+
         /// <summary>Applies movement speed bonus from Shop Speed upgrades.</summary>
         public void SetSpeedBonus(float bonusMetersPerSec) => _speedBonus = Mathf.Max(0f, bonusMetersPerSec);
 
-        /// <summary>Allows UI screens (Shop/Pause) to adjust mouse sensitivity live.</summary>
+        /// <summary>Allows UI screens (Settings/Pause) to adjust mouse sensitivity live.</summary>
         public void SetMouseSensitivity(float sensitivity) => mouseSensitivity = Mathf.Clamp(sensitivity, 0.03f, 0.6f);
+
+        public void SetHeadbobEnabled(bool enabled) => enableHeadbob = enabled;
+
+        public void ApplySavedSettings()
+        {
+            mouseSensitivity = SaveManager.MouseSensitivity;
+            enableHeadbob = SaveManager.HeadbobEnabled;
+            var cm = FindFirstObjectByType<CinemachineCamera>();
+            if (cm != null) cm.Lens.FieldOfView = SaveManager.FieldOfView;
+            if (Camera.main != null) Camera.main.fieldOfView = SaveManager.FieldOfView;
+        }
 
         /// <summary>True when the player is holding Sprint while moving.</summary>
         public bool IsSprinting { get; private set; }
@@ -121,6 +138,7 @@ namespace SilentSemester.Player
         {
             _lastSafeGroundedPos = transform.position;
             _hasSafePos = true;
+            ApplySavedSettings();
             LockCursor();
         }
 
@@ -206,7 +224,13 @@ namespace SilentSemester.Player
 
             IsMoving = moveDir.sqrMagnitude > 0.01f;
             bool sprintPressed = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
-            IsSprinting = IsMoving && sprintPressed && input.y > 0.1f;
+            bool canSprint = _stamina > 0.05f;
+            IsSprinting = IsMoving && sprintPressed && input.y > 0.1f && canSprint;
+
+            if (IsSprinting)
+                _stamina = Mathf.Max(0f, _stamina - 0.28f * Time.deltaTime);
+            else
+                _stamina = Mathf.Min(1f, _stamina + 0.22f * Time.deltaTime);
 
             float speed = (IsSprinting ? sprintSpeed : walkSpeed) + _speedBonus;
 

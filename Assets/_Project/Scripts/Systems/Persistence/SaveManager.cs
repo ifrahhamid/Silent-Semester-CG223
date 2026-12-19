@@ -16,7 +16,15 @@ namespace SilentSemester.Systems.Persistence
         private const string KeyHighestLevel = "SS_HighestUnlockedLevel";
         private const string KeySelectedLevel = "SS_SelectedLevel";
         private const string KeyMasterVolume = "SS_MasterVolume";
+        private const string KeyMusicVolume = "SS_MusicVolume";
+        private const string KeySfxVolume = "SS_SfxVolume";
+        private const string KeySubtitles = "SS_Subtitles";
+        private const string KeyHeadbob = "SS_Headbob";
+        private const string KeyFov = "SS_Fov";
+        private const string KeyQuality = "SS_Quality";
         private const string KeyMouseSensitivity = "SS_MouseSensitivity";
+        private const string KeyPlayerName = "SS_PlayerName";
+        private const string KeyLocalLeaderboard = "SS_LocalLeaderboardJson";
         private const string PrefixUpgrade = "SS_Upgrade_";
         private const string PrefixWeapon = "SS_WeaponUnlocked_";
         private const string PrefixStars = "SS_LevelStars_";
@@ -48,8 +56,67 @@ namespace SilentSemester.Systems.Persistence
 
         public static float MasterVolume
         {
-            get => Mathf.Clamp01(PlayerPrefs.GetFloat(KeyMasterVolume, 0.85f));
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(KeyMasterVolume, 1.0f));
             set { PlayerPrefs.SetFloat(KeyMasterVolume, Mathf.Clamp01(value)); PlayerPrefs.Save(); }
+        }
+
+        public static float MusicVolume
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(KeyMusicVolume, 0.25f));
+            set { PlayerPrefs.SetFloat(KeyMusicVolume, Mathf.Clamp01(value)); PlayerPrefs.Save(); }
+        }
+
+        public static float SfxVolume
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(KeySfxVolume, 0.70f));
+            set { PlayerPrefs.SetFloat(KeySfxVolume, Mathf.Clamp01(value)); PlayerPrefs.Save(); }
+        }
+
+        public static bool SubtitlesEnabled
+        {
+            get => PlayerPrefs.GetInt(KeySubtitles, 1) == 1;
+            set { PlayerPrefs.SetInt(KeySubtitles, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
+        public static bool HeadbobEnabled
+        {
+            get => PlayerPrefs.GetInt(KeyHeadbob, 1) == 1;
+            set { PlayerPrefs.SetInt(KeyHeadbob, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
+        public static float FieldOfView
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetFloat(KeyFov, 68f), 55f, 90f);
+            set { PlayerPrefs.SetFloat(KeyFov, Mathf.Clamp(value, 55f, 90f)); PlayerPrefs.Save(); }
+        }
+
+        public static int QualityLevelIndex
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt(KeyQuality, QualitySettings.GetQualityLevel()), 0, Mathf.Max(0, QualitySettings.names.Length - 1));
+            set { PlayerPrefs.SetInt(KeyQuality, Mathf.Max(0, value)); PlayerPrefs.Save(); }
+        }
+
+        public static string PlayerName
+        {
+            get => PlayerPrefs.GetString(KeyPlayerName, "Student");
+            set { PlayerPrefs.SetString(KeyPlayerName, string.IsNullOrWhiteSpace(value) ? "Student" : value.Trim()); PlayerPrefs.Save(); }
+        }
+
+        public static string LocalLeaderboardJson
+        {
+            get => PlayerPrefs.GetString(KeyLocalLeaderboard, "");
+            set { PlayerPrefs.SetString(KeyLocalLeaderboard, value ?? ""); PlayerPrefs.Save(); }
+        }
+
+        public static void ResetSettingsToDefaults()
+        {
+            MasterVolume = 1.0f;
+            MusicVolume = 0.25f;
+            SfxVolume = 0.70f;
+            SubtitlesEnabled = true;
+            HeadbobEnabled = true;
+            MouseSensitivity = 0.14f;
+            FieldOfView = 68f;
         }
 
         public static float MouseSensitivity
