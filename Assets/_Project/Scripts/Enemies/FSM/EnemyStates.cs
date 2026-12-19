@@ -50,6 +50,7 @@ namespace SilentSemester.Enemies.FSM
             }
 
             _enemy.SetAnimSpeed(_enemy.CurrentVelocityMagnitude);
+            _enemy.CheckAntiJamDetour(_enemy.DoorwayExitPoint);
 
             bool arrived = _enemy.HasReachedDestination(0.7f);
             bool timedOut = Time.time >= _emergeDeadline;
@@ -294,10 +295,11 @@ namespace SilentSemester.Enemies.FSM
 
             if (Time.time >= _nextRepath)
             {
-                _enemy.MoveTo(_enemy.PlayerPosition);
-                _nextRepath = Time.time + 0.15f;
+                _enemy.MoveTo(_enemy.GetFlankApproachTarget());
+                _nextRepath = Time.time + 0.22f;
             }
 
+            _enemy.CheckAntiJamDetour(_enemy.PlayerPosition);
             _enemy.SetAnimSpeed(_enemy.CurrentVelocityMagnitude);
         }
 

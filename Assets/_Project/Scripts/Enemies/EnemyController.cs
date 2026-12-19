@@ -55,6 +55,13 @@ namespace SilentSemester.Enemies
         private float _nextChargeTime;
         private float _nextSlamTime;
         private bool _initializedThisSpawn;
+        private float _flankAngleDeg;
+        private float _flankRadius;
+        private Vector3 _stuckCheckPos;
+        private float _nextStuckCheckTime;
+        private float _detourUntilTime;
+        private Vector3 _detourTarget;
+        private static int _flankSlotCounter;
 
         private static readonly int AnimSpeed = Animator.StringToHash("Speed");
         private static readonly int AnimAttack = Animator.StringToHash("Attack");
@@ -211,6 +218,15 @@ namespace SilentSemester.Enemies
             _nextFootstepTime = Time.time + UnityEngine.Random.Range(0.2f, 0.7f);
             _nextChargeTime = Time.time + 3.5f;
             _nextSlamTime = Time.time + 5.0f;
+            _stuckCheckPos = transform.position;
+            _nextStuckCheckTime = Time.time + 0.9f;
+            _detourUntilTime = 0f;
+
+            // Assign a unique flanking angle slot so zombies spread out around furniture & surround the player!
+            int slot = _flankSlotCounter++;
+            float[] anglePattern = { 0f, -48f, 48f, -88f, 88f, -125f, 125f, 22f, -22f };
+            _flankAngleDeg = anglePattern[slot % anglePattern.Length];
+            _flankRadius = UnityEngine.Random.Range(1.25f, 2.0f);
             _health.SetMaxHealth(enemyData.maxHealth, refill: true);
 
             if (enemyData.archetype == EnemyArchetype.ProctorBoss)
@@ -230,8 +246,11 @@ namespace SilentSemester.Enemies
                     _agent.Warp(navHit.position);
                 }
                 _agent.speed = enemyData.chaseSpeed;
-                _agent.avoidancePriority = UnityEngine.Random.Range(30, 75);
-                _agent.stoppingDistance = Mathf.Max(1.1f, enemyData.attackRange - 0.35f);
+                _agent.radius = enemyData.archetype == EnemyArchetype.ProctorBoss ? 0.38f : 0.30f;
+                _agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+                _agent.autoRepath = true;
+                _agent.avoidancePriority = UnityEngine.Random.Range(30, 85);
+                _agent.stoppingDistance = Mathf.Max(0.95f, enemyData.attackRange - 0.55f);
                 if (_agent.isOnNavMesh)
                 {
                     _agent.isStopped = false;
@@ -568,6 +587,67 @@ namespace SilentSemester.Enemies
         /// Assigns a campus spawn room and doorway exit target so this zombie visibly emerges
         /// out of the room doorway into the corridor before starting Patrol, Chase, or Scream.
         /// </summary>
+        /// <summary>
+        /// Computes a spread-out approach point around the player so zombies fan around tables/aisles
+        /// instead of conga-lining into a single jammed doorway or furniture gap.
+        /// </summary>
+        public Vector3 GetFlankApproachTarget()
+        {
+            if (Time.time < _detourUntilTime)
+                return _detourTarget;
+
+            if (_playerTransform == null)
+                return transform.position;
+
+            float dist = DistanceToPlayer();
+            if (dist <= 2.6f || Mathf.Abs(_flankAngleDeg) < 1f || enemyData.archetype == EnemyArchetype.ProctorBoss)
+                return _playerTransform.position;
+
+            Vector3 fromPlayer = transform.position - _playerTransform.position;
+            fromPlayer.y = 0f;
+            if (fromPlayer.sqrMagnitude < 0.01f) return _playerTransform.position;
+
+            Vector3 dir = Quaternion.Euler(0f, _flankAngleDeg, 0f) * fromPlayer.normalized;
+            Vector3 desired = _playerTransform.position + dir * _flankRadius;
+            if (NavMesh.SamplePosition(desired, out NavMeshHit hit, 1.5f, NavMesh.AllAreas))
+                return hit.position;
+
+            return _playerTransform.position;
+        }
+
+        /// <summary>
+        /// Lightweight anti-jam detector: if a moving zombie barely progresses over 0.85s (wedged against
+        /// furniture or another zombie), temporarily routes sideways around the obstacle on the NavMesh.
+        /// </summary>
+        public void CheckAntiJamDetour(Vector3 intendedGoal)
+        {
+            if (_agent == null || !_agent.enabled || !_agent.isOnNavMesh || _agent.isStopped) return;
+            if (Time.time < _nextStuckCheckTime) return;
+
+            _nextStuckCheckTime = Time.time + 0.85f;
+            float movedSqr = (transform.position - _stuckCheckPos).sqrMagnitude;
+            _stuckCheckPos = transform.position;
+
+            if (movedSqr >= 0.08f) return; // Moving cleanly (> ~0.28m per 0.85s)
+
+            // Wedged! Pick a lateral NavMesh detour to break the jam smoothly around furniture/crowds.
+            Vector3 toGoal = intendedGoal - transform.position;
+            toGoal.y = 0f;
+            Vector3 right = toGoal.sqrMagnitude > 0.01f
+                ? Vector3.Cross(Vector3.up, toGoal.normalized)
+                : transform.right;
+
+            float side = (_flankAngleDeg >= 0f ? 1f : -1f) * (UnityEngine.Random.value > 0.25f ? 1f : -1f);
+            Vector3 candidate = transform.position + right * (side * 1.9f) + toGoal.normalized * 0.7f;
+            if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2.2f, NavMesh.AllAreas))
+            {
+                _detourTarget = hit.position;
+                _detourUntilTime = Time.time + 0.75f;
+                _agent.avoidancePriority = UnityEngine.Random.Range(20, 90);
+                MoveTo(_detourTarget);
+            }
+        }
+
         public void AssignRoomEmergence(string roomId, Vector3 roomCenter, Vector3 doorwayExitWorldPos, bool forceChaseAfterEmerge)
         {
             AssignedRoomId = roomId;
@@ -585,11 +665,16 @@ namespace SilentSemester.Enemies
         private void HandleNoiseEmitted(Vector3 noisePos, float hearingRadius)
         {
             if (IsDead) return;
-            if ((noisePos - transform.position).sqrMagnitude <= hearingRadius * hearingRadius)
+            // Zombies in connected rooms hear loud gunshots slightly further through doorways
+            float effectiveRadius = hearingRadius * 1.25f;
+            if ((noisePos - transform.position).sqrMagnitude <= effectiveRadius * effectiveRadius)
             {
-                if (FSM.CurrentState == IdleState || FSM.CurrentState == PatrolState)
+                if (FSM.CurrentState == IdleState || FSM.CurrentState == PatrolState || FSM.CurrentState == EmergeState)
                 {
-                    ForceChasePlayer();
+                    if (FSM.CurrentState == EmergeState)
+                        PendingForceChaseAfterEmerge = true;
+                    else
+                        ForceChasePlayer();
                 }
             }
         }

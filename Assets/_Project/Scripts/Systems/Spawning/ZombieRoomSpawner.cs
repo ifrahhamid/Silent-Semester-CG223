@@ -23,7 +23,10 @@ namespace SilentSemester.Systems.Spawning
         [Header("Registered Campus Rooms")]
         [SerializeField] private RoomSpawnPoint[] roomSpawnPoints;
 
-        [Header("Fairness & Visibility Rules")]
+        [Header("Population Cap & Fairness Rules")]
+        [Tooltip("Maximum living zombies active at once (7-8 ideal). When at cap, spawner waits until the player kills one before emerging more!")]
+        [SerializeField] private int maxSimultaneousEnemies = 8;
+
         [Tooltip("Preferred minimum horizontal distance from player for normal wave spawns.")]
         [SerializeField] private float preferredMinDistance = 6.0f;
 
@@ -131,6 +134,17 @@ namespace SilentSemester.Systems.Spawning
             {
                 if (cancelPredicate != null && cancelPredicate()) yield break;
 
+                // Enforce active population cap (max 7-8 living zombies at once; more emerge from rooms as you kill them!)
+                // Boss Proctor is never blocked by the regular minion cap.
+                if (archetype != EnemyArchetype.ProctorBoss && maxSimultaneousEnemies > 0)
+                {
+                    while (CountLivingEnemies() >= maxSimultaneousEnemies)
+                    {
+                        if (cancelPredicate != null && cancelPredicate()) yield break;
+                        yield return new WaitForSeconds(0.4f);
+                    }
+                }
+
                 // Once every eligible room has been used once in this wave/siren batch, reset batch exclusion so larger batches wrap smoothly.
                 bool relaxBatchExclusion = usedInThisBatch.Count >= CountEligibleRooms(archetype);
 
@@ -185,6 +199,17 @@ namespace SilentSemester.Systems.Spawning
                     yield return new WaitForSeconds(retryDelaySeconds);
                 }
             }
+        }
+
+        public static int CountLivingEnemies()
+        {
+            int alive = 0;
+            var active = EnemyController.ActiveEnemies;
+            for (int i = 0; i < active.Count; i++)
+            {
+                if (active[i] != null && !active[i].IsDead) alive++;
+            }
+            return alive;
         }
 
         private int CountEligibleRooms(EnemyArchetype archetype)

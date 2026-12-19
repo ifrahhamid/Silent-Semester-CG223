@@ -244,16 +244,40 @@ namespace SilentSemester.EditorTools
                 }
             }
 
+            // 2b. Disable physics colliders on lightweight chairs/trays/bins so zombies & players never jam on chair legs!
+            foreach (var t in area.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.Contains("PF_SM_Chair_") || t.name.Contains("PF_SM_Bench_Cafeteria") ||
+                    t.name.Contains("PF_SM_Tray_Food") || t.name.Contains("PF_SM_TrashBin"))
+                {
+                    foreach (var c in t.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                }
+            }
+
             // 3. Add exact per-tile floor colliders + exact outer perimeter wall colliders
             BuildPerTileFloorAndPerimeterColliders(area.transform, floorTiles, envLayer);
             Physics.SyncTransforms();
 
-            // 4. Bake NavMeshSurface with interior room doors open (so zombies roam through doorways!)
+            // 4. Bake NavMeshSurface with fine voxel resolution & interior doors open (clean lanes around furniture!)
             var navSurface = area.AddComponent<NavMeshSurface>();
             navSurface.collectObjects = CollectObjects.Children;
             navSurface.layerMask = 1 << envLayer;
             navSurface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            navSurface.overrideVoxelSize = true;
+            navSurface.voxelSize = 0.12f;
             navSurface.BuildNavMesh();
+
+            // Snap every DoorNavLink start/end cleanly onto the baked NavMesh height on both sides (handles raised stages & tiles!)
+            foreach (var nl in area.GetComponentsInChildren<NavMeshLink>(true))
+            {
+                Vector3 wStart = nl.transform.TransformPoint(nl.startPoint);
+                Vector3 wEnd = nl.transform.TransformPoint(nl.endPoint);
+                if (NavMesh.SamplePosition(wStart, out NavMeshHit sh, 1.6f, NavMesh.AllAreas))
+                    nl.startPoint = nl.transform.InverseTransformPoint(sh.position);
+                if (NavMesh.SamplePosition(wEnd, out NavMeshHit eh, 1.6f, NavMesh.AllAreas))
+                    nl.endPoint = nl.transform.InverseTransformPoint(eh.position);
+                if (nl.enabled) nl.UpdateLink();
+            }
 
             // Re-enable interior door leaf colliders (InteractiveDoor toggles them when swinging open)
             foreach (var c in passableDoorColliders) c.enabled = true;
@@ -276,9 +300,14 @@ namespace SilentSemester.EditorTools
             if (Vector3.Distance(exitPos, playerSpawn) < 5f)
                 exitPos = PickFarthestPoint(mainCluster, playerSpawn);
 
+            // Collect all doorway centers so UpgradeStation & QuietZone never block doors
+            var doorCenters = new List<Vector3>();
+            foreach (var d in area.GetComponentsInChildren<InteractiveDoor>(true))
+                doorCenters.Add(d.transform.position);
+
             List<Vector3> enemySpawns = PickSpreadPoints(mainCluster, playerSpawn, 5, minDistFromPlayer: 4.8f);
-            Vector3 stationPos = PickPointAtDistance(mainCluster, playerSpawn, 2.2f, 4.2f);
-            Vector3 quietPos = PickPointAtDistance(mainCluster, playerSpawn, 3.6f, 7.0f, avoidPos: stationPos);
+            FindCleanStationPlacement(mainInteriorPts, playerSpawn, doorCenters, envLayer, out Vector3 stationPos, out Quaternion stationRot);
+            Vector3 quietPos = FindCleanOpenFloorSpot(mainInteriorPts, playerSpawn, doorCenters, envLayer, 3.6f, 8.5f, stationPos);
             Vector3? customPlayerLookTarget = null;
 
             // Level 1 atmospheric opening: Player wakes up INSIDE Dorm Room 101 facing the doorway,
@@ -303,7 +332,10 @@ namespace SilentSemester.EditorTools
 
                 // Keep UpgradeStation and QuietZone neatly in the corridor (never blocking Dorm 101's doorway!)
                 if (NavMesh.SamplePosition(new Vector3(-4.2f, 0.2f, -0.75f), out NavMeshHit stHit, 1.5f, NavMesh.AllAreas))
+                {
                     stationPos = stHit.position;
+                    stationRot = Quaternion.identity;
+                }
                 if (NavMesh.SamplePosition(new Vector3(-6.4f, 0.2f, -3.1f), out NavMeshHit qzHit, 1.5f, NavMesh.AllAreas))
                     quietPos = qzHit.position;
             }
@@ -326,8 +358,6 @@ namespace SilentSemester.EditorTools
                 if (hallPts.Count >= 5)
                     enemySpawns = PickSpreadPoints(hallPts, new Vector3(-6f, 0f, 0f), 5, minDistFromPlayer: 3.5f);
 
-                if (NavMesh.SamplePosition(new Vector3(-2.0f, 0.2f, -2.5f), out NavMeshHit st3, 1.5f, NavMesh.AllAreas))
-                    stationPos = st3.position;
                 if (NavMesh.SamplePosition(new Vector3(-10.5f, 0.2f, -6.5f), out NavMeshHit ex3, 2.0f, NavMesh.AllAreas))
                     exitPos = ex3.position;
             }
@@ -350,8 +380,8 @@ namespace SilentSemester.EditorTools
                 player.transform.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
             SetupFpsCamera(player);
 
-            // 9. Gameplay Props (UpgradeStation, QuietZone, ExitZone, Medkit, Fuses)
-            PlaceGameplayProps(stationPos, quietPos, exitPos, mainCluster, playerSpawn, spec.PlaceFuses);
+            // 9. Gameplay Props (UpgradeStation flush against clean wall, QuietZone, ExitZone, Medkit, Ammo, Fuses)
+            PlaceGameplayProps(stationPos, stationRot, quietPos, exitPos, mainCluster, playerSpawn, spec.PlaceFuses);
             GroundAllSceneMedkits();
 
             // 9b. Atmospheric Nighttime Campus Exterior Diorama (dark asphalt road, trees, streetlamps & moon
@@ -495,10 +525,11 @@ namespace SilentSemester.EditorTools
             PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-12f, 0f, -6.96f), -90f);
             PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -6.0f), 90f);
 
-            // Attach 3 real furnished zombie spawn rooms with swinging doorways around the Cafeteria!
+            // Attach 3 real furnished zombie spawn rooms + an open connected East Service Wing for extra exploration & kiting space!
             AttachJsonSideRoom(root, new Vector2Int(-2, 1), Vector2Int.down, "MOD_Floor_4m_Concrete", false, "SM_Cabinet_Storage");
             AttachJsonSideRoom(root, new Vector2Int(0, 1),  Vector2Int.down, "MOD_Floor_4m_CeramicTile", false, "SM_Cabinet_Storage");
             AttachJsonSideRoom(root, new Vector2Int(1, -1), Vector2Int.left, "MOD_Floor_4m_Concrete", false, "SM_Cabinet_Filing");
+            AttachJsonSideRoom(root, new Vector2Int(1, 0),  Vector2Int.left, "MOD_Floor_4m_Concrete", false, "SM_VendingMachine");
         }
 
         private static void BuildMap04_KitchenAndStorageWing(Transform root)
@@ -560,6 +591,18 @@ namespace SilentSemester.EditorTools
         private static void BuildMap05_MainLibrary(Transform root)
         {
             InstantiateLayoutJson("Layout_Library.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
+
+            // Widen the center Library aisle slightly by nudging center reading tables apart so zombies never jam!
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.Contains("PF_SM_Table_Library"))
+                {
+                    Vector3 p = t.position;
+                    if (p.z > -4.2f) t.position = new Vector3(p.x, p.y, p.z + 0.55f);
+                    else t.position = new Vector3(p.x, p.y, p.z - 0.55f);
+                }
+            }
+
             PlaceProp(root, "SM_Siren_Alarm", new Vector3(-6.0f, 0f, -0.14f), 180f);
             PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-12f, 0f, -2f), -90f);
             PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-12f, 0f, -3.05f), -90f);
@@ -567,10 +610,11 @@ namespace SilentSemester.EditorTools
             if (FindEmergencyExitSignPosition(root) == null)
                 PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -4.0f), 90f);
 
-            // Attach 3 real Library study/archive spawn rooms (NE connects behind existing classroom door; NM opens onto clear center aisle!)
+            // Attach 4 spacious Library study/archive/reading rooms so players have plenty of room to loop & explore!
             AttachJsonSideRoom(root, new Vector2Int(0, 1),   Vector2Int.down, "MOD_Floor_4m_Carpet", true,  "SM_Bookshelf");
             AttachJsonSideRoom(root, new Vector2Int(-1, 1),  Vector2Int.down, "MOD_Floor_4m_Carpet", false, "SM_Bookshelf");
             AttachJsonSideRoom(root, new Vector2Int(-1, -2), Vector2Int.up,   "MOD_Floor_4m_Carpet", false, "SM_Desk_Student");
+            AttachJsonSideRoom(root, new Vector2Int(1, 0),   Vector2Int.left, "MOD_Floor_4m_Carpet", false, "SM_Bookshelf");
         }
 
         private static void BuildMap06_LibraryArchiveMaze(Transform root)
@@ -649,10 +693,11 @@ namespace SilentSemester.EditorTools
                     blockers.Add(t.gameObject);
             foreach (var b in blockers) Object.DestroyImmediate(b);
 
-            // Attach 3 real Lab side rooms (Prep Room NE behind existing door; Server Closet NW; Hardware Room East-South clear of West Exit!)
+            // Attach 4 spacious Lab side rooms & annex corridor for better fuse-hunting & exploration space!
             AttachJsonSideRoom(root, new Vector2Int(0, 1),  Vector2Int.down, "MOD_Floor_4m_Concrete", true,  "SM_Cabinet_Storage");
             AttachJsonSideRoom(root, new Vector2Int(-1, 1), Vector2Int.down, "MOD_Floor_4m_Concrete", false, "SM_Cabinet_Filing");
             AttachJsonSideRoom(root, new Vector2Int(1, -1), Vector2Int.left, "MOD_Floor_4m_Concrete", false, "SM_Desk_ComputerLab");
+            AttachJsonSideRoom(root, new Vector2Int(1, 0),  Vector2Int.left, "MOD_Floor_4m_Concrete", false, "SM_Computer_Tower");
         }
 
         private static void BuildMap08_ServerTwinChambers(Transform root)
@@ -770,7 +815,7 @@ namespace SilentSemester.EditorTools
             PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -10.0f), 90f);
 
             // Attach 4 real Auditorium side/backstage/lobby spawn rooms with clear doorways!
-            AttachJsonSideRoom(root, new Vector2Int(1, 0),   Vector2Int.left, "MOD_Floor_4m_StageWood", false, "SM_Wardrobe");
+            AttachJsonSideRoom(root, new Vector2Int(0, 1),   Vector2Int.down, "MOD_Floor_4m_StageWood", false, "SM_Wardrobe");
             AttachJsonSideRoom(root, new Vector2Int(-1, 1),  Vector2Int.down, "MOD_Floor_4m_Carpet",    true,  "SM_Bench_Corridor");
             AttachJsonSideRoom(root, new Vector2Int(-2, -3), Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "SM_Cabinet_Storage");
             AttachJsonSideRoom(root, new Vector2Int(0, -3),  Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "SM_Desk_Student");
@@ -1353,10 +1398,11 @@ namespace SilentSemester.EditorTools
                     specs.Add(new RoomSpawnSpec { RoomId = "Dorm_C_NM",        RoomCenter = new Vector3(-10f, 0f, 2f),   DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "CrossWing_South",  RoomCenter = new Vector3(-18f, 0f, -10f), DoorwayExit = new Vector3(-18f, 0f, -6.7f), BoundsSize = new Vector3(3.8f, 3f, 7.6f) });
                     break;
-                case 3: // 3 attached Cafeteria Pantry/Kitchen/Storage side rooms (Staff Entry (-6,2) is player spawn!)
+                case 3: // 4 attached Cafeteria Pantry/Kitchen/Storage/Service side rooms (Staff Entry (-6,2) is player spawn!)
                     specs.Add(new RoomSpawnSpec { RoomId = "Cafeteria_Pantry_NW",   RoomCenter = new Vector3(-10f, 0f, 2f), DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Cafeteria_Kitchen_NE",  RoomCenter = new Vector3(-2f, 0f, 2f),  DoorwayExit = new Vector3(-2f, 0f, -1.3f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Cafeteria_Storage_East",RoomCenter = new Vector3(2f, 0f, -6f),  DoorwayExit = new Vector3(-1.3f, 0f, -6f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Cafeteria_Storage_SE",  RoomCenter = new Vector3(2f, 0f, -6f),  DoorwayExit = new Vector3(-1.3f, 0f, -6f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Cafeteria_Service_NE",  RoomCenter = new Vector3(2f, 0f, -2f),  DoorwayExit = new Vector3(-1.3f, 0f, -2f),  BoundsSize = std });
                     break;
                 case 4: // 2 North Storage/Loading side rooms + 2 Storage Warehouse zones
                     specs.Add(new RoomSpawnSpec { RoomId = "ColdStorage_North",   RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
@@ -1364,10 +1410,11 @@ namespace SilentSemester.EditorTools
                     specs.Add(new RoomSpawnSpec { RoomId = "Warehouse_Entry",     RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10.7f, 0f, -2f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Warehouse_FarSW",     RoomCenter = new Vector3(-18f, 0f, -6f), DoorwayExit = new Vector3(-14f, 0f, -2f),   BoundsSize = std });
                     break;
-                case 5: // 3 attached Library Study/Archive/Reading rooms
+                case 5: // 4 attached Library Study/Archive/Reading/East Annex rooms
                     specs.Add(new RoomSpawnSpec { RoomId = "Library_Study_NE",       RoomCenter = new Vector3(-2f, 0f, 2f),   DoorwayExit = new Vector3(-2f, 0f, -1.3f),  BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Library_Archive_NM",     RoomCenter = new Vector3(-6f, 0f, 2f),   DoorwayExit = new Vector3(-6f, 0f, -1.3f),  BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Library_Reading_South",  RoomCenter = new Vector3(-6f, 0f, -10f), DoorwayExit = new Vector3(-6f, 0f, -6.7f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Library_Annex_East",     RoomCenter = new Vector3(2f, 0f, -2f),   DoorwayExit = new Vector3(-1.3f, 0f, -2f),  BoundsSize = std });
                     break;
                 case 6: // 2 North Study Rooms + 2 Private Vault zones
                     specs.Add(new RoomSpawnSpec { RoomId = "Archive_Study_NE",  RoomCenter = new Vector3(-6f, 0f, 2f),   DoorwayExit = new Vector3(-6f, 0f, -1.3f),  BoundsSize = std });
@@ -1375,10 +1422,11 @@ namespace SilentSemester.EditorTools
                     specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_Mid",  RoomCenter = new Vector3(-14f, 0f, -6f), DoorwayExit = new Vector3(-10.7f, 0f, -6f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_North",RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10.7f, 0f, -6f), BoundsSize = std });
                     break;
-                case 7: // 3 attached Computer Lab Prep/Server/Hardware rooms
+                case 7: // 4 attached Computer Lab Prep/Server/Hardware/Tower rooms
                     specs.Add(new RoomSpawnSpec { RoomId = "Lab_PrepRoom_NE",    RoomCenter = new Vector3(-2f, 0f, 2f),  DoorwayExit = new Vector3(-2f, 0f, -1.3f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Lab_ServerCloset_NW",RoomCenter = new Vector3(-6f, 0f, 2f),  DoorwayExit = new Vector3(-6f, 0f, -1.3f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_Hardware_East",  RoomCenter = new Vector3(2f, 0f, -6f),  DoorwayExit = new Vector3(-1.3f, 0f, -6f), BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_Hardware_SE",    RoomCenter = new Vector3(2f, 0f, -6f),  DoorwayExit = new Vector3(-1.3f, 0f, -6f), BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_TowerRoom_NE",   RoomCenter = new Vector3(2f, 0f, -2f),  DoorwayExit = new Vector3(-1.3f, 0f, -2f), BoundsSize = std });
                     break;
                 case 8: // 2 Closets + 2 Server Vault chambers
                     specs.Add(new RoomSpawnSpec { RoomId = "ServerAnnex_North",      RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
@@ -1393,7 +1441,7 @@ namespace SilentSemester.EditorTools
                     specs.Add(new RoomSpawnSpec { RoomId = "Backstage_FarWest",  RoomCenter = new Vector3(-14f, 0f, -6f), DoorwayExit = new Vector3(-10f, 0f, -2f),   BoundsSize = std });
                     break;
                 case 10: // 4 Auditorium Side/Backstage/Lobby Rooms (North Lobby & SW GreenRoom support Boss Proctor!)
-                    specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_Backstage_NE",   RoomCenter = new Vector3(2f, 0f, -2f),   DoorwayExit = new Vector3(-1.3f, 0f, -2f),  BoundsSize = std, AllowBoss = false });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_Backstage_NE",   RoomCenter = new Vector3(-2f, 0f, 2f),   DoorwayExit = new Vector3(-2f, 0f, -1.4f),  BoundsSize = std, AllowBoss = false });
                     specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_Lobby_North",    RoomCenter = new Vector3(-6f, 0f, 2f),   DoorwayExit = new Vector3(-6f, 0f, -1.4f),  BoundsSize = std, AllowBoss = true });
                     specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_GreenRoom_SW",   RoomCenter = new Vector3(-10f, 0f, -14f),DoorwayExit = new Vector3(-10f, 0f, -10.6f),BoundsSize = std, AllowBoss = true });
                     specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_ControlRoom_SE", RoomCenter = new Vector3(-2f, 0f, -14f), DoorwayExit = new Vector3(-2f, 0f, -10.6f), BoundsSize = std, AllowBoss = false });
@@ -1466,6 +1514,7 @@ namespace SilentSemester.EditorTools
             var sirenSys = systems.AddComponent<SirenSystem>();
             var econ = systems.AddComponent<EconomyManager>();
             var lvlMgr = systems.AddComponent<LevelManager>();
+            systems.AddComponent<CampusAtmosphereController>();
 
             var rSo = new SerializedObject(roomSpawner);
             var rp = rSo.FindProperty("roomSpawnPoints");
@@ -1566,7 +1615,101 @@ namespace SilentSemester.EditorTools
             cmGo.AddComponent<CinemachineImpulseListener>().Gain = 1.0f;
         }
 
-        private static void PlaceGameplayProps(Vector3 stationPos, Vector3 quietPos, Vector3 exitPos, List<Vector3> walkable, Vector3 playerSpawn, bool placeFuses)
+        /// <summary>
+        /// Places UpgradeStation strictly on unobstructed open floor (ZERO overlap with tables/desks/counters/doorways!)
+        /// backed neatly against a nearby interior wall so its front pegboard & laptop face into the room.
+        /// </summary>
+        private static void FindCleanStationPlacement(
+            List<Vector3> candidates, Vector3 playerSpawn, List<Vector3> doorCenters, int envLayer,
+            out Vector3 bestPos, out Quaternion bestRot)
+        {
+            bestPos = PickPointAtDistance(candidates, playerSpawn, 2.2f, 5.5f);
+            bestRot = Quaternion.identity;
+            if (candidates == null || candidates.Count == 0) return;
+
+            int mask = 1 << envLayer;
+            Vector3[] cardinals = { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
+            float bestScore = float.NegativeInfinity;
+
+            foreach (var p in candidates)
+            {
+                float distToPlayer = Vector3.Distance(p, playerSpawn);
+                if (distToPlayer < 2.2f || distToPlayer > 10.0f) continue;
+
+                // Never block any doorway
+                bool nearDoor = false;
+                for (int d = 0; d < doorCenters.Count; d++)
+                {
+                    if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(doorCenters[d].x, doorCenters[d].z)) < 2.15f)
+                    {
+                        nearDoor = true;
+                        break;
+                    }
+                }
+                if (nearDoor) continue;
+
+                // Test all 4 cardinal orientations for a clean zero-collision fit!
+                for (int dirIdx = 0; dirIdx < 4; dirIdx++)
+                {
+                    Vector3 backDir = cardinals[dirIdx];
+                    Vector3 frontDir = -backDir;
+                    // UpgradeStation visual front faces local -Z -> LookRotation(-frontDir) = LookRotation(backDir)
+                    Quaternion rot = Quaternion.LookRotation(backDir, Vector3.up);
+
+                    // Strict OverlapBox check (above floor y=0.22..1.95) against ALL furniture, tables, walls & props!
+                    Vector3 boxCenter = p + Vector3.up * 1.05f;
+                    Vector3 halfExt = new Vector3(0.92f, 0.78f, 0.56f);
+                    if (Physics.CheckBox(boxCenter, halfExt, rot, mask, QueryTriggerInteraction.Ignore))
+                        continue;
+
+                    // Also ensure 1.0m of clear standing space in front of the workbench for the player!
+                    Vector3 standCenter = p + frontDir * 0.95f + Vector3.up * 1.0f;
+                    if (Physics.CheckBox(standCenter, new Vector3(0.45f, 0.75f, 0.45f), rot, mask, QueryTriggerInteraction.Ignore))
+                        continue;
+
+                    // Bonus if a solid wall sits cleanly right behind the pegboard (0.55..1.35m)
+                    bool wallBehind = Physics.Raycast(p + Vector3.up * 1.1f, backDir, 1.35f, mask, QueryTriggerInteraction.Ignore);
+                    float score = (wallBehind ? 30f : 0f) - Mathf.Abs(distToPlayer - 4.2f) * 2.5f;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestPos = p;
+                        bestRot = rot;
+                    }
+                }
+            }
+        }
+
+        private static Vector3 FindCleanOpenFloorSpot(
+            List<Vector3> candidates, Vector3 playerSpawn, List<Vector3> doorCenters, int envLayer,
+            float minD, float maxD, Vector3 avoidPos)
+        {
+            Vector3 best = PickPointAtDistance(candidates, playerSpawn, minD, maxD, avoidPos);
+            int mask = 1 << envLayer;
+            float bestScore = float.NegativeInfinity;
+
+            foreach (var p in candidates)
+            {
+                float d = Vector3.Distance(p, playerSpawn);
+                if (d < minD || d > maxD) continue;
+                if (Vector3.Distance(p, avoidPos) < 2.6f) continue;
+
+                bool nearDoor = false;
+                for (int i = 0; i < doorCenters.Count; i++)
+                    if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(doorCenters[i].x, doorCenters[i].z)) < 1.9f)
+                    { nearDoor = true; break; }
+                if (nearDoor) continue;
+
+                if (Physics.CheckBox(p + Vector3.up * 1.0f, new Vector3(0.95f, 0.75f, 0.95f), Quaternion.identity, mask, QueryTriggerInteraction.Ignore))
+                    continue;
+
+                float score = Vector3.Distance(p, avoidPos);
+                if (score > bestScore) { bestScore = score; best = p; }
+            }
+            return best;
+        }
+
+        private static void PlaceGameplayProps(Vector3 stationPos, Quaternion stationRot, Vector3 quietPos, Vector3 exitPos, List<Vector3> walkable, Vector3 playerSpawn, bool placeFuses)
         {
             var propsRoot = new GameObject("GameplayProps");
             var matTeal = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_Player_Teal.mat");
@@ -1576,7 +1719,8 @@ namespace SilentSemester.EditorTools
             if (stPrefab != null)
             {
                 var st = (GameObject)PrefabUtility.InstantiatePrefab(stPrefab, propsRoot.transform);
-                st.name = "UpgradeStation"; st.transform.position = stationPos;
+                st.name = "UpgradeStation";
+                st.transform.SetPositionAndRotation(stationPos, stationRot);
             }
 
             var qz = new GameObject("QuietZone_Alcove"); qz.transform.SetParent(propsRoot.transform, false); qz.transform.position = quietPos;

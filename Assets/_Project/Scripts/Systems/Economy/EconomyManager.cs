@@ -32,7 +32,12 @@ namespace SilentSemester.Systems.Economy
         [Header("Loot Drop Prefabs")]
         [SerializeField] private GameObject coinPickupPrefab;
         [SerializeField] private GameObject ammoPickupPrefab;
-        [Range(0f, 1f)] [SerializeField] private float ammoDropChance = 0.38f;
+        [Range(0f, 1f)] [SerializeField] private float ammoDropChance = 0.15f;
+        [SerializeField] private int minKillsBetweenAmmoDrops = 4;
+        [SerializeField] private float minSecondsBetweenAmmoDrops = 12f;
+
+        private int _killsSinceAmmoDrop;
+        private float _nextAllowedAmmoDropTime;
 
         public UpgradeData[] Upgrades => upgrades;
         public int Coins { get; private set; }
@@ -209,9 +214,15 @@ namespace SilentSemester.Systems.Economy
                 var pickup = coinObj.GetComponent<PickupItem>();
                 if (pickup != null) pickup.Initialize(PickupKind.Coin, reward);
 
-                // Chance to drop a pooled Ammo Box so fast-paced combat stays flowing without ammo starvation!
-                if (ammoPickupPrefab != null && UnityEngine.Random.value <= ammoDropChance)
+                // Scarce tactical Ammo Box drops (never every zombie — enforces kill gap + cooldown + 15% chance!)
+                _killsSinceAmmoDrop++;
+                if (ammoPickupPrefab != null &&
+                    _killsSinceAmmoDrop >= minKillsBetweenAmmoDrops &&
+                    Time.time >= _nextAllowedAmmoDropTime &&
+                    UnityEngine.Random.value <= ammoDropChance)
                 {
+                    _killsSinceAmmoDrop = 0;
+                    _nextAllowedAmmoDropTime = Time.time + minSecondsBetweenAmmoDrops;
                     Vector3 ammoPos = enemy.transform.position + new Vector3(0.45f, 0.12f, 0.35f);
                     GameObject ammoObj = PoolManager.Instance != null
                         ? PoolManager.Instance.Spawn(ammoPickupPrefab, ammoPos, Quaternion.identity)
