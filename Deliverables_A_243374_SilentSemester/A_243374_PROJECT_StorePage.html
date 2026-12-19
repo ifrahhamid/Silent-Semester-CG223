@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Silent Semester — Google Play Store Page Mock</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; background: #f3f5f8; color: #202124; padding: 28px; }
+  .banner-top { background: #1d2d44; color: #fff; text-align: center; padding: 10px 16px; border-radius: 10px 10px 0 0; font-size: 13px; letter-spacing: 0.4px; font-weight: 600; }
+  .card { max-width: 1180px; margin: 0 auto; background: #ffffff; border: 1px solid #dadce0; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 26px rgba(15,23,42,0.08); }
+  .inner { padding: 32px 36px 36px; }
+  .header-row { display: flex; align-items: flex-start; gap: 28px; padding-bottom: 26px; border-bottom: 1px solid #e8eaed; }
+  .icon-wrap { flex: 0 0 180px; }
+  .icon-wrap img { width: 180px; height: 180px; border-radius: 28px; box-shadow: 0 6px 18px rgba(0,0,0,0.22); display: block; object-fit: cover; }
+  .icon-caption { text-align: center; font-size: 11px; color: #5f6368; margin-top: 8px; }
+  .meta { flex: 1; }
+  h1 { font-size: 36px; font-weight: 700; color: #1a1c1e; margin-bottom: 6px; }
+  .studio { font-size: 15px; font-weight: 600; color: #01875f; margin-bottom: 6px; }
+  .badges { font-size: 13px; color: #5f6368; margin-bottom: 18px; }
+  .stats-row { display: flex; gap: 28px; margin-bottom: 20px; }
+  .stat { border-right: 1px solid #e0e3e7; padding-right: 24px; }
+  .stat:last-child { border-right: none; }
+  .stat .val { font-size: 16px; font-weight: 700; color: #202124; }
+  .stat .lbl { font-size: 11px; color: #5f6368; }
+  .install-row { display: flex; align-items: center; gap: 14px; }
+  .btn-install { background: #01875f; color: #fff; font-weight: 600; font-size: 15px; padding: 12px 48px; border-radius: 8px; display: inline-block; letter-spacing: 0.3px; }
+  .btn-trailer { background: #eef3f0; color: #01875f; border: 1px solid #b7dfd1; font-weight: 600; font-size: 14px; padding: 11px 22px; border-radius: 8px; display: inline-block; }
+  .short-box { margin-top: 24px; background: #f8fafc; border-left: 4px solid #01875f; padding: 14px 18px; border-radius: 6px; }
+  .short-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #5f6368; letter-spacing: 0.6px; margin-bottom: 4px; }
+  .short-text { font-size: 16px; font-weight: 600; color: #1a1c1e; }
+  .section-title { font-size: 18px; font-weight: 700; color: #1a1c1e; margin: 26px 0 12px; display: flex; justify-content: space-between; align-items: center; }
+  .section-sub { font-size: 12px; font-weight: 500; color: #5f6368; }
+  .shots-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .shot-card { border: 1px solid #e0e3e7; border-radius: 10px; overflow: hidden; background: #0b0f17; }
+  .shot-card img { width: 100%; height: 150px; object-fit: cover; display: block; }
+  .shot-cap { padding: 8px 10px; font-size: 11.5px; color: #e2e8f0; background: #141a24; font-weight: 600; }
+  .desc-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 28px; margin-top: 24px; }
+  .desc p { font-size: 13.8px; line-height: 1.62; color: #3c4043; margin-bottom: 12px; }
+  .feat-list { list-style: none; margin-top: 8px; }
+  .feat-list li { font-size: 13.2px; line-height: 1.55; color: #202124; padding: 4px 0 4px 20px; position: relative; }
+  .feat-list li::before { content: "▸"; color: #01875f; font-weight: 700; position: absolute; left: 4px; }
+  .side-box { background: #f8f9fa; border: 1px solid #e4e7eb; border-radius: 10px; padding: 18px 20px; }
+  .side-box h3 { font-size: 14px; font-weight: 700; color: #1d2d44; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .side-box p, .side-box li { font-size: 12.5px; line-height: 1.55; color: #4a5568; }
+  .side-box ul { padding-left: 16px; margin-top: 6px; }
+  .trailer-box { margin-top: 14px; padding: 10px 12px; background: #fff; border: 1px dashed #94a3b8; border-radius: 8px; font-size: 12px; color: #334155; }
+  .footer-note { margin-top: 22px; padding-top: 14px; border-top: 1px solid #e8eaed; font-size: 11.5px; color: #5f6368; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="banner-top">SILENT SEMESTER — FINAL STORE PAGE MOCK (CG223 SEMESTER PROJECT · SECTION A · ROLL NO. 243374)</div>
+  <div class="inner">
+    <div class="header-row">
+      <div class="icon-wrap">
+        <img src="Store_Assets/A_243374_PROJECT_Icon_512x512.png" alt="Silent Semester Icon">
+        <div class="icon-caption">512 × 512 PNG Store Icon</div>
+      </div>
+      <div class="meta">
+        <h1>Silent Semester</h1>
+        <div class="studio">Air University CG223 Indie Studio · Roll No. 243374 (Section A)</div>
+        <div class="badges">Survival Horror FPS · Offline Play Supported · Online Leaderboard · Free (No Ads)</div>
+        <div class="stats-row">
+          <div class="stat"><div class="val">10 Levels</div><div class="lbl">Unique Campus Maps</div></div>
+          <div class="stat"><div class="val">16+</div><div class="lbl">Horror &amp; Violence</div></div>
+          <div class="stat"><div class="val">Windows PC</div><div class="lbl">Unity 6 URP Build</div></div>
+          <div class="stat"><div class="val">Offline + Online</div><div class="lbl">Cloud Leaderboard</div></div>
+        </div>
+        <div class="install-row">
+          <span class="btn-install">Install</span>
+          <span class="btn-trailer">▶ Watch Gameplay Trailer (30–60s)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="short-box">
+      <div class="short-label">Short Description (74 / 80 characters)</div>
+      <div class="short-text">"Survive a zombie outbreak on campus — every gunshot wakes the Siren!"</div>
+    </div>
+
+    <div class="section-title">
+      <span>Gameplay Screenshots</span>
+      <span class="section-sub">4 Real In-Engine Captures (1920 × 1080 PNG)</span>
+    </div>
+    <div class="shots-grid">
+      <div class="shot-card">
+        <img src="Store_Assets/Shot_01_HostelCorridor.png" alt="Hostel Corridor">
+        <div class="shot-cap">1. Hostel Corridor — Hidden Dorm Exit &amp; Flickering Lights</div>
+      </div>
+      <div class="shot-card">
+        <img src="Store_Assets/Shot_02_ComputerLab_Fuses.png" alt="Computer Lab">
+        <div class="shot-cap">2. Computer Lab — Collect 3 Fuses Under Monitor Glow</div>
+      </div>
+      <div class="shot-card">
+        <img src="Store_Assets/Shot_03_SilentLibrary.png" alt="Silent Library">
+        <div class="shot-cap">3. Silent Library — Reading Lamps &amp; Secret Archive</div>
+      </div>
+      <div class="shot-card">
+        <img src="Store_Assets/Shot_04_ProctorBoss_Auditorium.png" alt="Auditorium Boss">
+        <div class="shot-cap">4. Grand Auditorium — 3-Phase Proctor Boss Arena</div>
+      </div>
+    </div>
+
+    <div class="desc-grid">
+      <div class="desc">
+        <div class="section-title" style="margin-top:0;"><span>About This Game</span></div>
+        <p><strong>Silent Semester</strong> traps you inside an abandoned university campus at midnight during a sudden zombie outbreak. Starting inside a locked dormitory room with only a silent Cricket Bat and a semi-automatic Campus Pistol, you must explore ten distinct campus wings, scavenge coins and ammunition, and search dark rooms for hidden emergency exits.</p>
+        <p>What makes <strong>Silent Semester</strong> unique is its <strong>Noise &amp; Campus Siren</strong> survival twist: every gunshot fills your Noise Meter from 0 to 100. Fire recklessly and you will trigger the Campus Siren — flooding nearby doorways with six relentless Runners! Duck into Quiet Zones to calm your noise twice as fast, toss Alarm-Clock Decoys to lure infected away, or rely on silent melee strikes when surrounded.</p>
+        <p>Battle four distinct zombie archetypes — from roaming Walkers and armored Red-Shorts Runners to toxic bioluminescent Green-Head Screamers — before facing the multi-phase <strong>Proctor Boss</strong> in the Grand Auditorium. Earn coins to upgrade your Damage, Max Health, Movement Speed, and Fire Rate, and unlock the Micro SMG and Assault Rifle at campus Upgrade Stations.</p>
+        <ul class="feat-list">
+          <li><strong>10 Unique Playable Levels:</strong> Hostel Corridor, Lockdown Wing, Cafeteria, Kitchen Storage, Silent Library, Archive Maze, Computer Lab, Server Wing, Auditorium Foyer, and Proctor Boss Arena.</li>
+          <li><strong>Noise &amp; Siren System:</strong> Risk-reward combat where loud firearms awaken 6 fast Runners from real campus doorways.</li>
+          <li><strong>4 Distinct Enemies &amp; 3-Phase Boss:</strong> Walkers, high-poise Red-Shorts Runners, Toxic Spore-bursting Green-Head Screamers, and The Proctor (Charge &amp; Ground Slam phases).</li>
+          <li><strong>Upgrade Shop &amp; Save System:</strong> 4 persistent ScriptableObject upgrades + unlockable Micro SMG &amp; Assault Rifle saved locally with offline &amp; online leaderboard support.</li>
+        </ul>
+      </div>
+
+      <div class="side-box">
+        <h3>Credits &amp; Licenses</h3>
+        <ul>
+          <li><strong>Game Design, Programming &amp; Level Design:</strong> Student Roll No. 243374 (Section A, BSCGD-V, Air University Islamabad)</li>
+          <li><strong>Engine &amp; Official Packages:</strong> Unity 6000.3.24f1, URP 17.3, Cinemachine 3.1.8, AI Navigation 2.0.14, Input System 1.20.0, uGUI (Unity Companion License)</li>
+          <li><strong>3D Models &amp; Environment Assets:</strong> Custom student-directed Blender modular campus, character, zombie, and weapon assets created with Claude Blender scripts (original assets, no ripped commercial art)</li>
+          <li><strong>Audio:</strong> Custom runtime procedural SFX engine (<code>ProceduralSfx.cs</code>) — 100% original synthesized weapon, zombie, siren, footstep, and campus horror audio</li>
+          <li><strong>AI Disclosure:</strong> Full transparent AI-Use Log included in Technical Report &amp; repository (<code>AI_USE_LOG.md</code>)</li>
+        </ul>
+        <div class="trailer-box">
+          <strong>Gameplay Trailer Link (30–60s):</strong><br>
+          <em>[Insert your unlisted YouTube or Google Drive trailer URL here after recording 30–60s of live SilentSemester.exe gameplay]</em>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>CG223: Game Programming · Department of Computer Games Development · Air University, Islamabad</span>
+      <span>Build: SilentSemester.exe (Windows 64-bit) · Version 1.0</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

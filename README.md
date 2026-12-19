@@ -10,19 +10,19 @@
 **Silent Semester** is a 3D first-person horde-survival game set inside an abandoned university campus during a midnight zombie outbreak. Every level takes place inside a distinct campus building or wing with real connected rooms, flickering fluorescent lighting, and nighttime campus vistas outside every window.
 
 ### Core Gameplay Loop
-1. **Explore & Survive:** Wake up inside Hostel Dorm 101 holding your silent **Cricket Bat `[1]`**, open the door (`[E]`), and clear roaming zombies across 10 unique campus maps.
+1. **Explore & Survive:** Wake up inside a safe campus entry room (e.g., Hostel Dorm 101) armed with your silent **Cricket Bat `[1]`** and semi-auto **Campus Pistol `[2]`**, press `[E]` to open the door, and survive roaming infected across 10 unique campus wings.
 2. **Manage the Noise & Siren System (Core Twist):**
    - Noise scales from **0 to 100**:
-     - **Cricket Bat `[1]`:** `0` noise (silent melee starter)
-     - **Campus Pistol `[2]`:** `+2` noise/shot (unlocks at **2 kills**)
-     - **Micro SMG `[3]`:** `+3` noise/shot (unlocks at **5 kills**)
-     - **Assault Rifle `[4]`:** `+5` noise/shot (unlocks at **9 kills**)
+     - **Cricket Bat `[1]`:** `0` noise (silent melee starter, `1.45m` close reach)
+     - **Campus Pistol `[2]`:** `+2` noise/shot (default semi-auto sidearm)
+     - **Micro SMG `[3]`:** `+3` noise/shot (unlockable in Upgrade Shop for `60 Coins`)
+     - **Assault Rifle `[4]`:** `+5` noise/shot (unlockable in Upgrade Shop for `120 Coins`)
    - Noise decays at **6/sec** while silent, and **12/sec (2×)** inside teal **Quiet Zones**.
-   - Reaching **100 Noise** triggers the **Campus Siren**: rotating red siren lights & alarm audio activate, **6 fast Runners** spawn from nearby doorways, and noise resets to **50**.
-   - **Screamers** emit **+4 noise/sec** while alive until eliminated.
+   - Reaching **100 Noise** triggers the **Campus Siren**: pulsing red emergency lighting & alarm audio activate, **6 armored Red-Shorts Runners** emerge from nearby campus rooms, and noise resets to **50**.
+   - **Green-Head Screamers** (`75 HP`, `45%` body armor) actively stalk while emitting **+4 noise/sec** and unleash a telegraphed **Toxic Spore Burst** AoE (`24` dmg + `+12` noise) at close range.
    - Throw an **Alarm-Clock Decoy (`[G]`)** using `Rigidbody` physics to lure nearby zombies away from your position.
-3. **Economy & Upgrade Shop (`[B]` or `[E]` at Upgrade Station):** Collect dropped coins and purchase **4 ScriptableObject upgrades** (Damage, Max Health, Move Speed, Fire Rate) persisted via `PlayerPrefs`.
-4. **Unlock the Emergency Exit & Defeat The Proctor:** Clear each level's waves or collect 3 Fuses (`Levels 7 & 8`) to unlock the green Emergency Exit doors, culminating in a 3-phase boss fight against **The Proctor (450 HP)** with Charge and Ground Slam special attacks in the Grand Auditorium (`Level 10`).
+3. **Economy & Upgrade Shop (`[B]` or `[E]` at Upgrade Station):** Collect dropped coins and purchase **4 ScriptableObject upgrades** (Damage, Max Health, Move Speed, Fire Rate) plus the **Micro SMG** and **Assault Rifle**, persisted via `PlayerPrefs`.
+4. **Discover Hidden Exits & Defeat The Proctor:** Clear each level's waves or collect 3 Fuses (`Levels 7 & 8`) and follow environmental horror clues (dried blood smears, flickering approach lights, locked decoy doors) to locate each level's unique hidden Emergency Exit — culminating in a 3-phase boss fight against **The Proctor (450 HP)** in the Grand Auditorium (`Level 10`).
 
 ---
 
