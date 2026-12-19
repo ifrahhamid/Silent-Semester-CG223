@@ -30,8 +30,8 @@ MonoBehaviour:
   hearingRadius: 7.5
   impulseForce: 0.16
   visualKick: 0.06
-  unlockCost: 35
-  unlockedByDefault: 0
+  unlockCost: 0
+  unlockedByDefault: 1
   minUnlockLevel: 1
   viewModelPrefab: {fileID: 919132149155446097, guid: f558deeaad1e2494eb462ef293f5293c, type: 3}
   fpAnimatorOverride: {fileID: 22100000, guid: 515e1f660e810b044a14c1b89ebd4939, type: 2}

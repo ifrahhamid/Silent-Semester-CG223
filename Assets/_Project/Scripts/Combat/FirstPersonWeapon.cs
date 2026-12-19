@@ -201,10 +201,23 @@ namespace SilentSemester.Combat
 
             if (weapons != null && weapons.Length > 0)
             {
-                int startSlot = 0;
+                // Always equip Campus Pistol as the player's default starting firearm!
+                int startSlot = -1;
                 for (int i = 0; i < weapons.Length; i++)
                 {
-                    if (CanEquip(i)) { startSlot = i; break; }
+                    if (weapons[i] != null && weapons[i].weaponId == "pistol" && CanEquip(i))
+                    {
+                        startSlot = i;
+                        break;
+                    }
+                }
+                if (startSlot < 0)
+                {
+                    startSlot = 0;
+                    for (int i = 0; i < weapons.Length; i++)
+                    {
+                        if (CanEquip(i)) { startSlot = i; break; }
+                    }
                 }
                 EquipWeapon(startSlot);
             }
@@ -414,7 +427,7 @@ namespace SilentSemester.Combat
                     : SaveManager.SelectedLevelNumber;
                 string msg = curLvl < reqLvl
                     ? $"{weapons[index].displayName.ToUpperInvariant()} UNLOCKS ON LEVEL {reqLvl}+"
-                    : $"{weapons[index].displayName.ToUpperInvariant()} LOCKED — KILL ZOMBIES OR OPEN SHOP [B]";
+                    : $"{weapons[index].displayName.ToUpperInvariant()} LOCKED — COLLECT {weapons[index].unlockCost} COINS & BUY IN SHOP [B]";
                 EconomyManager.Instance?.NotifyToast(msg);
                 return false;
             }

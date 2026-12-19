@@ -32,7 +32,7 @@ MonoBehaviour:
   visualKick: 0.085
   unlockCost: 300
   unlockedByDefault: 0
-  minUnlockLevel: 3
+  minUnlockLevel: 1
   viewModelPrefab: {fileID: 919132149155446097, guid: d9c5601ab16d90c489867f7f776f68c4, type: 3}
   fpAnimatorOverride: {fileID: 22100000, guid: e79f49f3f4be29e4c8ee5a6c3486ec1e, type: 2}
   viewModelOffset: {x: 0.04, y: -0.07, z: 0.14}

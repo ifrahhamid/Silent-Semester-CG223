@@ -241,21 +241,9 @@ namespace SilentSemester.Systems.Economy
 
         private void CheckKillBasedWeaponUnlocks()
         {
-            int curLevel = Core.LevelManager.Instance != null && Core.LevelManager.Instance.CurrentLevel != null
-                ? Core.LevelManager.Instance.CurrentLevel.levelNumber
-                : SaveManager.SelectedLevelNumber;
-
-            // Level 1: Bat [1] -> Pistol [2] only!
-            if (TotalKills >= killsForPistol && !SaveManager.IsWeaponUnlocked("pistol", false))
-                UnlockWeaponAndNotify("pistol", "Campus Pistol [2]");
-
-            // Level 2+: Micro SMG [3] unlocks (so Level 2 has Bat, Pistol, SMG — first 3 weapons!)
-            if (curLevel >= 2 && TotalKills >= killsForMicroSmg && !SaveManager.IsWeaponUnlocked("micro_smg", false))
-                UnlockWeaponAndNotify("micro_smg", "Micro SMG [3]");
-
-            // Level 3+: Assault Rifle [4] unlocks
-            if (curLevel >= 3 && TotalKills >= killsForAssaultRifle && !SaveManager.IsWeaponUnlocked("assault_rifle", false))
-                UnlockWeaponAndNotify("assault_rifle", "Assault Rifle [4]");
+            // Pistol [2] and Cricket Bat [1] are unlocked by default.
+            // Micro SMG [3] and Assault Rifle [4] are NOT auto-awarded by kills —
+            // the player collects Coins and purchases weapon unlocks & gun upgrades in the [B] Upgrade Shop!
         }
 
         private void UnlockWeaponAndNotify(string weaponId, string label)
