@@ -204,6 +204,23 @@ namespace SilentSemester.EditorTools
                 }
             }
 
+            // Also temporarily disable narrow interior DoorFrame trim colliders during NavMesh bake
+            // so the 0.5m-radius NavMeshAgent bridges cleanly through 0.9m single doorways into all side rooms!
+            foreach (var t in area.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.Contains("PF_MOD_DoorFrame_")) continue;
+                var fb = GetHierarchyBounds(t);
+                Vector3 nrm = fb.size.x >= fb.size.z ? Vector3.forward : Vector3.right;
+                if (HasFloorTileAt(floorTiles, fb.center + nrm * 1.25f) && HasFloorTileAt(floorTiles, fb.center - nrm * 1.25f))
+                {
+                    foreach (var c in t.GetComponentsInChildren<Collider>(true))
+                    {
+                        c.enabled = false;
+                        passableDoorColliders.Add(c);
+                    }
+                }
+            }
+
             // 3. Add exact per-tile floor colliders + exact outer perimeter wall colliders
             BuildPerTileFloorAndPerimeterColliders(area.transform, floorTiles, envLayer);
             Physics.SyncTransforms();
@@ -233,6 +250,34 @@ namespace SilentSemester.EditorTools
             List<Vector3> enemySpawns = PickSpreadPoints(mainCluster, playerSpawn, 5, minDistFromPlayer: 4.8f);
             Vector3 stationPos = PickPointAtDistance(mainCluster, playerSpawn, 2.2f, 4.2f);
             Vector3 quietPos = PickPointAtDistance(mainCluster, playerSpawn, 3.6f, 7.0f, avoidPos: stationPos);
+            Vector3? customPlayerLookTarget = null;
+
+            // Level 1 atmospheric opening: Player wakes up INSIDE Dorm Room 101 facing the doorway,
+            // while all 5 zombies roam freely out in the main Hostel Corridor!
+            if (spec.LevelNumber == 1)
+            {
+                if (NavMesh.SamplePosition(new Vector3(-2.0f, 0.2f, -5.5f), out NavMeshHit dormHit, 1.5f, NavMesh.AllAreas))
+                {
+                    playerSpawn = dormHit.position;
+                    customPlayerLookTarget = new Vector3(-2.0f, 0f, -3.5f); // Face straight toward Dorm 101 door!
+                }
+
+                // Keep all 5 Level 1 zombie spawn points strictly inside the main corridor (Z in [-3.4..-0.6], X <= -5.5)
+                var corridorPts = new List<Vector3>();
+                foreach (var p in mainCluster)
+                {
+                    if (p.z >= -3.5f && p.z <= -0.5f && p.x <= -5.2f)
+                        corridorPts.Add(p);
+                }
+                if (corridorPts.Count >= 5)
+                    enemySpawns = PickSpreadPoints(corridorPts, new Vector3(-2f, 0f, -2f), 5, minDistFromPlayer: 3.5f);
+
+                // Keep UpgradeStation and QuietZone neatly in the corridor (never blocking Dorm 101's doorway!)
+                if (NavMesh.SamplePosition(new Vector3(-4.2f, 0.2f, -0.75f), out NavMeshHit stHit, 1.5f, NavMesh.AllAreas))
+                    stationPos = stHit.position;
+                if (NavMesh.SamplePosition(new Vector3(-6.4f, 0.2f, -3.1f), out NavMeshHit qzHit, 1.5f, NavMesh.AllAreas))
+                    quietPos = qzHit.position;
+            }
 
             // 6. Atmospheric lighting + post-processing
             SetupLightingAndVolume(spec.AmbientHex, spec.FogHex, spec.FogDensity);
@@ -245,7 +290,8 @@ namespace SilentSemester.EditorTools
             var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
             player.name = "Player_FPS";
             player.transform.position = playerSpawn + Vector3.up * 0.05f;
-            Vector3 lookDir = exitPos - playerSpawn; lookDir.y = 0f;
+            Vector3 lookTarget = customPlayerLookTarget ?? exitPos;
+            Vector3 lookDir = lookTarget - playerSpawn; lookDir.y = 0f;
             if (lookDir.sqrMagnitude > 0.01f)
                 player.transform.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
             SetupFpsCamera(player);

@@ -173,8 +173,8 @@ namespace SilentSemester.Enemies.FSM
                 _enemy.FSM.ChangeState(_enemy.ScreamState);
                 return;
             }
-            // Audible aggro snarl when spotting and lunging toward the player!
-            _enemy.PlayAttackGrowlSfx(0.72f);
+            // Subtle breathy aggro snarl when spotting the player (throttled so zombies don't overlap harshly)
+            _enemy.PlayAttackGrowlSfx(0.45f, isAggroOnly: true);
         }
 
         public void Tick()

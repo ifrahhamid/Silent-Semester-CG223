@@ -222,6 +222,8 @@ namespace SilentSemester.Enemies
                 : float.MaxValue;
         }
 
+        private static float _lastGlobalAggroSfxTime = -10f;
+
         public bool CanSeePlayer()
         {
             if (_playerTransform == null || IsPlayerDead || enemyData == null) return false;
@@ -229,13 +231,24 @@ namespace SilentSemester.Enemies
             float sqrDist = toPlayer.sqrMagnitude;
             if (sqrDist > enemyData.sightRange * enemyData.sightRange) return false;
 
-            // Close proximity sense: if the player walks right up near a zombie, it senses them immediately.
-            if (sqrDist <= 4.5f * 4.5f) return true;
-
+            // Always block vision through walls and closed dorm doors (Environment layer)
+            // so zombies roaming the corridor do not rush you while you are still inside your room!
+            int envMask = obstacleLayer.value != 0 ? obstacleLayer.value : (1 << LayerMask.NameToLayer("Environment"));
             Vector3 eye = transform.position + Vector3.up * 1.25f;
             Vector3 target = _playerTransform.position + Vector3.up * 1.1f;
             Vector3 dir = target - eye;
-            return !Physics.Raycast(eye, dir.normalized, dir.magnitude, obstacleLayer, QueryTriggerInteraction.Ignore);
+            if (Physics.Raycast(eye, dir.normalized, dir.magnitude, envMask, QueryTriggerInteraction.Ignore))
+                return false;
+
+            // Close proximity sense when unobstructed (within same room/corridor)
+            if (sqrDist <= 4.5f * 4.5f) return true;
+
+            // Forward vision cone (~130 deg) so zombies roaming away don't instantly snap 180 from far away
+            Vector3 flatToPlayer = toPlayer; flatToPlayer.y = 0f;
+            if (flatToPlayer.sqrMagnitude > 0.01f && Vector3.Dot(transform.forward, flatToPlayer.normalized) < -0.25f)
+                return false;
+
+            return true;
         }
 
         public void MoveTo(Vector3 destination)
@@ -311,15 +324,19 @@ namespace SilentSemester.Enemies
             }
         }
 
-        public void PlayAttackGrowlSfx(float volumeScale = 1f)
+        public void PlayAttackGrowlSfx(float volumeScale = 1f, bool isAggroOnly = false)
         {
-            if (_audioSource != null)
+            if (_audioSource == null) return;
+            if (isAggroOnly)
             {
-                float basePitch = enemyData != null && enemyData.archetype == EnemyArchetype.ProctorBoss ? 0.72f
-                    : (enemyData != null && enemyData.archetype == EnemyArchetype.Runner ? 1.18f : 0.95f);
-                _audioSource.pitch = basePitch + UnityEngine.Random.Range(-0.08f, 0.08f);
-                _audioSource.PlayOneShot(ProceduralSfx.GetZombieAttackGrowl(), Mathf.Clamp01(volumeScale));
+                // Avoid stacking harsh overlapping sounds when multiple zombies spot you together
+                if (Time.time - _lastGlobalAggroSfxTime < 1.2f) return;
+                _lastGlobalAggroSfxTime = Time.time;
             }
+            float basePitch = enemyData != null && enemyData.archetype == EnemyArchetype.ProctorBoss ? 0.78f
+                : (enemyData != null && enemyData.archetype == EnemyArchetype.Runner ? 1.12f : 0.96f);
+            _audioSource.pitch = basePitch + UnityEngine.Random.Range(-0.06f, 0.06f);
+            _audioSource.PlayOneShot(ProceduralSfx.GetZombieAttackGrowl(), Mathf.Clamp01(volumeScale));
         }
 
         public void PlayHitImpactSfx()

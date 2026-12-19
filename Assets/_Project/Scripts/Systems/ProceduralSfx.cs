@@ -179,21 +179,36 @@ namespace SilentSemester.Systems
             int count = Mathf.CeilToInt(sampleRate * duration);
             float[] data = new float[count];
             var rng = new System.Random(137);
+
+            // Organic breathy horror hiss + low guttural chest thump (no metallic FM buzz!)
+            float lp1 = 0f, lp2 = 0f, hpPrev = 0f;
             float phase = 0f;
-            float lpNoise = 0f;
 
             for (int i = 0; i < count; i++)
             {
                 float t = (float)i / sampleRate;
                 float norm = t / duration;
-                // Aggressive downward snarl pitch sweep (170Hz -> 82Hz) + gravelly vocal-cord flutter
-                float freq = Mathf.Lerp(175f, 82f, norm) + Mathf.Sin(t * 95f) * 14f;
-                phase += 2f * Mathf.PI * freq / sampleRate;
-                float vocal = (float)System.Math.Tanh((Mathf.Sin(phase) * 0.8f + Mathf.Sin(phase * 2.02f) * 0.45f + Mathf.Sin(phase * 3.05f) * 0.25f) * 2.2f);
                 float white = (float)(rng.NextDouble() * 2.0 - 1.0);
-                lpNoise = Mathf.Lerp(lpNoise, white, 0.28f);
-                float env = Mathf.Sin(Mathf.Pow(norm, 0.55f) * Mathf.PI);
-                data[i] = Mathf.Clamp((vocal * 0.68f + lpNoise * 0.42f) * env * 0.88f, -1f, 1f);
+
+                // Band-pass filtered raspy breath (sounds like a gritty animalistic snarl/hiss)
+                lp1 = Mathf.Lerp(lp1, white, 0.22f);
+                lp2 = Mathf.Lerp(lp2, lp1, 0.06f);
+                float breathyHiss = lp1 - lp2;
+
+                // Subtle deep chest rumble dropping smoothly from 92Hz -> 58Hz
+                float freq = Mathf.Lerp(92f, 58f, norm);
+                phase += 2f * Mathf.PI * freq / sampleRate;
+                float rumble = Mathf.Sin(phase) * 0.45f + Mathf.Sin(phase * 2f) * 0.15f;
+
+                // Crisp attack swell fading naturally out
+                float attackEnv = Mathf.Clamp01(norm / 0.12f);
+                float decayEnv = Mathf.Pow(1f - norm, 1.35f);
+                float env = attackEnv * decayEnv;
+
+                float sample = (breathyHiss * 1.45f + rumble * 0.38f) * env * 0.72f;
+                // Gentle smoothing to eliminate any harsh aliasing clicks
+                hpPrev = Mathf.Lerp(hpPrev, sample, 0.45f);
+                data[i] = Mathf.Clamp(hpPrev, -1f, 1f);
             }
 
             AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);
@@ -229,19 +244,22 @@ namespace SilentSemester.Systems
             float[] data = new float[count];
             var rng = new System.Random(307);
             float phase = 0f;
-            float lp = 0f;
+            float lp1 = 0f, lp2 = 0f;
 
             for (int i = 0; i < count; i++)
             {
                 float t = (float)i / sampleRate;
                 float norm = t / duration;
-                float freq = Mathf.Lerp(118f, 76f, norm) + Mathf.Sin(t * 28f) * 6f;
+                // Soft low hollow breath + faint distant moan (eerie, subtle, never weird/buzzy)
+                float freq = Mathf.Lerp(88f, 64f, norm);
                 phase += 2f * Mathf.PI * freq / sampleRate;
-                float voice = Mathf.Sin(phase) * 0.6f + Mathf.Sin(phase * 1.98f) * 0.3f;
+                float hum = Mathf.Sin(phase) * 0.35f;
                 float white = (float)(rng.NextDouble() * 2.0 - 1.0);
-                lp = Mathf.Lerp(lp, white, 0.14f);
+                lp1 = Mathf.Lerp(lp1, white, 0.11f);
+                lp2 = Mathf.Lerp(lp2, lp1, 0.03f);
+                float breath = (lp1 - lp2) * 1.25f;
                 float env = Mathf.Sin(norm * Mathf.PI);
-                data[i] = Mathf.Clamp((voice + lp * 0.35f) * env * 0.42f, -1f, 1f);
+                data[i] = Mathf.Clamp((hum + breath) * env * 0.34f, -1f, 1f);
             }
 
             AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);
