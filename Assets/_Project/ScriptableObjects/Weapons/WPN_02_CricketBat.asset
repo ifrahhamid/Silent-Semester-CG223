@@ -17,9 +17,9 @@ MonoBehaviour:
   weaponKind: 1
   damage: 25
   fireRate: 1.65
-  range: 2.75
+  range: 1.45
   spreadDegrees: 0.5
-  meleeRadius: 0.65
+  meleeRadius: 0.3
   noisePerShot: 0
   hearingRadius: 0
   impulseForce: 0.14
