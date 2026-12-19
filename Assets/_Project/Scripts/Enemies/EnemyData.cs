@@ -56,14 +56,24 @@ namespace SilentSemester.Enemies
         public float phaseTransitionNoiseBurst = 15f;
 
         [Header("Combat & Hit Reactions")]
-        [Tooltip("Damage multiplier when hit in the head hitbox.")]
+        [Tooltip("Damage multiplier when hit in the head hitbox (headshots bypass bodyDamageResistance!).")]
         public float headshotMultiplier = 2.0f;
 
-        [Tooltip("0 = full knockback, 1 = immune (Boss Proctor = 0.85).")]
+        [Tooltip("Damage reduction (0..0.85) on ordinary non-headshot body hits (Runner=0.30, Screamer=0.45).")]
+        [Range(0f, 0.85f)] public float bodyDamageResistance = 0f;
+
+        [Tooltip("0 = full knockback, 1 = immune (Runner = 0.65, Screamer = 0.70, Boss = 0.85).")]
         [Range(0f, 1f)] public float knockbackResistance = 0f;
 
         [Tooltip("Brief movement stagger seconds when hit (0 for Boss).")]
         public float staggerDuration = 0.22f;
+
+        [Header("Green-Head Screamer Special Ability (Toxic Spore Burst)")]
+        public float toxicBurstCooldown = 6.5f;
+        public float toxicBurstTelegraph = 1.1f;
+        public float toxicBurstRadius = 3.8f;
+        public float toxicBurstDamage = 24f;
+        public float toxicBurstNoise = 12f;
 
         [Header("Boss Special Attacks (Phase 2+ Charge, Phase 3 Ground Slam)")]
         public float chargeCooldown = 8.5f;

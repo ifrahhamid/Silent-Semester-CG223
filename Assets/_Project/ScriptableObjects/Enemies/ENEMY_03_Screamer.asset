@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Enemies.EnemyData
   displayName: Screamer
   archetype: 2
-  maxHealth: 15
-  chaseSpeed: 0
-  patrolSpeed: 0
-  sightRange: 16
-  coinReward: 5
-  attackDamage: 0
-  attackRange: 1.5
+  maxHealth: 75
+  chaseSpeed: 2.05
+  patrolSpeed: 1.25
+  sightRange: 18
+  coinReward: 12
+  attackDamage: 16
+  attackRange: 1.75
   attackImpactDelay: 0.42
   attackCooldown: 1.25
-  canPatrol: 0
+  canPatrol: 1
   patrolRadius: 4.5
   idleWaitSeconds: 2
   continuousNoisePerSecond: 4
@@ -34,9 +34,15 @@ MonoBehaviour:
   phase2SpeedMultiplier: 1.2
   phase3SpeedMultiplier: 1.4
   phaseTransitionNoiseBurst: 15
-  headshotMultiplier: 2
-  knockbackResistance: 0.25
-  staggerDuration: 0.25
+  headshotMultiplier: 2.4
+  bodyDamageResistance: 0.45
+  knockbackResistance: 0.7
+  staggerDuration: 0.1
+  toxicBurstCooldown: 6.5
+  toxicBurstTelegraph: 1.1
+  toxicBurstRadius: 3.8
+  toxicBurstDamage: 24
+  toxicBurstNoise: 12
   chargeCooldown: 8.5
   chargeTelegraphDuration: 0.85
   chargeDuration: 1.15

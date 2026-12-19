@@ -256,7 +256,7 @@ namespace SilentSemester.Enemies.FSM
             _nextRepath = 0f;
             if (_enemy.Data.archetype == EnemyArchetype.Screamer)
             {
-                _enemy.FSM.ChangeState(_enemy.ScreamState);
+                _enemy.PlayScreamSfx();
                 return;
             }
             // Subtle breathy aggro snarl when spotting the player (throttled so zombies don't overlap harshly)
@@ -274,9 +274,23 @@ namespace SilentSemester.Enemies.FSM
             // Boss Proctor speed dynamically scales with the Campus Noise Meter & boss phase!
             _enemy.SetMoveSpeed(_enemy.ComputeCurrentChaseSpeed());
 
-            // Non-boss zombies return to roaming if the player moves far away out of sight
+            // Green-Head Screamer emits continuous noise while persistently stalking the player & triggers Toxic Spore Burst up close!
+            if (_enemy.Data.archetype == EnemyArchetype.Screamer)
+            {
+                if (_enemy.Data.continuousNoisePerSecond > 0f && NoiseSystem.Instance != null)
+                    NoiseSystem.Instance.AddNoise(_enemy.Data.continuousNoisePerSecond * Time.deltaTime, _enemy.transform.position, 0f);
+
+                if (_enemy.CanScreamerToxicBurst && _enemy.DistanceToPlayer() <= _enemy.Data.toxicBurstRadius * 1.15f)
+                {
+                    _enemy.FSM.ChangeState(_enemy.ScreamerToxicBurstState);
+                    return;
+                }
+            }
+
+            // Special infected (Runner, Screamer) and Boss are far more persistent than ordinary Walkers!
+            float leashMult = _enemy.Data.archetype == EnemyArchetype.Walker ? 1.9f : 3.2f;
             if (_enemy.Data.archetype != EnemyArchetype.ProctorBoss &&
-                _enemy.DistanceToPlayer() > _enemy.Data.sightRange * 1.9f &&
+                _enemy.DistanceToPlayer() > _enemy.Data.sightRange * leashMult &&
                 !_enemy.CanSeePlayer())
             {
                 _enemy.FSM.ChangeState(_enemy.PatrolState);
@@ -356,10 +370,22 @@ namespace SilentSemester.Enemies.FSM
             if (!_hitDealt && Time.time >= _impactTime)
             {
                 _hitDealt = true;
-                if (_enemy.DistanceToPlayer() <= _enemy.Data.attackRange + 0.6f)
+                if (_enemy.Data.archetype == EnemyArchetype.Runner)
+                {
+                    // Red-Shorts Berserker Runner lunges forward heavily into its strike!
+                    Vector3 lunge = (_enemy.PlayerPosition - _enemy.transform.position);
+                    lunge.y = 0f;
+                    if (lunge.sqrMagnitude > 0.01f)
+                        _enemy.MoveAgentDirect(lunge.normalized * 0.42f);
+                }
+
+                if (_enemy.DistanceToPlayer() <= _enemy.Data.attackRange + 0.65f)
                 {
                     float dmg = _enemy.Data.attackDamage * (_enemy.BossPhase >= 3 ? 1.35f : 1f);
-                    _enemy.PlayHitImpactSfx();
+                    if (_enemy.Data.archetype == EnemyArchetype.Runner)
+                        _enemy.TriggerRunnerHeavyHitFeedback();
+                    else
+                        _enemy.PlayHitImpactSfx();
                     _enemy.DamagePlayer(dmg);
                 }
             }
@@ -379,6 +405,86 @@ namespace SilentSemester.Enemies.FSM
         }
 
         public void Exit() { }
+    }
+
+    /// <summary>
+    /// Green-Head Screamer signature ability: readable 1.1s bioluminescent glow + shriek telegraph,
+    /// followed by a Toxic Spore Nova AoE (3.8m) + noise spike that players can sprint out of!
+    /// </summary>
+    public class ScreamerToxicBurstState : IEnemyState
+    {
+        private readonly EnemyController _enemy;
+        private float _burstTime;
+        private float _finishTime;
+        private bool _detonated;
+
+        public string StateName => "ToxicBurst";
+
+        public ScreamerToxicBurstState(EnemyController enemy) => _enemy = enemy;
+
+        public void Enter()
+        {
+            _enemy.ConsumeToxicBurstCooldown();
+            _enemy.StopMovement();
+            _enemy.SetAnimSpeed(0f);
+            _enemy.TriggerAttackAnim();
+            _enemy.PlayScreamSfx();
+            _enemy.SetToxicHeadGlowIntensity(3.8f);
+            _detonated = false;
+
+            float telegraph = _enemy.Data != null ? _enemy.Data.toxicBurstTelegraph : 1.1f;
+            _burstTime = Time.time + telegraph;
+            _finishTime = _burstTime + 0.6f;
+
+            if (_enemy.DistanceToPlayer() <= (_enemy.Data != null ? _enemy.Data.toxicBurstRadius + 2.5f : 6.0f))
+                Systems.Economy.EconomyManager.Instance?.NotifyToast("TOXIC SPORE BURST — GET BACK!");
+        }
+
+        public void Tick()
+        {
+            if (_enemy.IsPlayerDead)
+            {
+                _enemy.SetToxicHeadGlowIntensity(1f);
+                _enemy.FSM.ChangeState(_enemy.IdleState);
+                return;
+            }
+
+            _enemy.FaceTarget(_enemy.PlayerPosition, 8f);
+
+            if (!_detonated)
+            {
+                // Pulse green glow rapidly during telegraph so player clearly reads the incoming burst!
+                float pulse = 2.6f + 2.2f * Mathf.Abs(Mathf.Sin(Time.time * 18f));
+                _enemy.SetToxicHeadGlowIntensity(pulse);
+            }
+
+            if (!_detonated && Time.time >= _burstTime)
+            {
+                _detonated = true;
+                _enemy.SetToxicHeadGlowIntensity(1f);
+                _enemy.ExecuteToxicSporeBurstVfx();
+
+                float radius = _enemy.Data != null ? _enemy.Data.toxicBurstRadius : 3.8f;
+                float dmg = _enemy.Data != null ? _enemy.Data.toxicBurstDamage : 24f;
+                float noise = _enemy.Data != null ? _enemy.Data.toxicBurstNoise : 12f;
+
+                if (NoiseSystem.Instance != null && noise > 0f)
+                    NoiseSystem.Instance.AddNoise(noise, _enemy.transform.position, 18f);
+
+                if (_enemy.DistanceToPlayer() <= radius)
+                    _enemy.DamagePlayer(dmg);
+            }
+
+            if (Time.time >= _finishTime)
+            {
+                _enemy.FSM.ChangeState(_enemy.ChaseState);
+            }
+        }
+
+        public void Exit()
+        {
+            _enemy.SetToxicHeadGlowIntensity(1f);
+        }
     }
 
     /// <summary>Screamer-exclusive state: stands still, screams periodically, and adds +4 noise/sec while alive (GDD).</summary>

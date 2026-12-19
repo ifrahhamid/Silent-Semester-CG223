@@ -35,8 +35,10 @@ namespace SilentSemester.Enemies
         [Header("Detection Layers")]
         [SerializeField] private LayerMask obstacleLayer;
 
-        [Header("Boss VFX (Optional)")]
+        [Header("Boss & Special Infected VFX (Optional)")]
         [SerializeField] private GameObject bossShockwavePrefab;
+        [SerializeField] private GameObject toxicBurstVfxPrefab;
+        [SerializeField] private Light toxicHeadGlowLight;
 
         private NavMeshAgent _agent;
         private Health _health;
@@ -54,6 +56,8 @@ namespace SilentSemester.Enemies
         private float _nextFootstepTime;
         private float _nextChargeTime;
         private float _nextSlamTime;
+        private float _nextToxicBurstTime;
+        private float _baseToxicGlowIntensity = 2.4f;
         private bool _initializedThisSpawn;
         private float _flankAngleDeg;
         private float _flankRadius;
@@ -105,13 +109,16 @@ namespace SilentSemester.Enemies
         public EnemyDeadState DeadState { get; private set; }
         public BossChargeState BossChargeState { get; private set; }
         public BossSlamState BossSlamState { get; private set; }
+        public ScreamerToxicBurstState ScreamerToxicBurstState { get; private set; }
 
         public Health EnemyHealth => _health;
         public bool IsStaggered => Time.time < _staggerEndTime;
         public bool CanBossCharge => enemyData != null && enemyData.archetype == EnemyArchetype.ProctorBoss && BossPhase >= 2 && Time.time >= _nextChargeTime;
         public bool CanBossSlam => enemyData != null && enemyData.archetype == EnemyArchetype.ProctorBoss && BossPhase >= 3 && Time.time >= _nextSlamTime;
+        public bool CanScreamerToxicBurst => enemyData != null && enemyData.archetype == EnemyArchetype.Screamer && Time.time >= _nextToxicBurstTime;
         public void ConsumeChargeCooldown() => _nextChargeTime = Time.time + (enemyData != null ? enemyData.chargeCooldown : 8.5f);
         public void ConsumeSlamCooldown() => _nextSlamTime = Time.time + (enemyData != null ? enemyData.slamCooldown : 10f);
+        public void ConsumeToxicBurstCooldown() => _nextToxicBurstTime = Time.time + (enemyData != null ? enemyData.toxicBurstCooldown : 6.5f);
         public LayerMask ObstacleLayerMask => obstacleLayer.value != 0 ? obstacleLayer.value : (1 << LayerMask.NameToLayer("Environment"));
 
         public bool IsDead => _health != null && _health.IsDead;
@@ -149,6 +156,8 @@ namespace SilentSemester.Enemies
             DeadState = new EnemyDeadState(this);
             BossChargeState = new BossChargeState(this);
             BossSlamState = new BossSlamState(this);
+            ScreamerToxicBurstState = new ScreamerToxicBurstState(this);
+            if (toxicHeadGlowLight != null) _baseToxicGlowIntensity = toxicHeadGlowLight.intensity;
         }
 
         private void OnEnable()
@@ -218,6 +227,8 @@ namespace SilentSemester.Enemies
             _nextFootstepTime = Time.time + UnityEngine.Random.Range(0.2f, 0.7f);
             _nextChargeTime = Time.time + 3.5f;
             _nextSlamTime = Time.time + 5.0f;
+            _nextToxicBurstTime = Time.time + 2.5f;
+            SetToxicHeadGlowIntensity(1f);
             _stuckCheckPos = transform.position;
             _nextStuckCheckTime = Time.time + 0.9f;
             _detourUntilTime = 0f;
@@ -265,8 +276,8 @@ namespace SilentSemester.Enemies
                 _animator.SetFloat(AnimSpeed, 0f);
             }
 
-            // Start zombies actively roaming the campus freely instead of standing frozen!
-            if (enemyData.canPatrol && enemyData.patrolSpeed > 0.05f && enemyData.archetype != EnemyArchetype.Screamer)
+            // Start ALL mobile zombies (including upgraded Green-Head Screamers!) actively roaming!
+            if (enemyData.canPatrol && enemyData.patrolSpeed > 0.05f)
                 FSM.ChangeState(PatrolState);
             else
                 FSM.ChangeState(IdleState);
@@ -332,8 +343,19 @@ namespace SilentSemester.Enemies
         {
             if (IsDead || _health == null) return;
 
-            float mult = (isHeadshot && enemyData != null) ? Mathf.Max(1f, enemyData.headshotMultiplier) : 1f;
-            float finalDamage = rawDamage * mult;
+            float finalDamage;
+            if (isHeadshot)
+            {
+                // Headshots bypass ordinary body resistance and apply the full headshot multiplier!
+                float mult = enemyData != null ? Mathf.Max(1f, enemyData.headshotMultiplier) : 2f;
+                finalDamage = rawDamage * mult;
+            }
+            else
+            {
+                // Special infected (Red-Shorts Runner & Green-Head Screamer) resist ordinary body shots!
+                float bodyResist = enemyData != null ? Mathf.Clamp(enemyData.bodyDamageResistance, 0f, 0.85f) : 0f;
+                finalDamage = rawDamage * (1f - bodyResist);
+            }
 
             OnAnyHitConfirmed?.Invoke(isHeadshot);
             if (isHeadshot)
@@ -376,6 +398,38 @@ namespace SilentSemester.Enemies
             }
             var imp = FindFirstObjectByType<Unity.Cinemachine.CinemachineImpulseSource>();
             if (imp != null) imp.GenerateImpulseWithForce(0.45f);
+        }
+
+        public void SetToxicHeadGlowIntensity(float multiplier)
+        {
+            if (toxicHeadGlowLight != null)
+                toxicHeadGlowLight.intensity = _baseToxicGlowIntensity * Mathf.Max(0f, multiplier);
+        }
+
+        public void ExecuteToxicSporeBurstVfx()
+        {
+            if (_audioSource != null)
+            {
+                _audioSource.pitch = UnityEngine.Random.Range(0.92f, 1.08f);
+                _audioSource.PlayOneShot(ProceduralSfx.GetToxicSporeBurst(), 0.95f * SaveManager.SfxVolume);
+            }
+            if (toxicBurstVfxPrefab != null && PoolManager.Instance != null)
+            {
+                PoolManager.Instance.Spawn(toxicBurstVfxPrefab, transform.position + Vector3.up * 1.15f, Quaternion.identity);
+            }
+            var imp = FindFirstObjectByType<Unity.Cinemachine.CinemachineImpulseSource>();
+            if (imp != null) imp.GenerateImpulseWithForce(0.28f);
+        }
+
+        public void TriggerRunnerHeavyHitFeedback()
+        {
+            if (_audioSource != null)
+            {
+                _audioSource.pitch = UnityEngine.Random.Range(0.86f, 0.98f);
+                _audioSource.PlayOneShot(ProceduralSfx.GetRunnerHeavyHit(), 0.95f * SaveManager.SfxVolume);
+            }
+            var imp = FindFirstObjectByType<Unity.Cinemachine.CinemachineImpulseSource>();
+            if (imp != null) imp.GenerateImpulseWithForce(0.24f);
         }
 
         public void MoveAgentDirect(Vector3 worldDisplacement)
@@ -486,7 +540,7 @@ namespace SilentSemester.Enemies
         public void ForceChasePlayer()
         {
             if (IsDead || enemyData == null) return;
-            FSM.ChangeState(enemyData.archetype == EnemyArchetype.Screamer ? (IEnemyState)ScreamState : ChaseState);
+            FSM.ChangeState(ChaseState);
         }
 
         public void DamagePlayer(float amount)

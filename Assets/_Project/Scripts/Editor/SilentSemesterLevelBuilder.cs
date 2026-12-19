@@ -50,16 +50,16 @@ namespace SilentSemester.EditorTools
 
         private static readonly LevelMapSpec[] AllLevelSpecs =
         {
-            new LevelMapSpec { LevelNumber = 1,  SceneName = "Level_01_HostelCorridor", AmbientHex = "#1E2A40", FogHex = "#0B101B", FogDensity = 0.022f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 2,  SceneName = "Level_02_HostelLockdown", AmbientHex = "#2A1C22", FogHex = "#140B10", FogDensity = 0.025f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 3,  SceneName = "Level_03_Cafeteria",      AmbientHex = "#222C3D", FogHex = "#0D121D", FogDensity = 0.022f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 4,  SceneName = "Level_04_CafeteriaRush",  AmbientHex = "#29231B", FogHex = "#13100B", FogDensity = 0.024f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 5,  SceneName = "Level_05_Library",        AmbientHex = "#1B2438", FogHex = "#0A0F1A", FogDensity = 0.024f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 6,  SceneName = "Level_06_LibraryArchive", AmbientHex = "#171934", FogHex = "#090A18", FogDensity = 0.027f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 7,  SceneName = "Level_07_ComputerLab",    AmbientHex = "#16253A", FogHex = "#09111C", FogDensity = 0.023f, PlaceFuses = true  },
-            new LevelMapSpec { LevelNumber = 8,  SceneName = "Level_08_ServerWing",     AmbientHex = "#112838", FogHex = "#07131C", FogDensity = 0.026f, PlaceFuses = true  },
-            new LevelMapSpec { LevelNumber = 9,  SceneName = "Level_09_AuditoriumHall", AmbientHex = "#261B2E", FogHex = "#110B16", FogDensity = 0.023f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 10, SceneName = "Level_10_ProctorBoss",    AmbientHex = "#241A33", FogHex = "#0F0A18", FogDensity = 0.020f, PlaceFuses = false }
+            new LevelMapSpec { LevelNumber = 1,  SceneName = "Level_01_HostelCorridor", AmbientHex = "#111826", FogHex = "#070B12", FogDensity = 0.027f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 2,  SceneName = "Level_02_HostelLockdown", AmbientHex = "#180F16", FogHex = "#0C070B", FogDensity = 0.029f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 3,  SceneName = "Level_03_Cafeteria",      AmbientHex = "#131B26", FogHex = "#080C13", FogDensity = 0.025f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 4,  SceneName = "Level_04_CafeteriaRush",  AmbientHex = "#18130E", FogHex = "#0C0907", FogDensity = 0.027f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 5,  SceneName = "Level_05_Library",        AmbientHex = "#0E1422", FogHex = "#060A12", FogDensity = 0.028f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 6,  SceneName = "Level_06_LibraryArchive", AmbientHex = "#0D0F20", FogHex = "#060713", FogDensity = 0.030f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 7,  SceneName = "Level_07_ComputerLab",    AmbientHex = "#0B1524", FogHex = "#060B15", FogDensity = 0.026f, PlaceFuses = true  },
+            new LevelMapSpec { LevelNumber = 8,  SceneName = "Level_08_ServerWing",     AmbientHex = "#091722", FogHex = "#040B13", FogDensity = 0.029f, PlaceFuses = true  },
+            new LevelMapSpec { LevelNumber = 9,  SceneName = "Level_09_AuditoriumHall", AmbientHex = "#16101E", FogHex = "#0A070F", FogDensity = 0.026f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 10, SceneName = "Level_10_ProctorBoss",    AmbientHex = "#140E1E", FogHex = "#090610", FogDensity = 0.021f, PlaceFuses = false }
         };
 
         private static readonly Quaternion FbxYFix = Quaternion.Euler(0f, 180f, 0f);
@@ -142,16 +142,9 @@ namespace SilentSemester.EditorTools
                 CollectFloorBoundsRecursive(child, floorTiles, ref overallFloorBounds, ref hasFloor);
             }
 
-            // Disable punctual shadows on all ceiling/env lights (zero URP shadow-atlas warnings, crisp FPS!)
-            foreach (var l in area.GetComponentsInChildren<Light>(true))
-            {
-                l.shadows = LightShadows.None;
-                if (l.gameObject.name.Contains("Fluorescent"))
-                {
-                    l.intensity = 4.2f;
-                    l.range = 9.5f;
-                }
-            }
+            // Apply realistic CoD-style per-level interior lighting, flickering fluorescents,
+            // theme accent lights, moonlight window spills, and URP ReflectionProbe (ZERO punctual shadows!)
+            ApplyRealisticCampusLighting(spec.LevelNumber, area.transform, overallFloorBounds);
 
             // Locate Emergency Exit sign (if placed) so Exit doors and Exit trigger align with it!
             Vector3? exitSignPos = FindEmergencyExitSignPosition(area.transform);
@@ -403,8 +396,8 @@ namespace SilentSemester.EditorTools
                 player.transform.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
             SetupFpsCamera(player);
 
-            // 9. Gameplay Props (UpgradeStation flush against clean wall, QuietZone, ExitZone, Medkit, Ammo, Fuses)
-            PlaceGameplayProps(stationPos, stationRot, quietPos, exitPos, mainCluster, playerSpawn, spec.PlaceFuses);
+            // 9. Gameplay Props (UpgradeStation flush against clean wall, QuietZone, ExitZone, Medkit, Ammo, Fuses, Clues)
+            PlaceGameplayProps(spec.LevelNumber, stationPos, stationRot, quietPos, exitPos, mainCluster, playerSpawn, spec.PlaceFuses);
             GroundAllSceneMedkits();
 
             // 9b. Atmospheric Nighttime Campus Exterior Diorama (dark asphalt road, trees, streetlamps & moon
@@ -439,13 +432,37 @@ namespace SilentSemester.EditorTools
             // Main 16m x 4m Hostel Corridor (X=[-16..0], Z=[-4..0])
             InstantiateLayoutJson("Layout_HostelCorridor.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
 
+            // Remove the obvious corridor-end Emergency Exit sign so the corridor-end double doors
+            // become a believable LOCKED DECOY door — the real exit is hidden inside Dorm 105 SW!
+            var oldSigns = new List<GameObject>();
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name.Contains("PF_SM_Sign_EmergencyExit")) oldSigns.Add(t.gameObject);
+            foreach (var s in oldSigns) Object.DestroyImmediate(s);
+
             // Attach ALL 5 REAL furnished Hostel Dorm Rooms behind ALL 5 corridor doors
             // so EVERY dorm door in Level 1 opens into a real bedroom!
             InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(0f, 0f, -4f), 0f, skipSharedNorthDoor: true);      // Dorm 101 South-East (-2, -4)
             InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-8f, 0f, -4f), 0f, skipSharedNorthDoor: true);     // Dorm 103 South-Mid  (-10, -4)
-            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-12f, 0f, -4f), 0f, skipSharedNorthDoor: true);    // Dorm 105 South-West (-14, -4 / Door 214)
+            InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-12f, 0f, -4f), 0f, skipSharedNorthDoor: true);    // Dorm 105 South-West (-14, -4) -> HIDDEN EXIT!
             InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-4f, 0f, 0f), 180f, skipSharedNorthDoor: true);    // Dorm 102 North-East (-2, 0)
             InstantiateLayoutJson("Layout_HostelRoom.json", root, new Vector3(-12f, 0f, 0f), 180f, skipSharedNorthDoor: true);   // Dorm 104 North-West (-10, 0)
+
+            // Replace Dorm 105 SW's outer South wall (-14, -8) with the hidden Emergency Exit double doors!
+            var dormExitRem = new List<GameObject>();
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.Contains("PF_MOD_Wall_4m_") && !t.name.Contains("PF_MOD_Window_4m_")) continue;
+                var wb = GetHierarchyBounds(t);
+                if (Vector2.Distance(new Vector2(wb.center.x, wb.center.z), new Vector2(-14f, -8f)) <= 0.95f)
+                    dormExitRem.Add(t.gameObject);
+            }
+            foreach (var w in dormExitRem) Object.DestroyImmediate(w);
+
+            PlaceEnvPiece(root, "MOD_Wall_4m_DoubleDoor", new Vector3(-12f, 0f, -8f), 0f);
+            PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-12f, 0f, -8f), 0f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-13.05f, 0f, -8f), 0f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-14.96f, 0f, -8f), 0f);
+            PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-14.0f, 0f, -7.86f), 0f);
         }
 
         private static void BuildMap02_HostelEastWingLShape(Transform root)
@@ -546,18 +563,21 @@ namespace SilentSemester.EditorTools
             PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-7.4f, 0f, 2.6f), 90f);
             PlaceProp(root, "SM_TrashBin", new Vector3(-7.5f, 0f, 0.7f), 0f);
 
-            // Replace plain South-West wall (-12, -4) with a proper double-doorway + physical Emergency Exit double doors!
+            // Replace plain South-West wall (-12, -4) or leave solid; HIDE the Emergency Exit inside a newly
+            // attached South-West Kitchen Loading Alcove (-2, -2) behind a swinging interior door at (-10, -8)!
+            AttachJsonSideRoom(root, new Vector2Int(-2, -2), Vector2Int.up, "MOD_Floor_4m_Concrete", false, "Cafeteria");
+
             var exitWallRem = new List<GameObject>();
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
-                if (t.name.Contains("PF_MOD_Wall_4m_Plain") && Vector2.Distance(new Vector2(GetHierarchyBounds(t).center.x, GetHierarchyBounds(t).center.z), new Vector2(-12f, -6f)) < 0.9f)
+                if (t.name.Contains("PF_MOD_Wall_4m_Plain") && Vector2.Distance(new Vector2(GetHierarchyBounds(t).center.x, GetHierarchyBounds(t).center.z), new Vector2(-10f, -12f)) < 0.9f)
                     exitWallRem.Add(t.gameObject);
             foreach (var w in exitWallRem) Object.DestroyImmediate(w);
 
-            PlaceEnvPiece(root, "MOD_Wall_4m_DoubleDoor", new Vector3(-12f, 0f, -4f), -90f);
-            PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-12f, 0f, -4f), -90f);
-            PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-12f, 0f, -5.05f), -90f);
-            PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-12f, 0f, -6.96f), -90f);
-            PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -6.0f), 90f);
+            PlaceEnvPiece(root, "MOD_Wall_4m_DoubleDoor", new Vector3(-8f, 0f, -12f), 0f);
+            PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-8f, 0f, -12f), 0f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-9.05f, 0f, -12f), 0f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-10.96f, 0f, -12f), 0f);
+            PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-10.0f, 0f, -11.86f), 0f);
 
             // Attach 4 richly furnished Cafeteria side rooms (Pantry, Kitchen, Storage, Service)!
             AttachJsonSideRoom(root, new Vector2Int(-2, 1), Vector2Int.down, "MOD_Floor_4m_Concrete",    false, "Cafeteria");
@@ -600,8 +620,9 @@ namespace SilentSemester.EditorTools
                 (new Vector2Int(-2, -1), new Vector2Int(-3, -1))
             };
 
+            // Hidden inside the North-West Loading Annex Room (-4, 1) behind the Warehouse divider & Annex door!
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_CeramicTile", floorOverride, interiorDoors,
-                exitTile: new Vector2Int(-4, -1), exitDir: Vector2Int.left, solidDividers: solidDividers);
+                exitTile: new Vector2Int(-4, 1), exitDir: Vector2Int.up, solidDividers: solidDividers);
 
             // Kitchen & Serving Area props (X=[-12..0], Z=[-8..0])
             PlaceProp(root, "SM_Counter_Serving", new Vector3(-2.5f, 0f, -3.8f), 0f);
@@ -654,8 +675,9 @@ namespace SilentSemester.EditorTools
                 (new Vector2Int(0, -1),  new Vector2Int(1, -1),  false)
             };
 
+            // Hidden inside the South-West Secret Archive Vault (-3, -3) behind the vault doorway!
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_Carpet", floorOverride, interiorDoors,
-                exitTile: new Vector2Int(-4, -2), exitDir: Vector2Int.left);
+                exitTile: new Vector2Int(-3, -3), exitDir: Vector2Int.down);
 
             // Wide breathable reading aisles & library furniture across the 20m x 12m Main Hall!
             PlaceProp(root, "MOD_Column_Square", new Vector3(-8.0f, 0f, -4.0f), 0f);
@@ -702,6 +724,7 @@ namespace SilentSemester.EditorTools
 
             tiles.Add(new Vector2Int(-1, 1));
             tiles.Add(new Vector2Int(-3, 1));
+            tiles.Add(new Vector2Int(-4, 1)); floorOverride[new Vector2Int(-4, 1)] = "MOD_Floor_4m_StageWood";
             tiles.Add(new Vector2Int(1, -1));
 
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
@@ -709,16 +732,19 @@ namespace SilentSemester.EditorTools
                 (new Vector2Int(-3, -1), new Vector2Int(-4, -1), false),
                 (new Vector2Int(-1, 0),  new Vector2Int(-1, 1),  false),
                 (new Vector2Int(-3, 0),  new Vector2Int(-3, 1),  false),
+                (new Vector2Int(-4, 0),  new Vector2Int(-4, 1),  false),
                 (new Vector2Int(0, -1),  new Vector2Int(1, -1),  false)
             };
             var solidDividers = new List<(Vector2Int a, Vector2Int b)>
             {
                 (new Vector2Int(-3, 0),  new Vector2Int(-4, 0)),
-                (new Vector2Int(-3, -2), new Vector2Int(-4, -2))
+                (new Vector2Int(-3, -2), new Vector2Int(-4, -2)),
+                (new Vector2Int(-3, 1),  new Vector2Int(-4, 1))
             };
 
+            // Hidden inside the North-West Rare Manuscripts Annex (-4, 1) reached ONLY through the Private Reading Vault!
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_Carpet", floorOverride, interiorDoors,
-                exitTile: new Vector2Int(-4, -2), exitDir: Vector2Int.left, solidDividers: solidDividers);
+                exitTile: new Vector2Int(-4, 1), exitDir: Vector2Int.left, solidDividers: solidDividers);
 
             // Bookshelf Labyrinth rows across the 16m x 12m Main Archive (X=[-16..0], Z=[-12..0])
             PlaceProp(root, "SM_Bookshelf", new Vector3(-3.5f, 0f, -2.5f), 0f);
@@ -744,6 +770,7 @@ namespace SilentSemester.EditorTools
 
             FurnishRoomByTheme(root, new Vector3(-6f, 0f, 2f),  Vector2Int.down, "Library");
             FurnishRoomByTheme(root, new Vector3(-14f, 0f, 2f), Vector2Int.down, "Library");
+            FurnishRoomByTheme(root, new Vector3(-18f, 0f, 2f), Vector2Int.down, "Library");
             FurnishRoomByTheme(root, new Vector3(2f, 0f, -6f),  Vector2Int.left, "Library");
         }
 
@@ -781,8 +808,9 @@ namespace SilentSemester.EditorTools
                 (new Vector2Int(-1, -1), new Vector2Int(-2, -1))
             };
 
+            // Hidden inside the South-West Server Storage Room (-2, -3) behind the Network Lab & Storage doors!
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_Carpet", floorOverride, interiorDoors,
-                exitTile: new Vector2Int(-3, -2), exitDir: Vector2Int.left, solidDividers: solidDividers);
+                exitTile: new Vector2Int(-2, -3), exitDir: Vector2Int.down, solidDividers: solidDividers);
 
             // East Main Computer Lab Workstations (clean rows with wide walkable lanes!)
             PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-3.0f, 0f, -2.4f), 0f);
@@ -823,6 +851,7 @@ namespace SilentSemester.EditorTools
 
             tiles.Add(new Vector2Int(-2, 1));
             tiles.Add(new Vector2Int(-1, -3));
+            tiles.Add(new Vector2Int(-4, -3)); // South-West Cold Backup Chamber -> HIDDEN EXIT!
             tiles.Add(new Vector2Int(1, 0));
 
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
@@ -831,6 +860,7 @@ namespace SilentSemester.EditorTools
                 (new Vector2Int(-1, -2), new Vector2Int(-2, -2), false),
                 (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
                 (new Vector2Int(-1, -2), new Vector2Int(-1, -3), false),
+                (new Vector2Int(-4, -2), new Vector2Int(-4, -3), false),
                 (new Vector2Int(0, 0),   new Vector2Int(1, 0),   false)
             };
             var solidDividers = new List<(Vector2Int a, Vector2Int b)>
@@ -838,8 +868,9 @@ namespace SilentSemester.EditorTools
                 (new Vector2Int(-1, -1), new Vector2Int(-2, -1))
             };
 
+            // Hidden inside the South-West Cold Backup Chamber (-4, -3) behind the Twin Server Vault!
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_Concrete", null, interiorDoors,
-                exitTile: new Vector2Int(-4, -2), exitDir: Vector2Int.left, solidDividers: solidDividers);
+                exitTile: new Vector2Int(-4, -3), exitDir: Vector2Int.down, solidDividers: solidDividers);
 
             // Chamber 1: Monitoring Center (X=[-8..0], Z=[-12..0])
             PlaceProp(root, "SM_Desk_ComputerLab", new Vector3(-3.0f, 0f, -2.4f), 0f);
@@ -862,6 +893,7 @@ namespace SilentSemester.EditorTools
 
             FurnishRoomByTheme(root, new Vector3(-10f, 0f, 2f),   Vector2Int.down, "ComputerLab");
             FurnishRoomByTheme(root, new Vector3(-6f, 0f, -14f),  Vector2Int.up,   "ComputerLab");
+            FurnishRoomByTheme(root, new Vector3(-18f, 0f, -14f), Vector2Int.up,   "ComputerLab");
             FurnishRoomByTheme(root, new Vector3(2f, 0f, -2f),    Vector2Int.left, "ComputerLab");
         }
 
@@ -881,6 +913,7 @@ namespace SilentSemester.EditorTools
             }
 
             tiles.Add(new Vector2Int(-2, 1));  floorOverride[new Vector2Int(-2, 1)] = "MOD_Floor_4m_StageWood";
+            tiles.Add(new Vector2Int(-4, 1));  floorOverride[new Vector2Int(-4, 1)] = "MOD_Floor_4m_StageWood";
             tiles.Add(new Vector2Int(-2, -3)); floorOverride[new Vector2Int(-2, -3)] = "MOD_Floor_4m_StageWood";
             tiles.Add(new Vector2Int(1, 0));   floorOverride[new Vector2Int(1, 0)] = "MOD_Floor_4m_CeramicTile";
 
@@ -889,6 +922,7 @@ namespace SilentSemester.EditorTools
                 (new Vector2Int(-1, 0),  new Vector2Int(-2, 0),  true),
                 (new Vector2Int(-1, -2), new Vector2Int(-2, -2), false),
                 (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
+                (new Vector2Int(-4, 0),  new Vector2Int(-4, 1),  false),
                 (new Vector2Int(-2, -2), new Vector2Int(-2, -3), false),
                 (new Vector2Int(0, 0),   new Vector2Int(1, 0),   false)
             };
@@ -897,8 +931,9 @@ namespace SilentSemester.EditorTools
                 (new Vector2Int(-1, -1), new Vector2Int(-2, -1))
             };
 
+            // Hidden inside the North-West Prop Storage Stairwell (-4, 1) behind the Backstage Wing!
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_CeramicTile", floorOverride, interiorDoors,
-                exitTile: new Vector2Int(-4, -2), exitDir: Vector2Int.left, solidDividers: solidDividers);
+                exitTile: new Vector2Int(-4, 1), exitDir: Vector2Int.up, solidDividers: solidDividers);
 
             // Grand Foyer (X=[-8..0], Z=[-12..0])
             PlaceProp(root, "MOD_Column_Square", new Vector3(-4.0f, 0f, -4.0f), 0f);
@@ -919,6 +954,7 @@ namespace SilentSemester.EditorTools
             PlaceProp(root, "SM_FireExtinguisher", new Vector3(-19.85f, 0f, -4.0f), 90f);
 
             FurnishRoomByTheme(root, new Vector3(-10f, 0f, 2f),   Vector2Int.down, "Auditorium");
+            FurnishRoomByTheme(root, new Vector3(-18f, 0f, 2f),   Vector2Int.down, "Auditorium");
             FurnishRoomByTheme(root, new Vector3(-10f, 0f, -14f), Vector2Int.up,   "Auditorium");
             FurnishRoomByTheme(root, new Vector3(2f, 0f, -2f),    Vector2Int.left, "Auditorium");
         }
@@ -933,25 +969,25 @@ namespace SilentSemester.EditorTools
                 if (t.name.Contains("PF_SM_Sign_EmergencyExit")) oldSigns.Add(t.gameObject);
             foreach (var s in oldSigns) Object.DestroyImmediate(s);
 
-            // Replace plain West-South wall (-12, -8) with a proper double-doorway + physical Emergency Exit double doors!
-            var audExitWallRem = new List<GameObject>();
-            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
-                if (t.name.Contains("PF_MOD_Wall_4m_Plain") && Vector2.Distance(new Vector2(GetHierarchyBounds(t).center.x, GetHierarchyBounds(t).center.z), new Vector2(-12f, -10f)) < 0.9f)
-                    audExitWallRem.Add(t.gameObject);
-            foreach (var w in audExitWallRem) Object.DestroyImmediate(w);
-
-            PlaceEnvPiece(root, "MOD_Wall_4m_DoubleDoor", new Vector3(-12f, 0f, -8f), -90f);
-            PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-12f, 0f, -8f), -90f);
-            PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-12f, 0f, -9.05f), -90f);
-            PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-12f, 0f, -10.96f), -90f);
-            PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -10.0f), 90f);
-
             // Attach 4 richly furnished Auditorium side/backstage/lobby spawn rooms + Safe East Entry Prep Room (1, -1)!
             AttachJsonSideRoom(root, new Vector2Int(0, 1),   Vector2Int.down, "MOD_Floor_4m_StageWood", false, "Auditorium");
             AttachJsonSideRoom(root, new Vector2Int(-1, 1),  Vector2Int.down, "MOD_Floor_4m_Carpet",    true,  "Auditorium");
-            AttachJsonSideRoom(root, new Vector2Int(-2, -3), Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "Auditorium");
+            AttachJsonSideRoom(root, new Vector2Int(-2, -3), Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "Auditorium"); // SW Backstage Escape Room -> HIDDEN EXIT!
             AttachJsonSideRoom(root, new Vector2Int(0, -3),  Vector2Int.up,   "MOD_Floor_4m_StageWood", false, "Auditorium");
             AttachJsonSideRoom(root, new Vector2Int(1, -1),  Vector2Int.left, "MOD_Floor_4m_StageWood", true,  "Auditorium");
+
+            // Hide Level 10's Emergency Exit inside the South-West Backstage Escape Room (-2, -3) on its West wall (-12, -14)!
+            var audExitWallRem = new List<GameObject>();
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name.Contains("PF_MOD_Wall_4m_Plain") && Vector2.Distance(new Vector2(GetHierarchyBounds(t).center.x, GetHierarchyBounds(t).center.z), new Vector2(-12f, -14f)) < 0.9f)
+                    audExitWallRem.Add(t.gameObject);
+            foreach (var w in audExitWallRem) Object.DestroyImmediate(w);
+
+            PlaceEnvPiece(root, "MOD_Wall_4m_DoubleDoor", new Vector3(-12f, 0f, -12f), -90f);
+            PlaceEnvPiece(root, "MOD_DoorFrame_Double", new Vector3(-12f, 0f, -12f), -90f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_L", new Vector3(-12f, 0f, -13.05f), -90f);
+            PlaceEnvPiece(root, "SM_Door_Double_Leaf_R", new Vector3(-12f, 0f, -14.96f), -90f);
+            PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -14.0f), 90f);
         }
 
         /// <summary>
@@ -1600,10 +1636,10 @@ namespace SilentSemester.EditorTools
             var dirLight = GameObject.Find("Directional Light");
             if (dirLight != null)
             {
-                dirLight.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
+                dirLight.transform.rotation = Quaternion.Euler(42f, -38f, 0f);
                 var dl = dirLight.GetComponent<Light>();
-                ColorUtility.TryParseHtmlString("#7FA1D9", out var moonCol);
-                dl.color = moonCol; dl.intensity = 0.36f;
+                ColorUtility.TryParseHtmlString("#7EA6E6", out var moonCol);
+                dl.color = moonCol; dl.intensity = 0.24f;
             }
 
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/_Project/Art/Materials/Volume_NightCampus.asset");
@@ -1612,6 +1648,216 @@ namespace SilentSemester.EditorTools
                 var volGo = new GameObject("Global Volume");
                 var vol = volGo.AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = profile;
             }
+        }
+
+        /// <summary>
+        /// Realistic CoD Zombies / Black Ops campus lighting pass for each of the 10 levels:
+        /// - Distinct color temperatures & intensities per campus wing (Hostel, Cafeteria, Library, Lab, Server, Auditorium)
+        /// - Failing fluorescent flickers via SSLightFlicker
+        /// - Theme accent lights (desk lamps, cyan PC monitors, cold server LEDs, emergency red beacons, stage spots)
+        /// - Moonlight leaking through campus windows (MoonSpill_Light)
+        /// - Box-projected URP ReflectionProbe for realistic PBR floor/metal/weapon response
+        /// - Strictly LightShadows.None on all decorative/punctual lights (ZERO URP shadow-atlas warnings!)
+        /// </summary>
+        private static void ApplyRealisticCampusLighting(int levelNumber, Transform areaRoot, Bounds buildingBounds)
+        {
+            // Determine this level's fluorescent base palette & intensity range
+            Color fluoColor = new Color(0.86f, 0.91f, 1.0f);
+            float baseInt = 2.4f;
+            float baseRange = 8.4f;
+            float flickerProb = 0.24f;
+
+            switch (levelNumber)
+            {
+                case 1: // Hostel Corridor: weak aged warm-sickly dorm fluorescents + dim bulbs
+                    ColorUtility.TryParseHtmlString("#FFE2B8", out fluoColor);
+                    baseInt = 2.15f; baseRange = 7.8f; flickerProb = 0.30f;
+                    break;
+                case 2: // Hostel Lockdown: cold institutional white + crimson lockdown beacons
+                    ColorUtility.TryParseHtmlString("#D4DDF0", out fluoColor);
+                    baseInt = 2.05f; baseRange = 7.6f; flickerProb = 0.34f;
+                    break;
+                case 3: // Cafeteria: pale institutional fluorescents + darker pantry/kitchen corners
+                    ColorUtility.TryParseHtmlString("#E3EEFF", out fluoColor);
+                    baseInt = 2.35f; baseRange = 8.5f; flickerProb = 0.22f;
+                    break;
+                case 4: // Cafeteria Rush: warm sodium kitchen & shadowy concrete warehouse
+                    ColorUtility.TryParseHtmlString("#FFD3A3", out fluoColor);
+                    baseInt = 2.25f; baseRange = 8.2f; flickerProb = 0.28f;
+                    break;
+                case 5: // Silent Library: low overhead light so desk reading lamps dominate & bookshelves cast dark pockets
+                    ColorUtility.TryParseHtmlString("#C4D4EB", out fluoColor);
+                    baseInt = 1.65f; baseRange = 7.6f; flickerProb = 0.24f;
+                    break;
+                case 6: // Library Archive Maze: deep dusty indigo shadows & sparse flickering tubes
+                    ColorUtility.TryParseHtmlString("#B7C8E6", out fluoColor);
+                    baseInt = 1.55f; baseRange = 7.4f; flickerProb = 0.34f;
+                    break;
+                case 7: // Computer Lab: dim cool overhead tubes contrasting with glowing cyan PC monitors
+                    ColorUtility.TryParseHtmlString("#C5DCFF", out fluoColor);
+                    baseInt = 1.85f; baseRange = 8.0f; flickerProb = 0.24f;
+                    break;
+                case 8: // Server Wing: cold cryogenic teal overheads + blinking server LED accents
+                    ColorUtility.TryParseHtmlString("#9CE3FF", out fluoColor);
+                    baseInt = 1.70f; baseRange = 7.8f; flickerProb = 0.32f;
+                    break;
+                case 9: // Auditorium Foyer & Backstage: warm foyer sconces & moody backstage shadows
+                    ColorUtility.TryParseHtmlString("#FFC994", out fluoColor);
+                    baseInt = 2.10f; baseRange = 8.2f; flickerProb = 0.26f;
+                    break;
+                case 10: // Proctor Boss Arena: shadowy seating perimeter + dramatic warm-gold/crimson stage spots
+                    ColorUtility.TryParseHtmlString("#D9C8EE", out fluoColor);
+                    baseInt = 1.75f; baseRange = 8.8f; flickerProb = 0.18f;
+                    break;
+            }
+
+            int fluoIdx = 0;
+            int flickerCount = 0;
+            foreach (var l in areaRoot.GetComponentsInChildren<Light>(true))
+            {
+                l.shadows = LightShadows.None;
+                string n = l.gameObject.name;
+                string pn = l.transform.parent != null ? l.transform.parent.name : "";
+
+                if (n.Contains("Fluorescent") || pn.Contains("Fluorescent"))
+                {
+                    bool isBroken = n.Contains("Broken") || pn.Contains("Broken");
+                    // Alternate slightly brighter/dimmer pools so corridors have natural light-and-shadow contrast
+                    float poolScale = isBroken ? 0.58f : ((fluoIdx % 3 == 0) ? 1.15f : (fluoIdx % 3 == 1 ? 0.85f : 0.72f));
+                    l.color = fluoColor;
+                    l.intensity = baseInt * poolScale;
+                    l.range = baseRange * (isBroken ? 0.80f : 1.0f);
+
+                    if ((isBroken || (fluoIdx % 4 == 2 && flickerCount < 3)) && flickerCount < 4)
+                    {
+                        var fl = l.GetComponent<SSLightFlicker>() ?? l.gameObject.AddComponent<SSLightFlicker>();
+                        fl.minIntensity = l.intensity * 0.12f;
+                        fl.maxIntensity = l.intensity;
+                        fl.flickerChance = isBroken ? 0.32f : flickerProb;
+                        flickerCount++;
+                    }
+                    fluoIdx++;
+                }
+                else if (n.Contains("Lamp") || pn.Contains("Lamp_Desk"))
+                {
+                    // Rich warm/emerald desk reading lamps (especially iconic in Levels 5 & 6 Library!)
+                    l.color = (levelNumber == 5 || levelNumber == 6) ? new Color(1.0f, 0.76f, 0.42f) : new Color(1.0f, 0.82f, 0.56f);
+                    l.intensity = (levelNumber == 5 || levelNumber == 6) ? 2.5f : 1.9f;
+                    l.range = 5.4f;
+                }
+            }
+
+            var lightRoot = new GameObject("Level_AtmosphericLighting");
+            lightRoot.transform.SetParent(areaRoot, false);
+
+            void AddAccentLight(string name, Vector3 pos, string hex, float intensity, float range, bool flicker = false, float fChance = 0.18f)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(lightRoot.transform, false);
+                go.transform.position = pos;
+                var l = go.AddComponent<Light>();
+                l.type = LightType.Point;
+                ColorUtility.TryParseHtmlString(hex, out var col);
+                l.color = col;
+                l.intensity = intensity;
+                l.range = range;
+                l.shadows = LightShadows.None;
+                if (flicker)
+                {
+                    var fl = go.AddComponent<SSLightFlicker>();
+                    fl.minIntensity = intensity * 0.15f;
+                    fl.maxIntensity = intensity;
+                    fl.flickerChance = fChance;
+                }
+            }
+
+            // 1. Subtle Moonlight leaking through perimeter windows (capped at 6 per level for smooth FPS)
+            int moonCount = 0;
+            foreach (Transform t in areaRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (moonCount >= 6) break;
+                if (!t.name.Contains("PF_MOD_Window_4m_Insert")) continue;
+                var wb = GetHierarchyBounds(t);
+                Vector3 toCenter = buildingBounds.center - wb.center;
+                toCenter.y = 0f;
+                Vector3 inward = toCenter.sqrMagnitude > 0.01f ? toCenter.normalized : Vector3.zero;
+                Vector3 spillPos = new Vector3(wb.center.x, 1.85f, wb.center.z) + inward * 1.15f;
+                AddAccentLight($"MoonSpill_Light_{++moonCount}", spillPos, "#7CA8FF", 1.55f, 5.8f);
+            }
+
+            // 2. Theme-specific hero lights matching each campus wing
+            switch (levelNumber)
+            {
+                case 1: // Hostel: weak warm bedside glow + eerie corridor end red emergency lamp
+                    AddAccentLight("Accent_Dorm101Warm", new Vector3(-2.0f, 1.9f, -5.8f), "#FFB973", 1.7f, 5.0f);
+                    AddAccentLight("EmergencyLamp_WestDecoy", new Vector3(-15.2f, 2.4f, -2.0f), "#FF322E", 2.1f, 5.6f, flicker: true, fChance: 0.22f);
+                    break;
+                case 2: // Hostel Lockdown: tense crimson lockdown warning lights down main wing & cross-wing
+                    AddAccentLight("EmergencyLamp_LockdownMid", new Vector3(-10.0f, 2.55f, -4.0f), "#FF2B2B", 2.4f, 6.8f, flicker: true, fChance: 0.20f);
+                    AddAccentLight("EmergencyLamp_CrossWing", new Vector3(-18.0f, 2.55f, -11.5f), "#FF3824", 2.6f, 6.5f);
+                    AddAccentLight("Accent_LoungeWarm", new Vector3(-4.5f, 2.2f, -4.0f), "#FFC785", 1.6f, 5.5f);
+                    break;
+                case 3: // Cafeteria: dining table overhead contrast + emergency red kitchen beacon
+                    AddAccentLight("Accent_DiningWarm", new Vector3(-6.0f, 2.4f, -4.2f), "#FFE6C2", 2.1f, 6.8f);
+                    AddAccentLight("EmergencyLamp_KitchenRed", new Vector3(-10.5f, 2.5f, -6.5f), "#FF3E29", 2.2f, 5.8f, flicker: true, fChance: 0.16f);
+                    break;
+                case 4: // Cafeteria Rush: warm kitchen serving glow + cold/amber storage emergency lamp
+                    AddAccentLight("Accent_ServingWarm", new Vector3(-4.5f, 2.3f, -3.6f), "#FFC57A", 2.3f, 6.6f);
+                    AddAccentLight("EmergencyLamp_WarehouseAmber", new Vector3(-15.5f, 2.6f, -4.0f), "#FF7A24", 2.4f, 6.8f, flicker: true, fChance: 0.22f);
+                    break;
+                case 5: // Silent Library: iconic emerald/amber reading table glows between dark bookshelves!
+                    AddAccentLight("Accent_ReadingLamp_1", new Vector3(-4.0f, 1.45f, -2.2f), "#FFBE6B", 2.3f, 5.2f);
+                    AddAccentLight("Accent_ReadingLamp_2", new Vector3(-4.0f, 1.45f, -9.6f), "#5CE094", 2.1f, 5.2f);
+                    AddAccentLight("Accent_ReadingLamp_3", new Vector3(-10.5f, 1.45f, -5.8f), "#FFBE6B", 2.4f, 5.6f);
+                    AddAccentLight("Accent_ReadingLamp_4", new Vector3(-15.5f, 1.45f, -9.8f), "#5CE094", 2.1f, 5.2f);
+                    break;
+                case 6: // Library Archive Maze: isolated warm reading lamps + eerie archive blue spill
+                    AddAccentLight("Accent_ArchiveLamp_1", new Vector3(-9.5f, 1.45f, -9.6f), "#FFB966", 2.5f, 5.8f);
+                    AddAccentLight("Accent_VaultLamp", new Vector3(-18.0f, 1.45f, -2.2f), "#5EE094", 2.3f, 5.6f);
+                    AddAccentLight("EmergencyLamp_ArchiveRed", new Vector3(-15.5f, 2.55f, -6.0f), "#FF3C2B", 2.0f, 5.5f, flicker: true, fChance: 0.20f);
+                    break;
+                case 7: // Computer Lab: signature cool cyan PC monitor glow pools across workstations!
+                    AddAccentLight("Accent_MonitorGlow_1", new Vector3(-3.0f, 1.35f, -2.8f), "#3BB8FF", 2.3f, 5.2f);
+                    AddAccentLight("Accent_MonitorGlow_2", new Vector3(-5.8f, 1.35f, -2.8f), "#3BB8FF", 2.2f, 5.2f);
+                    AddAccentLight("Accent_MonitorGlow_3", new Vector3(-3.2f, 1.35f, -8.8f), "#4AC8FF", 2.2f, 5.2f);
+                    AddAccentLight("Accent_MonitorGlow_4", new Vector3(-11.2f, 1.35f, -4.5f), "#2FA8FF", 2.4f, 5.8f);
+                    AddAccentLight("EmergencyLamp_LabFault", new Vector3(-14.5f, 2.55f, -2.2f), "#FF3232", 2.0f, 5.2f, flicker: true, fChance: 0.25f);
+                    break;
+                case 8: // Server Wing: cold cryogenic cyan server rack glow + crimson fault LEDs!
+                    AddAccentLight("Accent_ServerLED_1", new Vector3(-3.0f, 1.45f, -2.8f), "#38C8FF", 2.2f, 5.4f);
+                    AddAccentLight("Accent_ServerLED_2", new Vector3(-12.5f, 1.75f, -2.5f), "#1FD4FF", 2.5f, 6.2f);
+                    AddAccentLight("Accent_ServerLED_3", new Vector3(-12.5f, 1.75f, -6.5f), "#1FD4FF", 2.5f, 6.2f);
+                    AddAccentLight("EmergencyLamp_RackFault_1", new Vector3(-17.8f, 2.15f, -2.4f), "#FF2A38", 2.3f, 5.8f, flicker: true, fChance: 0.24f);
+                    AddAccentLight("EmergencyLamp_RackFault_2", new Vector3(-17.8f, 2.15f, -6.5f), "#FF2A38", 2.2f, 5.8f);
+                    break;
+                case 9: // Auditorium Foyer & Backstage: dramatic warm theatre foyer + crimson backstage work lights
+                    AddAccentLight("Accent_FoyerGold_1", new Vector3(-3.5f, 2.65f, -3.0f), "#FFBB6E", 2.8f, 7.2f);
+                    AddAccentLight("Accent_FoyerGold_2", new Vector3(-3.5f, 2.65f, -9.0f), "#FFBB6E", 2.6f, 7.0f);
+                    AddAccentLight("EmergencyLamp_BackstageRed", new Vector3(-14.0f, 2.60f, -5.8f), "#FF362E", 2.5f, 6.8f, flicker: true, fChance: 0.16f);
+                    break;
+                case 10: // Proctor Boss Arena: cinematic dramatic warm-gold & crimson overhead stage lighting!
+                    AddAccentLight("Accent_StageKey_Center", new Vector3(-6.0f, 3.3f, -6.0f), "#FFCC88", 4.2f, 11.5f);
+                    AddAccentLight("Accent_StageRim_North", new Vector3(-6.0f, 3.1f, -2.2f), "#FF5544", 3.0f, 9.0f);
+                    AddAccentLight("Accent_StageRim_South", new Vector3(-6.0f, 3.1f, -9.8f), "#6E9CFF", 2.6f, 8.8f);
+                    AddAccentLight("EmergencyLamp_ArenaWest", new Vector3(-10.8f, 2.5f, -6.0f), "#FF3030", 2.4f, 6.5f, flicker: true, fChance: 0.14f);
+                    break;
+            }
+
+            // 3. Box-projected URP ReflectionProbe so metallic doors, floors, lockers & FPS weapons reflect campus light!
+            var probeGo = new GameObject("Campus_ReflectionProbe");
+            probeGo.transform.SetParent(lightRoot.transform, false);
+            probeGo.transform.position = new Vector3(buildingBounds.center.x, 1.75f, buildingBounds.center.z);
+            var probe = probeGo.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            probe.resolution = 128;
+            probe.boxProjection = true;
+            probe.intensity = 0.78f;
+            probe.size = new Vector3(
+                Mathf.Max(14f, buildingBounds.size.x + 4f),
+                5.5f,
+                Mathf.Max(12f, buildingBounds.size.z + 4f));
         }
 
         private struct RoomSpawnSpec
@@ -1630,64 +1876,64 @@ namespace SilentSemester.EditorTools
 
             switch (levelNumber)
             {
-                case 1: // 4 non-player Hostel Dorm Rooms (Dorm 101 at (-2,-6) is player spawn!)
-                    specs.Add(new RoomSpawnSpec { RoomId = "Dorm_102_NE", RoomCenter = new Vector3(-2f, 0f, 2f),   DoorwayExit = new Vector3(-2f, 0f, -1.3f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Dorm_103_SM", RoomCenter = new Vector3(-10f, 0f, -6f), DoorwayExit = new Vector3(-10f, 0f, -2.7f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Dorm_104_NW", RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Dorm_105_SW", RoomCenter = new Vector3(-14f, 0f, -6f), DoorwayExit = new Vector3(-14f, 0f, -2.7f), BoundsSize = std });
+                case 1: // 3 non-player Hostel Dorm Rooms + Far West Corridor (Dorm 101 is player spawn, Dorm 105 SW is Hidden Exit!)
+                    specs.Add(new RoomSpawnSpec { RoomId = "Dorm_102_NE",        RoomCenter = new Vector3(-2f, 0f, 2f),   DoorwayExit = new Vector3(-2f, 0f, -1.3f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Dorm_103_SM",        RoomCenter = new Vector3(-10f, 0f, -6f), DoorwayExit = new Vector3(-10f, 0f, -2.7f), BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Dorm_104_NW",        RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Corridor_WestEnd",   RoomCenter = new Vector3(-14.5f, 0f, -2f), DoorwayExit = new Vector3(-11.5f, 0f, -2f), BoundsSize = std });
                     break;
-                case 2: // 3 Dorm Rooms + South Cross-Wing
+                case 2: // 3 Dorm Rooms + North-West Lounge (South Cross-Wing holds Hidden Exit!)
                     specs.Add(new RoomSpawnSpec { RoomId = "Dorm_A_SE",        RoomCenter = new Vector3(-2f, 0f, -10f),  DoorwayExit = new Vector3(-2f, 0f, -6.7f),  BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Dorm_B_SM",        RoomCenter = new Vector3(-10f, 0f, -10f), DoorwayExit = new Vector3(-10f, 0f, -6.7f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Dorm_C_NM",        RoomCenter = new Vector3(-10f, 0f, 2f),   DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "CrossWing_South",  RoomCenter = new Vector3(-18f, 0f, -10f), DoorwayExit = new Vector3(-18f, 0f, -6.7f), BoundsSize = new Vector3(3.8f, 3f, 7.6f) });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Lounge_FarNW",     RoomCenter = new Vector3(-18f, 0f, -2f),  DoorwayExit = new Vector3(-14.5f, 0f, -2f), BoundsSize = std });
                     break;
-                case 3: // 4 attached Cafeteria Pantry/Kitchen/Storage/Service side rooms (Staff Entry (-6,2) is player spawn!)
+                case 3: // 4 attached Cafeteria Pantry/Kitchen/Storage/Service side rooms (Staff Entry (-6,2) is spawn, SW Loading Alcove is Hidden Exit!)
                     specs.Add(new RoomSpawnSpec { RoomId = "Cafeteria_Pantry_NW",   RoomCenter = new Vector3(-10f, 0f, 2f), DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Cafeteria_Kitchen_NE",  RoomCenter = new Vector3(-2f, 0f, 2f),  DoorwayExit = new Vector3(-2f, 0f, -1.3f),  BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Cafeteria_Storage_SE",  RoomCenter = new Vector3(2f, 0f, -6f),  DoorwayExit = new Vector3(-1.3f, 0f, -6f),  BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Cafeteria_Service_NE",  RoomCenter = new Vector3(2f, 0f, -2f),  DoorwayExit = new Vector3(-1.3f, 0f, -2f),  BoundsSize = std });
                     break;
-                case 4: // 2 North Storage/Loading side rooms + 2 Storage Warehouse zones
+                case 4: // ColdStorage North + 3 Warehouse zones (NW Loading Annex (-18,2) holds Hidden Exit!)
                     specs.Add(new RoomSpawnSpec { RoomId = "ColdStorage_North",   RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f), BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "LoadingAnnex_North",  RoomCenter = new Vector3(-18f, 0f, 2f),  DoorwayExit = new Vector3(-18f, 0f, -1.3f), BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Warehouse_MidSouth",  RoomCenter = new Vector3(-14f, 0f, -6f), DoorwayExit = new Vector3(-14f, 0f, -2.5f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Warehouse_Entry",     RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10.7f, 0f, -2f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Warehouse_FarSW",     RoomCenter = new Vector3(-18f, 0f, -6f), DoorwayExit = new Vector3(-14f, 0f, -2f),   BoundsSize = std });
                     break;
-                case 5: // 4 Study/Archive Side Rooms around the BIG 20m x 12m Silent Library!
+                case 5: // 3 Study/Archive Side Rooms + West Reading Alcove (SW Archive Vault (-14,-14) holds Hidden Exit!)
                     specs.Add(new RoomSpawnSpec { RoomId = "Library_Study_NE",      RoomCenter = new Vector3(-6f, 0f, 2f),   DoorwayExit = new Vector3(-6f, 0f, -1.3f),   BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Library_Study_NW",      RoomCenter = new Vector3(-14f, 0f, 2f),  DoorwayExit = new Vector3(-14f, 0f, -1.3f),  BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Library_Archive_SE",    RoomCenter = new Vector3(-6f, 0f, -14f), DoorwayExit = new Vector3(-6f, 0f, -10.7f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Library_Archive_SW",    RoomCenter = new Vector3(-14f, 0f, -14f),DoorwayExit = new Vector3(-14f, 0f, -10.7f), BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Library_WestReading",   RoomCenter = new Vector3(-18f, 0f, -6f), DoorwayExit = new Vector3(-14.5f, 0f, -6f),  BoundsSize = std });
                     break;
-                case 6: // 2 North Study Rooms + 2 Private Vault zones in Expanded 20m x 12m Archive
+                case 6: // 2 North Study Rooms + 2 Private Vault zones (NW Rare Manuscripts Annex (-18,2) holds Hidden Exit!)
                     specs.Add(new RoomSpawnSpec { RoomId = "Archive_Study_NE",  RoomCenter = new Vector3(-6f, 0f, 2f),   DoorwayExit = new Vector3(-6f, 0f, -1.3f),   BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Archive_Study_NW",  RoomCenter = new Vector3(-14f, 0f, 2f),  DoorwayExit = new Vector3(-14f, 0f, -1.3f),  BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_Mid",  RoomCenter = new Vector3(-18f, 0f, -6f), DoorwayExit = new Vector3(-14.7f, 0f, -6f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_North",RoomCenter = new Vector3(-18f, 0f, -2f), DoorwayExit = new Vector3(-14.7f, 0f, -6f),  BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "PrivateVault_South",RoomCenter = new Vector3(-18f, 0f, -10f),DoorwayExit = new Vector3(-14.7f, 0f, -6f),  BoundsSize = std });
                     break;
-                case 7: // 3 Server/Prep Side Rooms + West Hardware Lab in BIG 16m x 12m Computer Lab
+                case 7: // 2 North Prep/Closet Rooms + West Network Lab corners (SW Server Storage (-10,-14) holds Hidden Exit!)
                     specs.Add(new RoomSpawnSpec { RoomId = "Lab_PrepRoom_NE",    RoomCenter = new Vector3(-2f, 0f, 2f),   DoorwayExit = new Vector3(-2f, 0f, -1.3f),   BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Lab_ServerCloset_NW",RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f),  BoundsSize = std });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_Storage_SW",     RoomCenter = new Vector3(-10f, 0f, -14f),DoorwayExit = new Vector3(-10f, 0f, -10.7f), BoundsSize = std });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Lab_WestCorner",     RoomCenter = new Vector3(-14f, 0f, -10f),DoorwayExit = new Vector3(-10f, 0f, -10f),   BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Lab_NetworkWing_NW", RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10f, 0f, -2f),    BoundsSize = std });
                     break;
-                case 8: // 2 Closets + 2 Server Vault chambers in Expanded 20m x 12m Server Wing
+                case 8: // 2 Closets + 2 Server Vault chambers (SW Cold Backup Chamber (-18,-14) holds Hidden Exit!)
                     specs.Add(new RoomSpawnSpec { RoomId = "ServerAnnex_North",      RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f),  BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "MonitoringCloset_South", RoomCenter = new Vector3(-6f, 0f, -14f), DoorwayExit = new Vector3(-6f, 0f, -10.7f),  BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "ServerVault_North",      RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10f, 0f, -2f),    BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "ServerVault_FarSW",      RoomCenter = new Vector3(-18f, 0f, -6f), DoorwayExit = new Vector3(-14f, 0f, -6f),    BoundsSize = std });
                     break;
-                case 9: // 2 Backstage Dressing Rooms + 2 Backstage Wing chambers in Expanded 20m x 12m Auditorium Hall
+                case 9: // 2 Backstage Dressing Rooms + 2 Backstage Wing chambers (NW Prop Storage (-18,2) holds Hidden Exit!)
                     specs.Add(new RoomSpawnSpec { RoomId = "DressingRoom_North", RoomCenter = new Vector3(-10f, 0f, 2f),  DoorwayExit = new Vector3(-10f, 0f, -1.3f),  BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "GreenRoom_South",    RoomCenter = new Vector3(-10f, 0f, -14f),DoorwayExit = new Vector3(-10f, 0f, -10.7f), BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Backstage_North",    RoomCenter = new Vector3(-14f, 0f, -2f), DoorwayExit = new Vector3(-10f, 0f, -2f),    BoundsSize = std });
                     specs.Add(new RoomSpawnSpec { RoomId = "Backstage_FarWest",  RoomCenter = new Vector3(-18f, 0f, -6f), DoorwayExit = new Vector3(-14f, 0f, -6f),    BoundsSize = std });
                     break;
-                case 10: // 4 Auditorium Side/Backstage/Lobby Rooms (North Lobby & SW GreenRoom support Boss Proctor!)
+                case 10: // 3 Auditorium Side/Lobby Rooms + West Aisle (SW Backstage Escape Room (-10,-14) holds Hidden Exit!)
                     specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_Backstage_NE",   RoomCenter = new Vector3(-2f, 0f, 2f),   DoorwayExit = new Vector3(-2f, 0f, -1.4f),  BoundsSize = std, AllowBoss = false });
                     specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_Lobby_North",    RoomCenter = new Vector3(-6f, 0f, 2f),   DoorwayExit = new Vector3(-6f, 0f, -1.4f),  BoundsSize = std, AllowBoss = true });
-                    specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_GreenRoom_SW",   RoomCenter = new Vector3(-10f, 0f, -14f),DoorwayExit = new Vector3(-10f, 0f, -10.6f),BoundsSize = std, AllowBoss = true });
+                    specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_WestAisle",      RoomCenter = new Vector3(-10f, 0f, -6f), DoorwayExit = new Vector3(-6.5f, 0f, -6f),  BoundsSize = std, AllowBoss = true });
                     specs.Add(new RoomSpawnSpec { RoomId = "Auditorium_ControlRoom_SE", RoomCenter = new Vector3(-2f, 0f, -14f), DoorwayExit = new Vector3(-2f, 0f, -10.6f), BoundsSize = std, AllowBoss = false });
                     break;
             }
@@ -1956,11 +2202,12 @@ namespace SilentSemester.EditorTools
             return best;
         }
 
-        private static void PlaceGameplayProps(Vector3 stationPos, Quaternion stationRot, Vector3 quietPos, Vector3 exitPos, List<Vector3> walkable, Vector3 playerSpawn, bool placeFuses)
+        private static void PlaceGameplayProps(int levelNumber, Vector3 stationPos, Quaternion stationRot, Vector3 quietPos, Vector3 exitPos, List<Vector3> walkable, Vector3 playerSpawn, bool placeFuses)
         {
             var propsRoot = new GameObject("GameplayProps");
             var matTeal = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_Player_Teal.mat");
-            var matGreen = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_Zombie_Green.mat");
+            var matExitThreshold = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_Exit_ThresholdDark.mat")
+                                ?? AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_Zombie_Green.mat");
 
             var stPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Pickups/UpgradeStation.prefab");
             if (stPrefab != null)
@@ -1981,10 +2228,14 @@ namespace SilentSemester.EditorTools
             var exCol = exitGo.AddComponent<BoxCollider>(); exCol.isTrigger = true; exCol.size = new Vector3(1.35f, 2.4f, 1.35f); exCol.center = new Vector3(0f, 1.2f, 0f);
             exitGo.AddComponent<LevelExitZone>();
             var exMarker = GameObject.CreatePrimitive(PrimitiveType.Cube); exMarker.name = "Exit_FloorBeacon"; exMarker.transform.SetParent(exitGo.transform, false);
-            exMarker.transform.localPosition = new Vector3(0f, 0.03f, 0f); exMarker.transform.localScale = new Vector3(1.15f, 0.04f, 1.15f);
-            Object.DestroyImmediate(exMarker.GetComponent<Collider>()); exMarker.GetComponent<Renderer>().sharedMaterial = matGreen;
-            var exLightGo = new GameObject("Exit_GreenLight"); exLightGo.transform.SetParent(exitGo.transform, false); exLightGo.transform.localPosition = new Vector3(0f, 2.2f, 0f);
-            var exLight = exLightGo.AddComponent<Light>(); exLight.type = LightType.Point; exLight.color = new Color(0.25f, 0.9f, 0.45f); exLight.intensity = 3.8f; exLight.range = 5.5f; exLight.shadows = LightShadows.None;
+            exMarker.transform.localPosition = new Vector3(0f, 0.012f, 0f); exMarker.transform.localScale = new Vector3(1.05f, 0.015f, 0.55f);
+            Object.DestroyImmediate(exMarker.GetComponent<Collider>()); exMarker.GetComponent<Renderer>().sharedMaterial = matExitThreshold;
+            var exLightGo = new GameObject("Exit_GreenLight"); exLightGo.transform.SetParent(exitGo.transform, false); exLightGo.transform.localPosition = new Vector3(0f, 2.25f, 0f);
+            var exLight = exLightGo.AddComponent<Light>(); exLight.type = LightType.Point; exLight.color = new Color(0.22f, 0.85f, 0.42f); exLight.intensity = 2.3f; exLight.range = 2.8f; exLight.shadows = LightShadows.None;
+
+            // Place subtle horror environmental clues (dried blood smears + dim flickering approach cue bulb)
+            // guiding observant players toward this level's unique hidden exit room!
+            PlaceEnvironmentalExitClues(levelNumber, propsRoot.transform);
 
             var medPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Pickups/Pickup_Health.prefab");
             if (medPrefab != null)
@@ -2015,6 +2266,104 @@ namespace SilentSemester.EditorTools
                     var f = (GameObject)PrefabUtility.InstantiatePrefab(fusePrefab, propsRoot.transform);
                     f.name = $"Pickup_Fuse_{i + 1}"; f.transform.position = fusePts[i] + Vector3.up * 0.02f;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Places subtle survival-horror environmental clues (dried blood smears + a dim flickering approach cue light)
+        /// guiding observant players toward each level's hidden exit room without spoiling it from across the map!
+        /// </summary>
+        private static void PlaceEnvironmentalExitClues(int levelNumber, Transform propsRoot)
+        {
+            var bloodMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_Clue_BloodSmear.mat");
+            var clueRoot = new GameObject("Exit_EnvironmentalClues");
+            clueRoot.transform.SetParent(propsRoot, false);
+
+            Vector3[] bloodTrail = null;
+            Vector3 cueLightPos = Vector3.zero;
+            string cueHex = "#FF6A38";
+
+            switch (levelNumber)
+            {
+                case 1: // Dorm 105 SW hidden exit
+                    bloodTrail = new[] { new Vector3(-11.4f, 0f, -2.6f), new Vector3(-13.4f, 0f, -3.2f), new Vector3(-14.0f, 0f, -4.7f) };
+                    cueLightPos = new Vector3(-14.0f, 2.68f, -3.45f); cueHex = "#FF7B42";
+                    break;
+                case 2: // Deep South Concrete Cross-Wing hidden exit
+                    bloodTrail = new[] { new Vector3(-15.5f, 0f, -6.2f), new Vector3(-17.8f, 0f, -7.2f), new Vector3(-18.0f, 0f, -9.4f), new Vector3(-18.0f, 0f, -12.6f) };
+                    cueLightPos = new Vector3(-18.0f, 2.68f, -7.45f); cueHex = "#FF3A2E";
+                    break;
+                case 3: // SW Kitchen Loading Alcove hidden exit
+                    bloodTrail = new[] { new Vector3(-8.4f, 0f, -5.8f), new Vector3(-10.0f, 0f, -7.3f), new Vector3(-10.0f, 0f, -9.2f) };
+                    cueLightPos = new Vector3(-10.0f, 2.68f, -7.45f); cueHex = "#FF5A33";
+                    break;
+                case 4: // NW Loading Annex Room hidden exit
+                    bloodTrail = new[] { new Vector3(-12.2f, 0f, -2.0f), new Vector3(-15.6f, 0f, -1.8f), new Vector3(-18.0f, 0f, -0.65f), new Vector3(-18.0f, 0f, 1.1f) };
+                    cueLightPos = new Vector3(-18.0f, 2.68f, -0.65f); cueHex = "#FF8833";
+                    break;
+                case 5: // SW Secret Archive Vault hidden exit
+                    bloodTrail = new[] { new Vector3(-11.6f, 0f, -8.8f), new Vector3(-13.8f, 0f, -11.2f), new Vector3(-14.0f, 0f, -12.9f) };
+                    cueLightPos = new Vector3(-14.0f, 2.68f, -11.35f); cueHex = "#FFAA4C";
+                    break;
+                case 6: // NW Rare Manuscripts Annex (through Private Vault) hidden exit
+                    bloodTrail = new[] { new Vector3(-15.2f, 0f, -6.0f), new Vector3(-17.8f, 0f, -3.4f), new Vector3(-18.0f, 0f, -0.65f), new Vector3(-18.0f, 0f, 1.1f) };
+                    cueLightPos = new Vector3(-18.0f, 2.68f, -0.65f); cueHex = "#FF9642";
+                    break;
+                case 7: // SW Server Storage Room hidden exit
+                    bloodTrail = new[] { new Vector3(-9.5f, 0f, -8.8f), new Vector3(-10.0f, 0f, -11.2f), new Vector3(-10.0f, 0f, -12.9f) };
+                    cueLightPos = new Vector3(-10.0f, 2.68f, -11.35f); cueHex = "#42C6FF";
+                    break;
+                case 8: // SW Cold Backup Chamber hidden exit
+                    bloodTrail = new[] { new Vector3(-15.0f, 0f, -9.8f), new Vector3(-17.8f, 0f, -11.2f), new Vector3(-18.0f, 0f, -12.9f) };
+                    cueLightPos = new Vector3(-18.0f, 2.68f, -11.35f); cueHex = "#FF323E";
+                    break;
+                case 9: // NW Prop Storage Stairwell hidden exit
+                    bloodTrail = new[] { new Vector3(-15.0f, 0f, -2.0f), new Vector3(-17.8f, 0f, -0.65f), new Vector3(-18.0f, 0f, 1.1f) };
+                    cueLightPos = new Vector3(-18.0f, 2.68f, -0.65f); cueHex = "#FF9E44";
+                    break;
+                case 10: // SW Backstage Escape Room hidden exit
+                    bloodTrail = new[] { new Vector3(-9.4f, 0f, -10.2f), new Vector3(-10.0f, 0f, -11.55f), new Vector3(-10.0f, 0f, -13.1f) };
+                    cueLightPos = new Vector3(-10.0f, 2.68f, -11.35f); cueHex = "#FF3E36";
+                    break;
+            }
+
+            if (bloodTrail != null && bloodMat != null)
+            {
+                for (int i = 0; i < bloodTrail.Length; i++)
+                {
+                    Vector3 p = bloodTrail[i];
+                    var smear = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    smear.name = $"Clue_BloodSmear_{i + 1}";
+                    smear.transform.SetParent(clueRoot.transform, false);
+                    smear.transform.position = new Vector3(p.x, 0.008f, p.z);
+                    float rx = 0.34f + (i % 2) * 0.14f;
+                    float rz = 0.56f + ((i + 1) % 2) * 0.18f;
+                    smear.transform.localScale = new Vector3(rx, 0.006f, rz);
+                    float yaw = (i + 1 < bloodTrail.Length)
+                        ? Mathf.Atan2(bloodTrail[i + 1].x - p.x, bloodTrail[i + 1].z - p.z) * Mathf.Rad2Deg
+                        : (i * 37f);
+                    smear.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                    Object.DestroyImmediate(smear.GetComponent<Collider>());
+                    smear.GetComponent<Renderer>().sharedMaterial = bloodMat;
+                }
+            }
+
+            if (cueLightPos != Vector3.zero)
+            {
+                var cueGo = new GameObject("Clue_ExitApproachLight");
+                cueGo.transform.SetParent(clueRoot.transform, false);
+                cueGo.transform.position = cueLightPos;
+                var l = cueGo.AddComponent<Light>();
+                l.type = LightType.Point;
+                ColorUtility.TryParseHtmlString(cueHex, out var col);
+                l.color = col;
+                l.intensity = 1.65f;
+                l.range = 4.2f;
+                l.shadows = LightShadows.None;
+                var fl = cueGo.AddComponent<SSLightFlicker>();
+                fl.minIntensity = 0.25f;
+                fl.maxIntensity = 1.65f;
+                fl.flickerChance = 0.28f;
             }
         }
 

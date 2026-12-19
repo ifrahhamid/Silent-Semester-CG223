@@ -14,15 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Enemies.EnemyData
   displayName: Runner
   archetype: 1
-  maxHealth: 12
-  chaseSpeed: 3.25
-  patrolSpeed: 2.05
-  sightRange: 6.5
-  coinReward: 3
-  attackDamage: 12
-  attackRange: 1.85
+  maxHealth: 55
+  chaseSpeed: 3.55
+  patrolSpeed: 2.15
+  sightRange: 10.5
+  coinReward: 8
+  attackDamage: 22
+  attackRange: 1.65
   attackImpactDelay: 0.34
-  attackCooldown: 0.95
+  attackCooldown: 0.92
   canPatrol: 1
   patrolRadius: 14
   idleWaitSeconds: 0.05
@@ -34,9 +34,15 @@ MonoBehaviour:
   phase2SpeedMultiplier: 1.2
   phase3SpeedMultiplier: 1.4
   phaseTransitionNoiseBurst: 15
-  headshotMultiplier: 2
-  knockbackResistance: 0
-  staggerDuration: 0.18
+  headshotMultiplier: 2.6
+  bodyDamageResistance: 0.3
+  knockbackResistance: 0.65
+  staggerDuration: 0.08
+  toxicBurstCooldown: 6.5
+  toxicBurstTelegraph: 1.1
+  toxicBurstRadius: 3.8
+  toxicBurstDamage: 24
+  toxicBurstNoise: 12
   chargeCooldown: 8.5
   chargeTelegraphDuration: 0.85
   chargeDuration: 1.15

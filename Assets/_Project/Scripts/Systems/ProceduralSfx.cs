@@ -35,6 +35,8 @@ namespace SilentSemester.Systems
         private static AudioClip _zombieStepClip;
         private static AudioClip _doorCreakClip;
         private static AudioClip _bossSlamClip;
+        private static AudioClip _runnerHeavyHitClip;
+        private static AudioClip _toxicSporeBurstClip;
 
         public static AudioClip GetReloadStart() => _reloadStartClip ?? (_reloadStartClip = BuildMetallicClick("SFX_ReloadStart", 0.14f, 520f, 340f));
         public static AudioClip GetReloadFinish() => _reloadFinishClip ?? (_reloadFinishClip = BuildMetallicClick("SFX_ReloadFinish", 0.16f, 680f, 940f));
@@ -48,6 +50,8 @@ namespace SilentSemester.Systems
         public static AudioClip GetPlayerDeath() => _playerDeathClip ?? (_playerDeathClip = BuildPlayerHurt("SFX_PlayerDeath", 0.65f));
         public static AudioClip GetDoorCreak() => _doorCreakClip ?? (_doorCreakClip = BuildDoorCreak("SFX_DoorCreak", 0.34f));
         public static AudioClip GetBossSlam() => _bossSlamClip ?? (_bossSlamClip = BuildThump("SFX_BossSlam", 0.55f, 68f, 0.98f));
+        public static AudioClip GetRunnerHeavyHit() => _runnerHeavyHitClip ?? (_runnerHeavyHitClip = BuildThump("SFX_RunnerHeavyHit", 0.34f, 88f, 0.96f));
+        public static AudioClip GetToxicSporeBurst() => _toxicSporeBurstClip ?? (_toxicSporeBurstClip = BuildToxicBurst("SFX_ToxicSporeBurst", 0.72f));
         public static AudioClip GetZombieFootstep() => _zombieStepClip ?? (_zombieStepClip = BuildFootstep("SFX_ZombieStep", 0.11f, 0.12f, 95f, 0.32f));
 
         public static AudioClip GetFootstep(string surfaceHint)
@@ -454,6 +458,32 @@ namespace SilentSemester.Systems
                 lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), 0.14f);
                 float env = Mathf.Sin(norm * Mathf.PI);
                 data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.25f + lp * 0.35f) * env * 0.42f, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildToxicBurst(string name, float duration)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            var rng = new System.Random(7331);
+            float lp = 0f, phase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float norm = t / duration;
+                // Wet sub-bass rupture + pressurized acidic spore hiss
+                float pop = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(150f, 44f, norm) * t) * Mathf.Exp(-t * 14f);
+                float f = Mathf.Lerp(540f, 190f, norm) + Mathf.Sin(t * 68f) * 32f;
+                phase += 2f * Mathf.PI * f / sr;
+                float rawNoise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp = Mathf.Lerp(lp, rawNoise, 0.28f);
+                float hissEnv = Mathf.Clamp01(t / 0.03f) * Mathf.Exp(-t * 3.8f);
+                float sample = pop * 0.65f + (lp * 0.55f + Mathf.Sin(phase) * 0.18f) * hissEnv;
+                data[i] = Mathf.Clamp(sample * 0.92f, -1f, 1f);
             }
             var c = AudioClip.Create(name, n, 1, sr, false);
             c.SetData(data, 0);
