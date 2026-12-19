@@ -9,11 +9,20 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Levels/Level_01_HostelCorridor.unity
     guid: 4344adc86009e2c46bfd04fd4d46d3b1
   - enabled: 1
+    path: Assets/_Project/Scenes/Levels/Level_02_Cafeteria.unity
+    guid: 7e0ade00e658c0c40b8c12f49caa42b1
+  - enabled: 1
+    path: Assets/_Project/Scenes/Levels/Level_03_Library.unity
+    guid: cf2fe064a70a3ca46b084b900739d2cb
+  - enabled: 1
+    path: Assets/_Project/Scenes/Levels/Level_04_ComputerLab.unity
+    guid: 2139b6675c0d37a49a8607b6087c3d28
+  - enabled: 1
+    path: Assets/_Project/Scenes/Levels/Level_05_Auditorium.unity
+    guid: 03fb1eb2cc9c10849aa34d3b3fefc7f5
+  - enabled: 1
     path: Assets/_Project/Scenes/Levels/Prototype_Corridor.unity
     guid: 588dc030c32661546ada1b6a18b1151f
-  - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

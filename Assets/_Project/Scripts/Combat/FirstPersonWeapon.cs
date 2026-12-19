@@ -1,5 +1,7 @@
 using System;
 using SilentSemester.Systems;
+using SilentSemester.Systems.Economy;
+using SilentSemester.Systems.Persistence;
 using SilentSemester.Systems.Pooling;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -18,8 +20,8 @@ namespace SilentSemester.Combat
         [Tooltip("Ordered weapon slots bound to keys 1..4.")]
         [SerializeField] private WeaponData[] weapons;
 
-        [Tooltip("When true, all weapons in the array can be equipped immediately for testing before Shop locks them.")]
-        [SerializeField] private bool unlockAllForTesting = true;
+        [Tooltip("When true, ignores SaveManager locks (keep false for progression: earn guns by killing zombies).")]
+        [SerializeField] private bool unlockAllForTesting = false;
 
         [Header("Pooling & Prefabs")]
         [SerializeField] private Projectile projectilePrefab;
@@ -58,6 +60,18 @@ namespace SilentSemester.Combat
         private Vector3 _weaponRestLocalPos;
         private Quaternion _weaponRestLocalRot;
         private float _swingOffsetAngle;
+        private float _damageMultiplier = 1f;
+        private float _fireRateMultiplier = 1f;
+
+        /// <summary>All configured WeaponData assets in slot order (used by Shop UI).</summary>
+        public WeaponData[] Weapons => weapons;
+
+        /// <summary>Applies Shop upgrade multipliers for weapon damage and fire rate.</summary>
+        public void SetUpgradeMultipliers(float damageMult, float fireRateMult)
+        {
+            _damageMultiplier = Mathf.Max(0.25f, damageMult);
+            _fireRateMultiplier = Mathf.Max(0.25f, fireRateMult);
+        }
 
         /// <summary>Currently equipped WeaponData ScriptableObject.</summary>
         public WeaponData CurrentWeapon => (weapons != null && weapons.Length > 0) ? weapons[_currentIndex] : null;
@@ -125,6 +139,9 @@ namespace SilentSemester.Combat
 
         private void Update()
         {
+            if (Time.timeScale <= 0f)
+                return;
+
             UpdateVisualFeedback();
 
             if (_playerHealth != null && _playerHealth.IsDead)
@@ -183,16 +200,23 @@ namespace SilentSemester.Combat
         {
             if (weapons == null || index < 0 || index >= weapons.Length || weapons[index] == null)
                 return false;
-            return unlockAllForTesting || weapons[index].unlockedByDefault;
+            if (unlockAllForTesting) return true;
+            return SaveManager.IsWeaponUnlocked(weapons[index].weaponId, weapons[index].unlockedByDefault);
         }
 
         /// <summary>
-        /// Equips the requested weapon slot, swaps its first-person 3D model, and notifies the HUD.
+        /// Equips the requested weapon slot if unlocked, swaps its 3D model, and notifies the HUD.
         /// </summary>
         public bool EquipWeapon(int index)
         {
-            if (!CanEquip(index))
+            if (weapons == null || index < 0 || index >= weapons.Length || weapons[index] == null)
                 return false;
+
+            if (!CanEquip(index))
+            {
+                EconomyManager.Instance?.NotifyToast($"{weapons[index].displayName.ToUpperInvariant()} LOCKED — KILL ZOMBIES OR OPEN SHOP [B]");
+                return false;
+            }
 
             _currentIndex = index;
             WeaponData w = weapons[_currentIndex];
@@ -278,7 +302,8 @@ namespace SilentSemester.Combat
             if (Mouse.current.leftButton.isPressed && Time.time >= _nextFireTime)
             {
                 Fire();
-                _nextFireTime = Time.time + (1f / Mathf.Max(0.1f, w.fireRate));
+                float effectiveRate = Mathf.Max(0.1f, w.fireRate * _fireRateMultiplier);
+                _nextFireTime = Time.time + (1f / effectiveRate);
             }
         }
 
@@ -343,7 +368,7 @@ namespace SilentSemester.Combat
                 ? PoolManager.Instance.Spawn(projectilePrefab, spawnPos, Quaternion.LookRotation(fireDir))
                 : Instantiate(projectilePrefab, spawnPos, Quaternion.LookRotation(fireDir));
 
-            bullet.Initialize(w.damage, hitLayers, hitSparkPrefab);
+            bullet.Initialize(w.damage * _damageMultiplier, hitLayers, hitSparkPrefab);
 
             if (weaponVisualRoot != null)
             {
@@ -381,7 +406,7 @@ namespace SilentSemester.Combat
                 Health targetHealth = hit.collider.GetComponentInParent<Health>();
                 if (targetHealth != null && !targetHealth.IsDead)
                 {
-                    targetHealth.TakeDamage(w.damage);
+                    targetHealth.TakeDamage(w.damage * _damageMultiplier);
                     if (hitSparkPrefab != null && PoolManager.Instance != null)
                     {
                         PoolManager.Instance.Spawn(hitSparkPrefab, hit.point, Quaternion.LookRotation(hit.normal));

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5ac150d55428344fb5e1403662a2acb, type: 3}
+  m_Name: LVL_03_Cafeteria
+  m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Core.LevelData
+  levelNumber: 3
+  levelTitle: University Cafeteria
+  sceneName: Level_02_Cafeteria
+  objectiveType: 0
+  objectiveHint: Clear the corridor zombies and reach the Exit.
+  requiredFuses: 0
+  sirenEnabled: 1
+  targetTimeSeconds: 160
+  clearCoinReward: 30
+  waves:
+  - delaySeconds: 0.5
+    walkers: 5
+    runners: 2
+    screamers: 0
+    spawnBossProctor: 0
+  - delaySeconds: 2
+    walkers: 5
+    runners: 3
+    screamers: 0
+    spawnBossProctor: 0

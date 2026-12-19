@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 462fa9f0b6480a4449ba6251a39fec4a, type: 3}
+  m_Name: UPG_02_Health
+  m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Systems.Economy.UpgradeData
+  upgradeId: health
+  displayName: Max Health
+  description: +20 max HP per tier
+  statType: 1
+  baseCost: 55
+  costMultiplier: 1.5
+  maxLevel: 5
+  bonusPerLevel: 20

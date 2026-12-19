@@ -1,5 +1,7 @@
 using SilentSemester.Combat;
+using SilentSemester.Core;
 using SilentSemester.Systems;
+using SilentSemester.Systems.Economy;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -31,6 +33,20 @@ namespace SilentSemester.UI
         [Header("Siren & Quiet Zone UI")]
         [SerializeField] private GameObject sirenAlertBanner;
         [SerializeField] private Text quietZoneText;
+
+        [Header("Progression, Coins, Objective & Victory UI")]
+        [SerializeField] private Text coinsKillsText;
+        [SerializeField] private Text levelHeaderText;
+        [SerializeField] private Text objectiveDetailText;
+        [SerializeField] private Text toastText;
+        [SerializeField] private Text stationPromptText;
+        [SerializeField] private GameObject victoryPanel;
+        [SerializeField] private Text victoryTitleText;
+        [SerializeField] private Text victorySummaryText;
+        [SerializeField] private Button nextLevelButton;
+        [SerializeField] private Button replayLevelButton;
+
+        private float _toastHideTime;
 
         [Header("Health UI")]
         [SerializeField] private Image healthFillImage;
@@ -66,6 +82,15 @@ namespace SilentSemester.UI
                 quietZoneText.gameObject.SetActive(false);
             }
 
+            if (toastText != null) toastText.gameObject.SetActive(false);
+            if (stationPromptText != null) stationPromptText.gameObject.SetActive(false);
+            if (victoryPanel != null) victoryPanel.SetActive(false);
+
+            if (nextLevelButton != null)
+                nextLevelButton.onClick.AddListener(() => LevelManager.Instance?.LoadNextLevel());
+            if (replayLevelButton != null)
+                replayLevelButton.onClick.AddListener(RestartScene);
+
             if (restartButton != null)
             {
                 restartButton.onClick.AddListener(RestartScene);
@@ -96,6 +121,8 @@ namespace SilentSemester.UI
                 fpsWeapon.OnShotFired += PulseCrosshair;
                 fpsWeapon.OnWeaponChanged += UpdateWeaponUI;
             }
+
+            UpgradeStationTrigger.OnStationProximityChanged += UpdateStationPrompt;
         }
 
         private void OnDisable()
@@ -121,6 +148,21 @@ namespace SilentSemester.UI
             {
                 fpsWeapon.OnShotFired -= PulseCrosshair;
                 fpsWeapon.OnWeaponChanged -= UpdateWeaponUI;
+            }
+
+            UpgradeStationTrigger.OnStationProximityChanged -= UpdateStationPrompt;
+
+            if (EconomyManager.Instance != null)
+            {
+                EconomyManager.Instance.OnCoinsChanged -= HandleEconomyChanged;
+                EconomyManager.Instance.OnKillsChanged -= HandleEconomyChanged;
+                EconomyManager.Instance.OnToastMessage -= ShowToast;
+            }
+
+            if (LevelManager.Instance != null)
+            {
+                LevelManager.Instance.OnObjectiveUpdated -= UpdateObjectiveUI;
+                LevelManager.Instance.OnLevelCompleted -= ShowVictory;
             }
         }
 
@@ -162,6 +204,25 @@ namespace SilentSemester.UI
             {
                 UpdateWeaponUI(fpsWeapon.CurrentWeapon, fpsWeapon.CurrentSlotNumber);
             }
+
+            if (EconomyManager.Instance != null)
+            {
+                EconomyManager.Instance.OnCoinsChanged -= HandleEconomyChanged;
+                EconomyManager.Instance.OnKillsChanged -= HandleEconomyChanged;
+                EconomyManager.Instance.OnToastMessage -= ShowToast;
+                EconomyManager.Instance.OnCoinsChanged += HandleEconomyChanged;
+                EconomyManager.Instance.OnKillsChanged += HandleEconomyChanged;
+                EconomyManager.Instance.OnToastMessage += ShowToast;
+                RefreshEconomyText();
+            }
+
+            if (LevelManager.Instance != null)
+            {
+                LevelManager.Instance.OnObjectiveUpdated -= UpdateObjectiveUI;
+                LevelManager.Instance.OnLevelCompleted -= ShowVictory;
+                LevelManager.Instance.OnObjectiveUpdated += UpdateObjectiveUI;
+                LevelManager.Instance.OnLevelCompleted += ShowVictory;
+            }
         }
 
         private void Update()
@@ -169,6 +230,11 @@ namespace SilentSemester.UI
             if (crosshairRect != null)
             {
                 crosshairRect.localScale = Vector3.Lerp(crosshairRect.localScale, Vector3.one, Time.deltaTime * 14f);
+            }
+
+            if (toastText != null && toastText.gameObject.activeSelf && Time.unscaledTime >= _toastHideTime)
+            {
+                toastText.gameObject.SetActive(false);
             }
 
             if (decoyStatusText != null && fpsWeapon != null)
@@ -266,6 +332,48 @@ namespace SilentSemester.UI
             }
         }
 
+        private void HandleEconomyChanged(int _) => RefreshEconomyText();
+
+        private void RefreshEconomyText()
+        {
+            if (coinsKillsText != null && EconomyManager.Instance != null)
+            {
+                coinsKillsText.text = $"COINS: {EconomyManager.Instance.Coins}   |   KILLS: {EconomyManager.Instance.TotalKills}";
+            }
+        }
+
+        private void UpdateObjectiveUI(string header, string detail)
+        {
+            if (levelHeaderText != null) levelHeaderText.text = header;
+            if (objectiveDetailText != null) objectiveDetailText.text = detail;
+        }
+
+        private void ShowToast(string message)
+        {
+            if (toastText == null) return;
+            toastText.text = message;
+            toastText.gameObject.SetActive(true);
+            _toastHideTime = Time.unscaledTime + 3.2f;
+        }
+
+        private void UpdateStationPrompt(bool nearStation)
+        {
+            if (stationPromptText != null)
+                stationPromptText.gameObject.SetActive(nearStation);
+        }
+
+        private void ShowVictory(LevelData level, int stars, int rewardCoins, float clearTime)
+        {
+            if (crosshairRect != null) crosshairRect.gameObject.SetActive(false);
+            if (victoryPanel != null) victoryPanel.SetActive(true);
+            if (victoryTitleText != null) victoryTitleText.text = $"LEVEL {level.levelNumber} COMPLETE!";
+            if (victorySummaryText != null)
+            {
+                string starStr = new string('*', stars);
+                victorySummaryText.text = $"{level.levelTitle}\nSTARS: {stars} / 3  [{starStr}]   |   TIME: {clearTime:0.0}s   |   +{rewardCoins} COINS";
+            }
+        }
+
         private void ShowGameOver()
         {
             Cursor.lockState = CursorLockMode.None;
@@ -287,6 +395,7 @@ namespace SilentSemester.UI
         /// </summary>
         public void RestartScene()
         {
+            Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
     }

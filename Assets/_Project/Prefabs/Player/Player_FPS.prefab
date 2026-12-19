@@ -701,7 +701,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7632b2c152e5b4d47bd1d2cf6e5807dc, type: 2}
   - {fileID: 11400000, guid: 30bb37d74d25dfa42879723217470c70, type: 2}
   - {fileID: 11400000, guid: c7807a1df3feb0f4bbb13ed38d27323f, type: 2}
-  unlockAllForTesting: 1
+  unlockAllForTesting: 0
   projectilePrefab: {fileID: 2716437192461403249, guid: fce6e4658797453408af635b7980c011, type: 3}
   hitSparkPrefab: {fileID: 4166497771748747948, guid: 16037d812ca7b364c861e800644d8ba3, type: 3}
   decoyPrefab: {fileID: 5730494914699676603, guid: 275bf4922353cac4cb9d244f26cd4419, type: 3}

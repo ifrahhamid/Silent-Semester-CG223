@@ -45,9 +45,18 @@ namespace SilentSemester.Player
         private float _verticalVelocity;
         private float _defaultPivotY = 1.62f;
         private float _bobTimer;
+        private float _speedBonus;
+        private Vector3 _lastSafeGroundedPos;
+        private bool _hasSafePos;
 
         /// <summary>Transform at eye level tracked by the First-Person Cinemachine camera.</summary>
         public Transform CameraPivot => cameraPivot;
+
+        /// <summary>Applies movement speed bonus from Shop Speed upgrades.</summary>
+        public void SetSpeedBonus(float bonusMetersPerSec) => _speedBonus = Mathf.Max(0f, bonusMetersPerSec);
+
+        /// <summary>Allows UI screens (Shop/Pause) to adjust mouse sensitivity live.</summary>
+        public void SetMouseSensitivity(float sensitivity) => mouseSensitivity = Mathf.Clamp(sensitivity, 0.03f, 0.6f);
 
         /// <summary>True when the player is holding Sprint while moving.</summary>
         public bool IsSprinting { get; private set; }
@@ -110,11 +119,16 @@ namespace SilentSemester.Player
 
         private void Start()
         {
+            _lastSafeGroundedPos = transform.position;
+            _hasSafePos = true;
             LockCursor();
         }
 
         private void Update()
         {
+            if (Time.timeScale <= 0f)
+                return;
+
             if (_health != null && _health.IsDead)
             {
                 IsMoving = false;
@@ -125,6 +139,27 @@ namespace SilentSemester.Player
             HandleCursorToggle();
             HandleMouseLook();
             HandleMovement();
+            CheckFallRecovery();
+        }
+
+        /// <summary>
+        /// Safety net: if the player ever slips off an edge below Y = -1.5m,
+        /// immediately returns them to their last safe grounded position.
+        /// </summary>
+        private void CheckFallRecovery()
+        {
+            if (_controller.isGrounded && transform.position.y > -0.25f)
+            {
+                _lastSafeGroundedPos = transform.position;
+                _hasSafePos = true;
+            }
+            else if (_hasSafePos && transform.position.y < -1.5f)
+            {
+                _controller.enabled = false;
+                transform.position = _lastSafeGroundedPos + Vector3.up * 0.25f;
+                _verticalVelocity = 0f;
+                _controller.enabled = true;
+            }
         }
 
         /// <summary>
@@ -173,7 +208,7 @@ namespace SilentSemester.Player
             bool sprintPressed = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
             IsSprinting = IsMoving && sprintPressed && input.y > 0.1f;
 
-            float speed = IsSprinting ? sprintSpeed : walkSpeed;
+            float speed = (IsSprinting ? sprintSpeed : walkSpeed) + _speedBonus;
 
             if (_controller.isGrounded && _verticalVelocity < 0f)
             {
