@@ -1,13 +1,15 @@
 using SilentSemester.Core;
 using SilentSemester.Enemies;
+using SilentSemester.Systems;
 using SilentSemester.Systems.Economy;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SilentSemester.Environment
 {
     public enum DoorBehavior
     {
-        /// <summary>Connects two real playable rooms; swings open smoothly for Player and roaming Zombies.</summary>
+        /// <summary>Connects two real playable rooms; swings open smoothly when approached (or on [E] if requireInteractKey is set).</summary>
         PassableRoomDoor,
         /// <summary>Emergency Exit door; stays locked until the level objective is ready, then swings open to exit.</summary>
         LevelExitDoor,
@@ -17,15 +19,20 @@ namespace SilentSemester.Environment
 
     /// <summary>
     /// Attached to campus door leaves (PF_SM_Door_*).
-    /// Ensures every openable door leads into a real furnished room (or the unlocked Level Exit),
-    /// while unused outer doors stay cleanly closed and locked.
+    /// - Spawn room doors use requireInteractKey = true so the player opens them manually with [E]
+    ///   (never swinging open on spawn!).
+    /// - Regular connecting room doors open smoothly at close range (1.65m) using zero-GC EnemyController.ActiveEnemies.
+    /// - Emergency Exit doors stay locked until the level objective is completed.
     /// </summary>
     public class InteractiveDoor : MonoBehaviour
     {
         [SerializeField] private DoorBehavior behavior = DoorBehavior.PassableRoomDoor;
 
-        [Tooltip("Distance at which a passable door automatically swings open.")]
-        [SerializeField] private float openDistance = 2.8f;
+        [Tooltip("When true (e.g. player's starting dorm door), stays closed until the player presses [E].")]
+        [SerializeField] private bool requireInteractKey = false;
+
+        [Tooltip("Distance at which a passable door opens or accepts [E].")]
+        [SerializeField] private float openDistance = 1.75f;
 
         [Tooltip("Degrees to swing open around World Y.")]
         [SerializeField] private float openAngle = 88f;
@@ -37,14 +44,18 @@ namespace SilentSemester.Environment
         private Collider[] _colliders;
         private Transform _player;
         private bool _isOpen;
-        private float _nextLockedToastTime;
+        private bool _manualOpenState;
+        private float _nextPromptTime;
 
         public DoorBehavior Behavior => behavior;
+        public bool RequireInteractKey => requireInteractKey;
 
-        public void Configure(DoorBehavior doorBehavior, float customOpenAngle = 88f)
+        public void Configure(DoorBehavior doorBehavior, float customOpenAngle = 88f, bool manualInteract = false)
         {
             behavior = doorBehavior;
             openAngle = customOpenAngle;
+            requireInteractKey = manualInteract;
+            if (manualInteract) openDistance = 2.15f;
         }
 
         private void Awake()
@@ -65,51 +76,73 @@ namespace SilentSemester.Environment
             if (behavior == DoorBehavior.LockedExteriorDoor)
                 return;
 
-            bool someoneNear = false;
+            bool shouldBeOpen = false;
 
-            if (_player != null)
+            if (requireInteractKey && behavior == DoorBehavior.PassableRoomDoor)
             {
-                float playerDist = Vector3.Distance(transform.position, _player.position);
-                if (playerDist <= openDistance)
+                if (_player != null && Vector3.Distance(transform.position, _player.position) <= openDistance)
                 {
-                    if (behavior == DoorBehavior.LevelExitDoor)
+                    if (!_manualOpenState && Time.time >= _nextPromptTime)
                     {
-                        bool unlocked = LevelManager.Instance == null || LevelManager.Instance.IsObjectiveReadyForExit();
-                        if (unlocked)
+                        _nextPromptTime = Time.time + 4.0f;
+                        EconomyManager.Instance?.NotifyToast("PRESS [E] TO OPEN DOOR");
+                    }
+
+                    if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+                    {
+                        _manualOpenState = !_manualOpenState;
+                        AudioManager.Instance?.PlayUiClick();
+                    }
+                }
+                shouldBeOpen = _manualOpenState;
+            }
+            else
+            {
+                if (_player != null)
+                {
+                    float playerDist = Vector3.Distance(transform.position, _player.position);
+                    if (playerDist <= openDistance)
+                    {
+                        if (behavior == DoorBehavior.LevelExitDoor)
                         {
-                            someoneNear = true;
+                            bool unlocked = LevelManager.Instance == null || LevelManager.Instance.IsObjectiveReadyForExit();
+                            if (unlocked)
+                            {
+                                shouldBeOpen = true;
+                            }
+                            else if (playerDist <= 2.0f && Time.time >= _nextPromptTime)
+                            {
+                                _nextPromptTime = Time.time + 3.5f;
+                                EconomyManager.Instance?.NotifyToast("EXIT LOCKED — COMPLETE THE LEVEL OBJECTIVE FIRST!");
+                            }
                         }
-                        else if (playerDist <= 2.1f && Time.time >= _nextLockedToastTime)
+                        else
                         {
-                            _nextLockedToastTime = Time.time + 3.5f;
-                            EconomyManager.Instance?.NotifyToast("EXIT LOCKED — COMPLETE THE LEVEL OBJECTIVE FIRST!");
+                            shouldBeOpen = true;
                         }
                     }
-                    else
+                }
+
+                // Zero-GC check against active roaming enemies (no FindObjectsByType allocation!)
+                if (!shouldBeOpen && behavior == DoorBehavior.PassableRoomDoor)
+                {
+                    var activeEnemies = EnemyController.ActiveEnemies;
+                    float openDistSqr = openDistance * openDistance;
+                    for (int i = 0; i < activeEnemies.Count; i++)
                     {
-                        someoneNear = true;
+                        var e = activeEnemies[i];
+                        if (e != null && !e.IsDead && (transform.position - e.transform.position).sqrMagnitude <= openDistSqr)
+                        {
+                            shouldBeOpen = true;
+                            break;
+                        }
                     }
                 }
             }
 
-            // Allow roaming zombies to pass through real interior connecting doors too!
-            if (!someoneNear && behavior == DoorBehavior.PassableRoomDoor)
+            if (shouldBeOpen != _isOpen)
             {
-                var enemies = FindObjectsByType<EnemyController>(FindObjectsSortMode.None);
-                for (int i = 0; i < enemies.Length; i++)
-                {
-                    if (enemies[i] != null && !enemies[i].IsDead &&
-                        Vector3.Distance(transform.position, enemies[i].transform.position) <= openDistance)
-                    {
-                        someoneNear = true;
-                        break;
-                    }
-                }
-            }
-
-            if (someoneNear != _isOpen)
-            {
-                _isOpen = someoneNear;
+                _isOpen = shouldBeOpen;
                 for (int i = 0; i < _colliders.Length; i++)
                 {
                     if (_colliders[i] != null) _colliders[i].enabled = !_isOpen;

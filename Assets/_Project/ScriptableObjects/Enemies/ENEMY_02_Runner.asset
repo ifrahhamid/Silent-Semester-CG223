@@ -17,7 +17,7 @@ MonoBehaviour:
   maxHealth: 12
   chaseSpeed: 4.4
   patrolSpeed: 2.1
-  sightRange: 18
+  sightRange: 6.5
   coinReward: 3
   attackDamage: 14
   attackRange: 1.85

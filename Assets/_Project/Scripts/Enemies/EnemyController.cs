@@ -19,6 +19,9 @@ namespace SilentSemester.Enemies
         /// <summary>Global event fired whenever any enemy dies (used by WaveManager, Economy, HUD).</summary>
         public static event Action<EnemyController> OnAnyEnemyKilled;
 
+        /// <summary>Zero-GC live registry of active EnemyControllers (replaces per-frame FindObjectsByType calls).</summary>
+        public static readonly System.Collections.Generic.List<EnemyController> ActiveEnemies = new System.Collections.Generic.List<EnemyController>(32);
+
         [Header("Data Configuration (ScriptableObject)")]
         [SerializeField] private EnemyData enemyData;
 
@@ -93,6 +96,7 @@ namespace SilentSemester.Enemies
 
         private void OnEnable()
         {
+            if (!ActiveEnemies.Contains(this)) ActiveEnemies.Add(this);
             _health.OnDamaged += HandleDamaged;
             _health.OnDied += HandleDied;
             SubscribeNoise(true);
@@ -100,6 +104,7 @@ namespace SilentSemester.Enemies
 
         private void OnDisable()
         {
+            ActiveEnemies.Remove(this);
             _health.OnDamaged -= HandleDamaged;
             _health.OnDied -= HandleDied;
             SubscribeNoise(false);
@@ -231,8 +236,7 @@ namespace SilentSemester.Enemies
             float sqrDist = toPlayer.sqrMagnitude;
             if (sqrDist > enemyData.sightRange * enemyData.sightRange) return false;
 
-            // Always block vision through walls and closed dorm doors (Environment layer)
-            // so zombies roaming the corridor do not rush you while you are still inside your room!
+            // Always block vision through walls and closed doors (Environment layer)
             int envMask = obstacleLayer.value != 0 ? obstacleLayer.value : (1 << LayerMask.NameToLayer("Environment"));
             Vector3 eye = transform.position + Vector3.up * 1.25f;
             Vector3 target = _playerTransform.position + Vector3.up * 1.1f;
@@ -240,12 +244,11 @@ namespace SilentSemester.Enemies
             if (Physics.Raycast(eye, dir.normalized, dir.magnitude, envMask, QueryTriggerInteraction.Ignore))
                 return false;
 
-            // Close proximity sense when unobstructed (within same room/corridor)
-            if (sqrDist <= 4.5f * 4.5f) return true;
+            // Only aggro when the player comes genuinely close (or right in front within tight sight range)
+            if (sqrDist <= 3.6f * 3.6f) return true;
 
-            // Forward vision cone (~130 deg) so zombies roaming away don't instantly snap 180 from far away
             Vector3 flatToPlayer = toPlayer; flatToPlayer.y = 0f;
-            if (flatToPlayer.sqrMagnitude > 0.01f && Vector3.Dot(transform.forward, flatToPlayer.normalized) < -0.25f)
+            if (flatToPlayer.sqrMagnitude > 0.01f && Vector3.Dot(transform.forward, flatToPlayer.normalized) < 0.15f)
                 return false;
 
             return true;

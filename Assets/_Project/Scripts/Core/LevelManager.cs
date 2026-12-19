@@ -213,9 +213,10 @@ namespace SilentSemester.Core
         private int CountLivingEnemies()
         {
             int alive = 0;
-            foreach (var e in FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
+            var active = EnemyController.ActiveEnemies;
+            for (int i = 0; i < active.Count; i++)
             {
-                if (!e.IsDead) alive++;
+                if (active[i] != null && !active[i].IsDead) alive++;
             }
             return alive;
         }

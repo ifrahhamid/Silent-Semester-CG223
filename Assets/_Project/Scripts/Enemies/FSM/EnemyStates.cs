@@ -188,6 +188,15 @@ namespace SilentSemester.Enemies.FSM
             // Boss Proctor speed dynamically scales with the Campus Noise Meter & boss phase!
             _enemy.SetMoveSpeed(_enemy.ComputeCurrentChaseSpeed());
 
+            // Non-boss zombies return to roaming if the player moves far away out of sight
+            if (_enemy.Data.archetype != EnemyArchetype.ProctorBoss &&
+                _enemy.DistanceToPlayer() > _enemy.Data.sightRange * 1.9f &&
+                !_enemy.CanSeePlayer())
+            {
+                _enemy.FSM.ChangeState(_enemy.PatrolState);
+                return;
+            }
+
             if (_enemy.DistanceToPlayer() <= _enemy.Data.attackRange)
             {
                 _enemy.FSM.ChangeState(_enemy.AttackState);
