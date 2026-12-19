@@ -108,11 +108,8 @@ namespace SilentSemester.Enemies.FSM
 
             if (Time.time >= _repathDeadline || _enemy.HasReachedDestination(0.75f))
             {
-                // Brief pause or immediately keep roaming freely
-                if (Random.value < 0.35f)
-                    _enemy.FSM.ChangeState(_enemy.IdleState);
-                else
-                    PickNextFreeRoamDestination();
+                // Keep zombies walking continuously across corridors & into connected rooms (never freezing!)
+                PickNextFreeRoamDestination();
             }
         }
 

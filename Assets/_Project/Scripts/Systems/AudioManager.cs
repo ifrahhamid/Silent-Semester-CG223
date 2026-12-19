@@ -58,21 +58,25 @@ namespace SilentSemester.Systems
         private static AudioClip BuildCampusAmbienceDrone()
         {
             const int sampleRate = 22050;
-            const float duration = 4.0f;
+            const float duration = 6.0f;
             int count = Mathf.CeilToInt(sampleRate * duration);
             float[] data = new float[count];
+            var rng = new System.Random(515);
+            float lp1 = 0f, lp2 = 0f;
 
             for (int i = 0; i < count; i++)
             {
                 float t = (float)i / sampleRate;
-                // Seamless looping dark low-frequency nighttime campus wind/hum
-                float low = Mathf.Sin(2f * Mathf.PI * 55f * t) * 0.30f;
-                float fifth = Mathf.Sin(2f * Mathf.PI * 82.5f * t) * 0.16f;
-                float swell = 0.65f + 0.35f * Mathf.Sin(2f * Mathf.PI * 0.25f * t);
-                data[i] = Mathf.Clamp((low + fifth) * swell * 0.4f, -1f, 1f);
+                // Gentle filtered midnight wind outside campus (clean, atmospheric, zero annoying buzz!)
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp1 = Mathf.Lerp(lp1, white, 0.035f);
+                lp2 = Mathf.Lerp(lp2, lp1, 0.012f);
+                float wind = (lp1 - lp2) * 1.4f;
+                float gust = 0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * (t / duration));
+                data[i] = Mathf.Clamp(wind * gust * 0.28f, -1f, 1f);
             }
 
-            AudioClip clip = AudioClip.Create("BGM_NightCampusDrone", count, 1, sampleRate, false);
+            AudioClip clip = AudioClip.Create("BGM_NightCampusWind", count, 1, sampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }

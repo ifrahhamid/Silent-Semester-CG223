@@ -182,11 +182,30 @@ namespace SilentSemester.EditorTools
                 var doorComp = t.GetComponent<InteractiveDoor>() ?? t.gameObject.AddComponent<InteractiveDoor>();
                 if (isRealInterior)
                 {
-                    // In Level 1, Dorm 101's spawn doorway (X ~ -2, Z ~ -4) stays closed until the player presses [E]!
-                    bool isSpawnRoomDoor = spec.LevelNumber == 1 &&
-                        Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(-2.0f, -4.0f)) <= 1.2f;
-                    doorComp.Configure(DoorBehavior.PassableRoomDoor, 88f, manualInteract: isSpawnRoomDoor);
+                    // Spawn room doorways stay closed until the player presses [E] (Level 1 Dorm 101 & Level 3 Cafeteria Entry Room)
+                    bool isSpawnRoomDoor =
+                        (spec.LevelNumber == 1 && Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(-2.0f, -4.0f)) <= 1.2f) ||
+                        (spec.LevelNumber == 3 && Vector2.Distance(new Vector2(doorCenter.x, doorCenter.z), new Vector2(-6.0f, 0.0f)) <= 1.8f);
+
+                    float swingAngle = t.name.Contains("_Leaf_R") ? -88f : 88f;
+                    doorComp.Configure(DoorBehavior.PassableRoomDoor, swingAngle, manualInteract: isSpawnRoomDoor);
                     roomDoors++;
+
+                    // Add a bidirectional NavMeshLink across non-spawn interior doors so roaming zombies
+                    // genuinely walk INTO and OUT OF dorms & connected side rooms!
+                    if (!isSpawnRoomDoor)
+                    {
+                        var linkGo = new GameObject($"DoorNavLink_{roomDoors}");
+                        linkGo.transform.SetParent(area.transform, false);
+                        linkGo.transform.position = new Vector3(doorCenter.x, 0.05f, doorCenter.z);
+                        var link = linkGo.AddComponent<NavMeshLink>();
+                        link.width = 0.85f;
+                        link.bidirectional = true;
+                        link.autoUpdate = false;
+                        link.startPoint = normal * 0.95f;
+                        link.endPoint = -normal * 0.95f;
+                    }
+
                     foreach (var c in t.GetComponentsInChildren<Collider>(true))
                     {
                         c.enabled = false; // Open during NavMesh bake so player & zombies roam between rooms!
@@ -282,6 +301,30 @@ namespace SilentSemester.EditorTools
                     quietPos = qzHit.position;
             }
 
+            // Level 3 atmospheric opening: Player wakes up INSIDE the attached Staff Entry Room (X=[-8..-4], Z=[0..+4])
+            // facing South toward the [E] double doors leading out into the Cafeteria!
+            if (spec.LevelNumber == 3)
+            {
+                if (NavMesh.SamplePosition(new Vector3(-6.0f, 0.2f, 2.2f), out NavMeshHit roomHit, 1.5f, NavMesh.AllAreas))
+                {
+                    playerSpawn = roomHit.position;
+                    customPlayerLookTarget = new Vector3(-6.0f, 0f, -1.5f);
+                }
+
+                var hallPts = new List<Vector3>();
+                foreach (var p in mainCluster)
+                {
+                    if (p.z <= -2.0f) hallPts.Add(p);
+                }
+                if (hallPts.Count >= 5)
+                    enemySpawns = PickSpreadPoints(hallPts, new Vector3(-6f, 0f, 0f), 5, minDistFromPlayer: 3.5f);
+
+                if (NavMesh.SamplePosition(new Vector3(-2.0f, 0.2f, -2.5f), out NavMeshHit st3, 1.5f, NavMesh.AllAreas))
+                    stationPos = st3.position;
+                if (NavMesh.SamplePosition(new Vector3(-10.5f, 0.2f, -6.5f), out NavMeshHit ex3, 2.0f, NavMesh.AllAreas))
+                    exitPos = ex3.position;
+            }
+
             // 6. Atmospheric lighting + post-processing
             SetupLightingAndVolume(spec.AmbientHex, spec.FogHex, spec.FogDensity);
 
@@ -346,53 +389,71 @@ namespace SilentSemester.EditorTools
 
         private static void BuildMap02_HostelEastWingLShape(Transform root)
         {
-            // Distinct L-Shaped East Wing: East-West Lino Hall + South Concrete Wing + 2 Connected Dorms
+            // Spacious BIGGER Level 2 Hostel East Wing:
+            // Wide 20m x 8m Main Wing & Common Lounge + South Cross-Wing + 3 Real Furnished Connected Dorm Rooms!
             var tiles = new HashSet<Vector2Int>
             {
-                new Vector2Int(0, 0), new Vector2Int(-1, 0), new Vector2Int(-2, 0), // Main corridor X=[-12..0], Z=[-4..0]
-                new Vector2Int(-3, 0), new Vector2Int(-3, -1), new Vector2Int(-3, -2), // South cross-wing X=[-16..-12], Z=[-12..0]
-                new Vector2Int(0, -1),   // Connected Dorm South-East X=[-4..0], Z=[-8..-4]
-                new Vector2Int(-2, 1)    // Connected Dorm North-West X=[-12..-8], Z=[0..4]
+                // Wide 20m x 8m East-West Wing (X=[-20..0], Z=[-8..0])
+                new Vector2Int(0, 0), new Vector2Int(-1, 0), new Vector2Int(-2, 0), new Vector2Int(-3, 0), new Vector2Int(-4, 0),
+                new Vector2Int(0,-1), new Vector2Int(-1,-1), new Vector2Int(-2,-1), new Vector2Int(-3,-1), new Vector2Int(-4,-1),
+                // South Concrete Cross-Wing (X=[-20..-16], Z=[-16..-8])
+                new Vector2Int(-4,-2), new Vector2Int(-4,-3),
+                // 3 Connected Furnished Dorm Rooms (zombies & player can roam right into all 3!)
+                new Vector2Int(0, -2),   // Dorm A South-East (X=[-4..0], Z=[-12..-8])
+                new Vector2Int(-2,-2),   // Dorm B South-Mid  (X=[-12..-8], Z=[-12..-8])
+                new Vector2Int(-2, 1)    // Dorm C North-Mid  (X=[-12..-8], Z=[0..4])
             };
 
             var floorOverride = new Dictionary<Vector2Int, string>
             {
-                { new Vector2Int(-3, 0),  "MOD_Floor_4m_Concrete" },
-                { new Vector2Int(-3, -1), "MOD_Floor_4m_Concrete" },
-                { new Vector2Int(-3, -2), "MOD_Floor_4m_Concrete" }
+                { new Vector2Int(-4, 0),  "MOD_Floor_4m_Concrete" },
+                { new Vector2Int(-4, -1), "MOD_Floor_4m_Concrete" },
+                { new Vector2Int(-4, -2), "MOD_Floor_4m_Concrete" },
+                { new Vector2Int(-4, -3), "MOD_Floor_4m_Concrete" },
+                { new Vector2Int(-1, -1), "MOD_Floor_4m_Carpet" },
+                { new Vector2Int(-2, -1), "MOD_Floor_4m_Carpet" }
             };
 
-            // Passable interior doorways separating the 2 dorms & south wing
+            // Passable interior doorways into all 3 dorm rooms & the south concrete wing
             var interiorDoors = new List<(Vector2Int a, Vector2Int b, bool isDouble)>
             {
-                (new Vector2Int(0, 0),  new Vector2Int(0, -1), false),
-                (new Vector2Int(-2, 0), new Vector2Int(-2, 1), false),
-                (new Vector2Int(-3, 0), new Vector2Int(-3, -1), false)
+                (new Vector2Int(0, -1),  new Vector2Int(0, -2),  false),
+                (new Vector2Int(-2, -1), new Vector2Int(-2, -2), false),
+                (new Vector2Int(-2, 0),  new Vector2Int(-2, 1),  false),
+                (new Vector2Int(-4, -1), new Vector2Int(-4, -2), false)
             };
 
             BuildModularTileMap(root, tiles, "MOD_Floor_4m_Lino", floorOverride, interiorDoors,
-                exitTile: new Vector2Int(-3, -2), exitDir: Vector2Int.down);
+                exitTile: new Vector2Int(-4, -3), exitDir: Vector2Int.down);
 
-            // Furnish Dorm 1 (0, -1)
-            PlaceProp(root, "SM_Bed_Single", new Vector3(-0.9f, 0f, -6.8f), 0f);
-            PlaceProp(root, "SM_Desk_Student", new Vector3(-3.1f, 0f, -6.9f), 0f);
-            PlaceProp(root, "SM_Chair_Student", new Vector3(-3.1f, 0f, -6.1f), 180f);
-            PlaceProp(root, "SM_Wardrobe", new Vector3(-0.55f, 0f, -4.8f), -90f);
+            // Furnish Dorm A (0, -2)
+            PlaceProp(root, "SM_Bed_Single", new Vector3(-0.9f, 0f, -10.8f), 0f);
+            PlaceProp(root, "SM_Desk_Student", new Vector3(-3.1f, 0f, -10.9f), 0f);
+            PlaceProp(root, "SM_Chair_Student", new Vector3(-3.1f, 0f, -10.0f), 180f);
+            PlaceProp(root, "SM_Wardrobe", new Vector3(-0.55f, 0f, -8.8f), -90f);
 
-            // Furnish Dorm 2 (-2, 1)
+            // Furnish Dorm B (-2, -2)
+            PlaceProp(root, "SM_Bed_Single", new Vector3(-8.9f, 0f, -10.8f), 0f);
+            PlaceProp(root, "SM_Desk_Student", new Vector3(-11.1f, 0f, -10.9f), 0f);
+            PlaceProp(root, "SM_Wardrobe", new Vector3(-8.55f, 0f, -8.8f), -90f);
+
+            // Furnish Dorm C (-2, 1)
             PlaceProp(root, "SM_Bed_Single", new Vector3(-11.0f, 0f, 2.8f), 180f);
             PlaceProp(root, "SM_Desk_Student", new Vector3(-8.9f, 0f, 2.8f), 180f);
             PlaceProp(root, "SM_Wardrobe", new Vector3(-11.4f, 0f, 0.9f), 90f);
 
-            // Hallway & Cross-Wing Hostel Props
-            PlaceProp(root, "SM_Locker_Bank_4", new Vector3(-6.0f, 0f, -0.45f), 0f);
-            PlaceProp(root, "SM_Locker_Bank_4_Open", new Vector3(-15.5f, 0f, -6.0f), 90f);
-            PlaceProp(root, "SM_Bench_Corridor", new Vector3(-6.0f, 0f, -3.5f), 180f);
+            // Spacious Wing & Common Lounge Props (plenty of room to maneuver!)
+            PlaceProp(root, "MOD_Column_Square", new Vector3(-8.0f, 0f, -4.0f), 0f);
+            PlaceProp(root, "MOD_Column_Square", new Vector3(-14.0f, 0f, -4.0f), 0f);
+            PlaceProp(root, "SM_Locker_Bank_4", new Vector3(-5.8f, 0f, -0.45f), 0f);
+            PlaceProp(root, "SM_Locker_Bank_4_Open", new Vector3(-19.5f, 0f, -6.0f), 90f);
+            PlaceProp(root, "SM_Bench_Corridor", new Vector3(-5.8f, 0f, -7.4f), 180f);
+            PlaceProp(root, "SM_Table_Library", new Vector3(-10.5f, 0f, -5.6f), 0f);
             PlaceProp(root, "SM_NoticeBoard_University", new Vector3(-2.0f, 0f, -0.14f), 180f);
-            PlaceProp(root, "SM_VendingMachine", new Vector3(-12.55f, 0f, -9.8f), -90f);
-            PlaceProp(root, "SM_FireExtinguisher", new Vector3(-15.85f, 0f, -2.0f), 90f);
-            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-10.0f, 0f, -3.86f), 0f);
-            PlaceProp(root, "SM_TrashBin", new Vector3(-15.4f, 0f, -11.4f), 0f);
+            PlaceProp(root, "SM_VendingMachine", new Vector3(-16.55f, 0f, -13.8f), -90f);
+            PlaceProp(root, "SM_FireExtinguisher", new Vector3(-19.85f, 0f, -2.0f), 90f);
+            PlaceProp(root, "SM_Siren_Alarm", new Vector3(-13.5f, 0f, -7.86f), 0f);
+            PlaceProp(root, "SM_TrashBin", new Vector3(-19.4f, 0f, -15.4f), 0f);
         }
 
         private static void BuildMap03_CafeteriaWithPantry(Transform root)
@@ -400,10 +461,22 @@ namespace SilentSemester.EditorTools
             // Base 12m x 8m University Cafeteria (X=[-12..0], Z=[-8..0])
             InstantiateLayoutJson("Layout_Cafeteria.json", root, Vector3.zero, 0f, skipSharedNorthDoor: false);
 
-            // Attach a real 4m x 4m Cafeteria Prep/Manager Pantry behind the South/West door if openable,
-            // or ensure the Cafeteria has a crisp Emergency Exit sign at its double doors!
-            if (FindEmergencyExitSignPosition(root) == null)
-                PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -4.0f), 90f);
+            // Attach a REAL furnished 4m x 4m Staff Entry Room behind Cafeteria's North double doors (X=[-8..-4], Z=[0..+4])
+            // so the player spawns safely INSIDE this side room and presses [E] to step out into the Cafeteria!
+            PlaceEnvPiece(root, "MOD_Floor_4m_CeramicTile", new Vector3(-4f, 0f, 4f), 0f);
+            PlaceEnvPiece(root, "MOD_Ceiling_4m_Tiles", new Vector3(-4f, 0f, 4f), 0f);
+            PlaceEnvPiece(root, "MOD_Wall_4m_Window", new Vector3(-4f, 0f, 4f), 0f);
+            PlaceEnvPiece(root, "MOD_Window_4m_Insert", new Vector3(-4f, 0f, 4f), 0f);
+            PlaceEnvPiece(root, "MOD_Wall_4m_Plain", new Vector3(-4f, 0f, 4f), -90f);
+            PlaceEnvPiece(root, "MOD_Wall_4m_Plain", new Vector3(-8f, 0f, 4f), -90f);
+            PlaceEnvPiece(root, "SM_Light_Ceiling_Fluorescent", new Vector3(-6f, 3.0f, 2f), 0f);
+            PlaceProp(root, "SM_Desk_Student", new Vector3(-4.8f, 0f, 3.1f), 180f);
+            PlaceProp(root, "SM_Chair_Office", new Vector3(-4.8f, 0f, 2.2f), 0f);
+            PlaceProp(root, "SM_Cabinet_Storage", new Vector3(-7.4f, 0f, 2.6f), 90f);
+            PlaceProp(root, "SM_TrashBin", new Vector3(-7.5f, 0f, 0.7f), 0f);
+
+            // Place Emergency Exit sign cleanly on the far South-West wall of the Cafeteria
+            PlaceProp(root, "SM_Sign_EmergencyExit", new Vector3(-11.86f, 0f, -6.5f), 90f);
         }
 
         private static void BuildMap04_KitchenAndStorageWing(Transform root)
@@ -1734,8 +1807,8 @@ namespace SilentSemester.EditorTools
             toastTxt.gameObject.SetActive(false);
 
             var promptPill = MakeImg("Station_PromptPill", canvasGo.transform, cardDark);
-            promptPill.rectTransform.anchorMin = promptPill.rectTransform.anchorMax = promptPill.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            promptPill.rectTransform.anchoredPosition = new Vector2(180f, -40f); promptPill.rectTransform.sizeDelta = new Vector2(280f, 44f);
+            promptPill.rectTransform.anchorMin = promptPill.rectTransform.anchorMax = promptPill.rectTransform.pivot = new Vector2(0.5f, 0f);
+            promptPill.rectTransform.anchoredPosition = new Vector2(0f, 206f); promptPill.rectTransform.sizeDelta = new Vector2(280f, 40f);
             var promptTxt = MakeTxt("Station_Prompt", promptPill.transform, "[E]  OPEN UPGRADE SHOP", 16, Hex("#F9FAFB"), TextAnchor.MiddleCenter);
             promptTxt.rectTransform.anchorMin = Vector2.zero; promptTxt.rectTransform.anchorMax = Vector2.one; promptTxt.rectTransform.offsetMin = promptTxt.rectTransform.offsetMax = Vector2.zero;
             promptPill.gameObject.SetActive(false);

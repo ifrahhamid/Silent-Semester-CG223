@@ -157,6 +157,7 @@ namespace SilentSemester.Enemies
                     _agent.Warp(navHit.position);
                 }
                 _agent.speed = enemyData.chaseSpeed;
+                _agent.avoidancePriority = UnityEngine.Random.Range(30, 75);
                 _agent.stoppingDistance = Mathf.Max(1.1f, enemyData.attackRange - 0.35f);
                 if (_agent.isOnNavMesh)
                 {

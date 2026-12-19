@@ -164,11 +164,12 @@ namespace SilentSemester.Core
                     EconomyManager.Instance?.NotifyToast("BOSS ALERT: THE PROCTOR HAS ARRIVED!");
                 }
 
-                // Wait briefly between multi-wave rooms until most of this wave is cleared or timer elapses.
+                // Wait until this wave is almost cleared before spawning the next wave
+                // so zombies never dump into an unplayable swarm all at once!
                 if (w < CurrentLevel.waves.Length - 1)
                 {
-                    float maxWait = Time.time + 18f;
-                    while (Time.time < maxWait && CountLivingEnemies() > 2 && !IsLevelComplete)
+                    float maxWait = Time.time + 35f;
+                    while (Time.time < maxWait && CountLivingEnemies() > 1 && !IsLevelComplete)
                     {
                         yield return new WaitForSeconds(0.5f);
                     }

@@ -19,15 +19,15 @@ namespace SilentSemester.Systems.Economy
         [Header("Shop Upgrades (4 ScriptableObjects)")]
         [SerializeField] private UpgradeData[] upgrades;
 
-        [Header("Kill-Based Weapon Unlocks (Start with Cricket Bat [1])")]
-        [Tooltip("Kills required to earn the Campus Pistol (slot 2).")]
+        [Header("Kill-Based Weapon Unlocks (Level-Gated Progression)")]
+        [Tooltip("Kills required to earn the Campus Pistol (slot 2, available from Level 1).")]
         [SerializeField] private int killsForPistol = 2;
 
-        [Tooltip("Kills required to earn the Micro SMG (slot 3).")]
-        [SerializeField] private int killsForMicroSmg = 5;
+        [Tooltip("Kills required to earn the Micro SMG (slot 3, unlocks from Level 2 onward).")]
+        [SerializeField] private int killsForMicroSmg = 6;
 
-        [Tooltip("Kills required to earn the Assault Rifle (slot 4).")]
-        [SerializeField] private int killsForAssaultRifle = 9;
+        [Tooltip("Kills required to earn the Assault Rifle (slot 4, unlocks from Level 3 onward).")]
+        [SerializeField] private int killsForAssaultRifle = 12;
 
         [Header("Loot Drop Prefab")]
         [SerializeField] private GameObject coinPickupPrefab;
@@ -207,13 +207,20 @@ namespace SilentSemester.Systems.Economy
 
         private void CheckKillBasedWeaponUnlocks()
         {
+            int curLevel = Core.LevelManager.Instance != null && Core.LevelManager.Instance.CurrentLevel != null
+                ? Core.LevelManager.Instance.CurrentLevel.levelNumber
+                : SaveManager.SelectedLevelNumber;
+
+            // Level 1: Bat [1] -> Pistol [2] only!
             if (TotalKills >= killsForPistol && !SaveManager.IsWeaponUnlocked("pistol", false))
                 UnlockWeaponAndNotify("pistol", "Campus Pistol [2]");
 
-            if (TotalKills >= killsForMicroSmg && !SaveManager.IsWeaponUnlocked("micro_smg", false))
+            // Level 2+: Micro SMG [3] unlocks (so Level 2 has Bat, Pistol, SMG — first 3 weapons!)
+            if (curLevel >= 2 && TotalKills >= killsForMicroSmg && !SaveManager.IsWeaponUnlocked("micro_smg", false))
                 UnlockWeaponAndNotify("micro_smg", "Micro SMG [3]");
 
-            if (TotalKills >= killsForAssaultRifle && !SaveManager.IsWeaponUnlocked("assault_rifle", false))
+            // Level 3+: Assault Rifle [4] unlocks
+            if (curLevel >= 3 && TotalKills >= killsForAssaultRifle && !SaveManager.IsWeaponUnlocked("assault_rifle", false))
                 UnlockWeaponAndNotify("assault_rifle", "Assault Rifle [4]");
         }
 

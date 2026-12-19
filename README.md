@@ -50,16 +50,16 @@ Every level has its own dedicated Unity scene, distinct 3D architecture, NavMesh
 
 | # | Scene Name | Title | Layout & Objective |
 | :-: | :--- | :--- | :--- |
-| 01 | `Level_01_HostelCorridor` | Hostel Corridor | Spawn inside Dorm 101 (`[E]` door) + 5 connected furnished dorm rooms; clear 5 roaming corridor walkers |
-| 02 | `Level_02_HostelLockdown` | Hostel East Wing | L-shaped Lino & Concrete wing with 2 connected dorms, red-amber emergency lighting; 11 zombies |
-| 03 | `Level_03_Cafeteria` | University Cafeteria | 12m × 8m dining hall with serving counters, tables, vending machines; 15 zombies |
-| 04 | `Level_04_CafeteriaRush` | Kitchen & Supply Storage | 20m × 8m twin-zone Ceramic Kitchen + Concrete Storage Pantry linked by a swinging door; 20 zombies |
-| 05 | `Level_05_Library` | Silent Library | Carpeted main university library with oak bookshelves & first Screamer encounters; 18 zombies |
-| 06 | `Level_06_LibraryArchive` | Library Archive | 16m × 12m bookshelf labyrinth + connected Private Reading Vault; 24 zombies |
-| 07 | `Level_07_ComputerLab` | Computer Lab Fuses | Computer workstation lab; collect **3 Fuses** while fighting 15 zombies |
-| 08 | `Level_08_ServerWing` | Server Wing Blackout | Twin-chamber Monitoring Room + cyan-lit Server Vault; collect **3 Fuses** across both rooms |
-| 09 | `Level_09_AuditoriumHall` | Auditorium Vanguard | 16m × 8m Grand Ceramic Foyer opening through double doors into StageWood Backstage Wing; 25 zombies |
-| 10 | `Level_10_ProctorBoss` | Auditorium: The Proctor | 12m × 12m Grand Auditorium Boss Arena — multi-phase showdown vs **The Proctor (600 HP)** |
+| 01 | `Level_01_HostelCorridor` | Hostel Corridor | Spawn inside Dorm 101 (`[E]` door) + 5 connected dorm rooms; Bat → Pistol only; 5 roaming walkers (staggered) |
+| 02 | `Level_02_HostelLockdown` | Hostel East Wing | Expanded 20m × 8m East Wing & Lounge + 3 connected dorms; first 3 weapons max; 7 staggered zombies |
+| 03 | `Level_03_Cafeteria` | University Cafeteria | Spawn inside Staff Entry Room (`[E]` double doors) leading into dining hall; 8 staggered zombies |
+| 04 | `Level_04_CafeteriaRush` | Kitchen & Supply Storage | 20m × 8m twin-zone Ceramic Kitchen + Concrete Storage Pantry linked by a swinging door; 9 zombies |
+| 05 | `Level_05_Library` | Silent Library | Carpeted main university library with oak bookshelves & first Screamer encounters; 9 zombies |
+| 06 | `Level_06_LibraryArchive` | Library Archive | 16m × 12m bookshelf labyrinth + connected Private Reading Vault; 10 zombies |
+| 07 | `Level_07_ComputerLab` | Computer Lab Fuses | Computer workstation lab; collect **3 Fuses** while fighting 8 zombies |
+| 08 | `Level_08_ServerWing` | Server Wing Blackout | Twin-chamber Monitoring Room + cyan-lit Server Vault; collect **3 Fuses** across both rooms; 10 zombies |
+| 09 | `Level_09_AuditoriumHall` | Auditorium Vanguard | 16m × 8m Grand Ceramic Foyer opening through double doors into StageWood Backstage Wing; 12 zombies |
+| 10 | `Level_10_ProctorBoss` | Auditorium: The Proctor | 12m × 12m Grand Auditorium Boss Arena — multi-phase showdown vs **The Proctor (450 HP)** + 6 minions |
 
 ---
 

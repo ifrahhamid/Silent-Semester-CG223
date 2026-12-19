@@ -98,7 +98,14 @@ namespace SilentSemester.UI
             if (sirenAlertBanner != null) sirenAlertBanner.SetActive(false);
             if (quietZoneText != null) quietZoneText.gameObject.SetActive(false);
             if (toastText != null) toastText.gameObject.SetActive(false);
-            if (stationPromptText != null) stationPromptText.gameObject.SetActive(false);
+            if (stationPromptText != null)
+            {
+                // Hide the ENTIRE Station_PromptPill parent container (prevents leftover empty dark bar!)
+                if (stationPromptText.transform.parent != null && stationPromptText.transform.parent.name == "Station_PromptPill")
+                    stationPromptText.transform.parent.gameObject.SetActive(false);
+                else
+                    stationPromptText.gameObject.SetActive(false);
+            }
             if (victoryPanel != null) victoryPanel.SetActive(false);
             if (controlsOverlay != null) controlsOverlay.SetActive(false);
 
@@ -376,7 +383,7 @@ namespace SilentSemester.UI
             for (int i = 0; i < weaponTabBgs.Length && i < fpsWeapon.Weapons.Length; i++)
             {
                 var w = fpsWeapon.Weapons[i];
-                bool unlocked = w != null && SaveManager.IsWeaponUnlocked(w.weaponId, w.unlockedByDefault);
+                bool unlocked = w != null && fpsWeapon.IsWeaponAvailableInCurrentLevel(i);
                 bool active = i == activeIndex;
                 if (weaponTabBgs[i] != null)
                     weaponTabBgs[i].color = active ? new Color(0.86f, 0.56f, 0.22f, 0.95f)

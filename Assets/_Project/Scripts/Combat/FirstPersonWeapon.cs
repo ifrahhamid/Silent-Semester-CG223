@@ -225,13 +225,26 @@ namespace SilentSemester.Combat
             }
         }
 
-        private bool CanEquip(int index)
+        /// <summary>Returns true if this weapon slot is both unlocked AND allowed on the current level tier.</summary>
+        public bool IsWeaponAvailableInCurrentLevel(int index)
         {
             if (weapons == null || index < 0 || index >= weapons.Length || weapons[index] == null)
                 return false;
             if (unlockAllForTesting) return true;
+
+            int curLevel = Core.LevelManager.Instance != null && Core.LevelManager.Instance.CurrentLevel != null
+                ? Core.LevelManager.Instance.CurrentLevel.levelNumber
+                : SaveManager.SelectedLevelNumber;
+
+            // Level 1: strictly Bat [1] & Pistol [2] (max slot index 1)
+            if (curLevel <= 1 && index >= 2) return false;
+            // Level 2: strictly first 3 weapons: Bat [1], Pistol [2], Micro SMG [3] (max slot index 2)
+            if (curLevel == 2 && index >= 3) return false;
+
             return SaveManager.IsWeaponUnlocked(weapons[index].weaponId, weapons[index].unlockedByDefault);
         }
+
+        private bool CanEquip(int index) => IsWeaponAvailableInCurrentLevel(index);
 
         /// <summary>
         /// Equips the requested weapon slot if unlocked, swaps its 3D model, and notifies the HUD.

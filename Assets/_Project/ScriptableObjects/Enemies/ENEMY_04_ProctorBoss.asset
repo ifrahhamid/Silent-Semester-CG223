@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilentSemester.Enemies.EnemyData
   displayName: The Proctor
   archetype: 3
-  maxHealth: 600
-  chaseSpeed: 2.4
-  patrolSpeed: 1.2
-  sightRange: 24
+  maxHealth: 450
+  chaseSpeed: 1.75
+  patrolSpeed: 1.0
+  sightRange: 20
   coinReward: 50
-  attackDamage: 28
+  attackDamage: 18
   attackRange: 2.35
   attackImpactDelay: 0.48
   attackCooldown: 1.35

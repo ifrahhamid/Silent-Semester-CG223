@@ -15,11 +15,11 @@ MonoBehaviour:
   displayName: Runner
   archetype: 1
   maxHealth: 12
-  chaseSpeed: 4.4
-  patrolSpeed: 2.1
+  chaseSpeed: 3
+  patrolSpeed: 1.45
   sightRange: 6.5
   coinReward: 3
-  attackDamage: 14
+  attackDamage: 12
   attackRange: 1.85
   attackImpactDelay: 0.34
   attackCooldown: 0.95

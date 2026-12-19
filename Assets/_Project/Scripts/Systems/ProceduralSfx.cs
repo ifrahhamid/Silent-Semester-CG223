@@ -134,15 +134,19 @@ namespace SilentSemester.Systems
             int count = Mathf.CeilToInt(sampleRate * duration);
             float[] data = new float[count];
             float phase = 0f;
+            float lp = 0f;
 
             for (int i = 0; i < count; i++)
             {
                 float t = (float)i / sampleRate;
-                float sweep = 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * (t / duration));
-                float freq = Mathf.Lerp(420f, 880f, sweep);
+                float norm = t / duration;
+                // Muffled distant campus emergency horn (warm low-mid two-tone horror klaxon, never piercing!)
+                float freq = norm < 0.5f ? Mathf.Lerp(260f, 340f, norm * 2f) : Mathf.Lerp(340f, 220f, (norm - 0.5f) * 2f);
                 phase += 2f * Mathf.PI * freq / sampleRate;
-                float env = Mathf.Sin((t / duration) * Mathf.PI);
-                data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.65f + Mathf.Sin(phase * 2f) * 0.2f) * env * 0.45f, -1f, 1f);
+                float horn = Mathf.Sin(phase) * 0.55f + Mathf.Sin(phase * 1.5f) * 0.18f;
+                float env = Mathf.Sin(norm * Mathf.PI);
+                lp = Mathf.Lerp(lp, horn * env * 0.36f, 0.25f);
+                data[i] = Mathf.Clamp(lp, -1f, 1f);
             }
 
             AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);
@@ -157,15 +161,21 @@ namespace SilentSemester.Systems
             float[] data = new float[count];
             var rng = new System.Random(99);
             float phase = 0f;
+            float lp1 = 0f, lp2 = 0f;
 
             for (int i = 0; i < count; i++)
             {
                 float t = (float)i / sampleRate;
-                float freq = Mathf.Lerp(620f, 980f, Mathf.Sin((t / duration) * Mathf.PI)) + Mathf.Sin(t * 70f) * 45f;
+                float norm = t / duration;
+                // Eerie muffled ghostly wail (filtered breathy formant, no shrill high sine beep!)
+                float freq = Mathf.Lerp(310f, 440f, Mathf.Sin(norm * Mathf.PI));
                 phase += 2f * Mathf.PI * freq / sampleRate;
-                float rasp = (float)(rng.NextDouble() * 2.0 - 1.0) * 0.35f;
-                float env = Mathf.Sin((t / duration) * Mathf.PI);
-                data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.6f + rasp) * env * 0.5f, -1f, 1f);
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp1 = Mathf.Lerp(lp1, white, 0.18f);
+                lp2 = Mathf.Lerp(lp2, lp1, 0.05f);
+                float breath = (lp1 - lp2) * 1.1f;
+                float env = Mathf.Sin(norm * Mathf.PI);
+                data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.32f + breath) * env * 0.42f, -1f, 1f);
             }
 
             AudioClip clip = AudioClip.Create(name, count, 1, sampleRate, false);

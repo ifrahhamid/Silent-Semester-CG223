@@ -21,7 +21,7 @@ MonoBehaviour:
   spreadDegrees: 2.2
   meleeRadius: 0.55
   noisePerShot: 3
-  hearingRadius: 28
+  hearingRadius: 9.5
   impulseForce: 0.11
   visualKick: 0.045
   unlockCost: 150
