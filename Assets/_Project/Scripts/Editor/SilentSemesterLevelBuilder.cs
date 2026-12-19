@@ -1101,8 +1101,9 @@ namespace SilentSemester.EditorTools
         }
 
         /// <summary>
-        /// Automatically clears any blocking furniture (vending machines, cabinets, bookshelves, tables, desks, etc.)
-        /// that sits too close to ANY Emergency Exit Door (<= 2.0m) or Passable Room Door (<= 1.25m).
+        /// Automatically clears ANY furniture AND loose/tabletop props (chairs, monitors, lamps, alarm clocks,
+        /// books, keyboards, trash bins, etc.) that sit too close to ANY Emergency Exit Door (<= 2.25m) or
+        /// Passable Room Door (<= 1.20m), plus anything sitting atop a removed desk/table so ZERO props ever float!
         /// </summary>
         private static void ClearPropsBlockingAllDoorwaysAndExits(Transform areaRoot)
         {
@@ -1115,37 +1116,67 @@ namespace SilentSemester.EditorTools
                 else if (d.Behavior == DoorBehavior.PassableRoomDoor) roomDoors.Add(db.center);
             }
 
-            string[] propPrefixes = {
-                "PF_SM_VendingMachine", "PF_SM_Cabinet_", "PF_SM_Bookshelf", "PF_SM_Locker_",
-                "PF_SM_Table_", "PF_SM_Desk_", "PF_SM_Counter_", "PF_SM_Wardrobe", "PF_SM_Bed_", "PF_SM_Bench_"
+            string[] keepPrefixes = {
+                "PF_SM_Door_", "PF_SM_Sign_", "PF_SM_Light_Ceiling", "PF_SM_Siren_",
+                "PF_SM_FuseBox", "PF_SM_FireExtinguisher", "PF_SM_NoticeBoard", "PF_SM_Exit"
             };
 
-            var toRemove = new List<GameObject>();
+            bool IsRemovableProp(Transform t)
+            {
+                if (!t.name.StartsWith("PF_SM_")) return false;
+                for (int i = 0; i < keepPrefixes.Length; i++)
+                    if (t.name.StartsWith(keepPrefixes[i])) return false;
+                return true;
+            }
+
+            var toRemove = new HashSet<GameObject>();
+            var removedBounds = new List<Bounds>();
+
+            // Pass 1: remove any furniture or prop blocking an Exit Door (<= 2.25m) or Passable Room Door (<= 1.20m)
             foreach (Transform t in areaRoot.GetComponentsInChildren<Transform>(true))
             {
-                bool isProp = false;
-                for (int i = 0; i < propPrefixes.Length; i++)
-                    if (t.name.StartsWith(propPrefixes[i])) { isProp = true; break; }
-                if (!isProp) continue;
-
+                if (!IsRemovableProp(t)) continue;
                 var pb = GetHierarchyBounds(t);
                 bool blocked = false;
                 for (int i = 0; i < exitDoors.Count; i++)
                 {
-                    if (Vector2.Distance(new Vector2(pb.center.x, pb.center.z), new Vector2(exitDoors[i].x, exitDoors[i].z)) <= 2.05f)
+                    if (Vector2.Distance(new Vector2(pb.center.x, pb.center.z), new Vector2(exitDoors[i].x, exitDoors[i].z)) <= 2.25f)
                     { blocked = true; break; }
                 }
                 if (!blocked)
                 {
                     for (int i = 0; i < roomDoors.Count; i++)
                     {
-                        if (Vector2.Distance(new Vector2(pb.center.x, pb.center.z), new Vector2(roomDoors[i].x, roomDoors[i].z)) <= 1.15f)
+                        if (Vector2.Distance(new Vector2(pb.center.x, pb.center.z), new Vector2(roomDoors[i].x, roomDoors[i].z)) <= 1.20f)
                         { blocked = true; break; }
                     }
                 }
-                if (blocked) toRemove.Add(t.gameObject);
+                if (blocked)
+                {
+                    toRemove.Add(t.gameObject);
+                    var expanded = pb;
+                    expanded.Expand(new Vector3(0.45f, 1.5f, 0.45f));
+                    removedBounds.Add(expanded);
+                }
             }
-            foreach (var go in toRemove) Object.DestroyImmediate(go);
+
+            // Pass 2: remove any tabletop/floating item that was resting on a removed desk/table/cabinet!
+            foreach (Transform t in areaRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (!IsRemovableProp(t) || toRemove.Contains(t.gameObject)) continue;
+                var pb = GetHierarchyBounds(t);
+                for (int i = 0; i < removedBounds.Count; i++)
+                {
+                    if (removedBounds[i].Intersects(pb))
+                    {
+                        toRemove.Add(t.gameObject);
+                        break;
+                    }
+                }
+            }
+
+            foreach (var go in toRemove)
+                if (go != null) Object.DestroyImmediate(go);
         }
 
         private static Vector3 SnapExitPointToDoorThreshold(Vector3 signPos, List<Vector3> mainCluster)
