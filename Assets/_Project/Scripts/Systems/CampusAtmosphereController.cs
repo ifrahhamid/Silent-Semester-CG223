@@ -29,6 +29,7 @@ namespace SilentSemester.Systems
 
         private bool _sirenEmergencyActive;
         private float _nextDistantGroanTime;
+        private float _nextHorrorAmbientTime;
         private Transform _player;
 
         private void Start()
@@ -44,6 +45,7 @@ namespace SilentSemester.Systems
                 SirenSystem.Instance.OnSirenStateChanged += HandleSirenStateChanged;
 
             _nextDistantGroanTime = Time.time + Random.Range(4.5f, 8.5f);
+            _nextHorrorAmbientTime = Time.time + Random.Range(6.0f, 11.5f);
         }
 
         private void OnDestroy()
@@ -203,6 +205,36 @@ namespace SilentSemester.Systems
                     {
                         chosen.RoomAudio.pitch = Random.Range(0.72f, 0.92f);
                         chosen.RoomAudio.PlayOneShot(ProceduralSfx.GetZombieAmbientGroan(), vol);
+                    }
+                }
+            }
+
+            // 4. Occasional abandoned-campus horror ambiance (distant door banging, faint footsteps, electrical buzz)
+            if (t >= _nextHorrorAmbientTime && _roomCaches.Count > 0)
+            {
+                _nextHorrorAmbientTime = t + Random.Range(9.5f, 17.5f);
+                float vol = SaveManager.SfxVolume;
+                if (vol > 0.01f)
+                {
+                    var chosen = _roomCaches[Random.Range(0, _roomCaches.Count)];
+                    if (chosen.RoomAudio != null && (_player == null || chosen.Room == null || !chosen.Room.IsPlayerInsideRoom(_player.position)))
+                    {
+                        int roll = Random.Range(0, 3);
+                        if (roll == 0)
+                        {
+                            chosen.RoomAudio.pitch = Random.Range(0.84f, 1.06f);
+                            chosen.RoomAudio.PlayOneShot(ProceduralSfx.GetDistantDoorBang(), 0.34f * vol);
+                        }
+                        else if (roll == 1)
+                        {
+                            chosen.RoomAudio.pitch = Random.Range(0.88f, 1.12f);
+                            chosen.RoomAudio.PlayOneShot(ProceduralSfx.GetDistantFootsteps(), 0.28f * vol);
+                        }
+                        else
+                        {
+                            chosen.RoomAudio.pitch = Random.Range(0.92f, 1.08f);
+                            chosen.RoomAudio.PlayOneShot(ProceduralSfx.GetElectricalBuzz(), 0.22f * vol);
+                        }
                     }
                 }
             }

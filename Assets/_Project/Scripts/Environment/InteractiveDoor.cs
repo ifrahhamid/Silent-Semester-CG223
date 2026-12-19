@@ -39,6 +39,9 @@ namespace SilentSemester.Environment
         [Tooltip("Degrees to swing open around World Y.")]
         [SerializeField] private float openAngle = 88f;
 
+        [Tooltip("Optional resting cracked-ajar angle (e.g. 22 deg) for eerie horror dorm doors; 0 = fully closed.")]
+        [SerializeField] private float restingAjarAngle = 0f;
+
         [SerializeField] private float swingSpeed = 6f;
 
         [Tooltip("Optional NavMeshLink enabled only while this spawn door is opened so zombies enter once unlocked.")]
@@ -57,19 +60,25 @@ namespace SilentSemester.Environment
         public bool RequireInteractKey => requireInteractKey;
         public bool IsOpen => _isOpen;
 
-        public void Configure(DoorBehavior doorBehavior, float customOpenAngle = 88f, bool manualInteract = false, NavMeshLink navLink = null)
+        public void Configure(DoorBehavior doorBehavior, float customOpenAngle = 88f, bool manualInteract = false, NavMeshLink navLink = null, float ajarAngle = 0f)
         {
             behavior = doorBehavior;
             openAngle = customOpenAngle;
             requireInteractKey = manualInteract;
             dynamicNavLink = navLink;
+            restingAjarAngle = (doorBehavior == DoorBehavior.PassableRoomDoor && !manualInteract) ? ajarAngle : 0f;
             if (manualInteract) openDistance = 2.15f;
         }
 
         private void Awake()
         {
-            _closedRotation = transform.localRotation;
-            _openRotation = Quaternion.Euler(0f, openAngle, 0f) * _closedRotation;
+            Quaternion baseClosed = transform.localRotation;
+            _closedRotation = Mathf.Abs(restingAjarAngle) > 0.5f
+                ? Quaternion.Euler(0f, restingAjarAngle, 0f) * baseClosed
+                : baseClosed;
+            _openRotation = Quaternion.Euler(0f, openAngle, 0f) * baseClosed;
+            if (Mathf.Abs(restingAjarAngle) > 0.5f)
+                transform.localRotation = _closedRotation;
             _colliders = GetComponentsInChildren<Collider>(true);
             if (dynamicNavLink != null && requireInteractKey)
                 dynamicNavLink.enabled = false;

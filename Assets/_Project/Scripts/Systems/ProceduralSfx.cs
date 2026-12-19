@@ -37,6 +37,9 @@ namespace SilentSemester.Systems
         private static AudioClip _bossSlamClip;
         private static AudioClip _runnerHeavyHitClip;
         private static AudioClip _toxicSporeBurstClip;
+        private static AudioClip _distantBangClip;
+        private static AudioClip _electricalBuzzClip;
+        private static AudioClip _distantFootstepsClip;
 
         public static AudioClip GetReloadStart() => _reloadStartClip ?? (_reloadStartClip = BuildMetallicClick("SFX_ReloadStart", 0.14f, 520f, 340f));
         public static AudioClip GetReloadFinish() => _reloadFinishClip ?? (_reloadFinishClip = BuildMetallicClick("SFX_ReloadFinish", 0.16f, 680f, 940f));
@@ -52,6 +55,9 @@ namespace SilentSemester.Systems
         public static AudioClip GetBossSlam() => _bossSlamClip ?? (_bossSlamClip = BuildThump("SFX_BossSlam", 0.55f, 68f, 0.98f));
         public static AudioClip GetRunnerHeavyHit() => _runnerHeavyHitClip ?? (_runnerHeavyHitClip = BuildThump("SFX_RunnerHeavyHit", 0.34f, 88f, 0.96f));
         public static AudioClip GetToxicSporeBurst() => _toxicSporeBurstClip ?? (_toxicSporeBurstClip = BuildToxicBurst("SFX_ToxicSporeBurst", 0.72f));
+        public static AudioClip GetDistantDoorBang() => _distantBangClip ?? (_distantBangClip = BuildDistantDoorBang("SFX_DistantDoorBang", 0.95f));
+        public static AudioClip GetElectricalBuzz() => _electricalBuzzClip ?? (_electricalBuzzClip = BuildElectricalBuzz("SFX_ElectricalBuzz", 0.85f));
+        public static AudioClip GetDistantFootsteps() => _distantFootstepsClip ?? (_distantFootstepsClip = BuildDistantFootsteps("SFX_DistantSteps", 1.15f));
         public static AudioClip GetZombieFootstep() => _zombieStepClip ?? (_zombieStepClip = BuildFootstep("SFX_ZombieStep", 0.11f, 0.12f, 95f, 0.32f));
 
         public static AudioClip GetFootstep(string surfaceHint)
@@ -484,6 +490,81 @@ namespace SilentSemester.Systems
                 float hissEnv = Mathf.Clamp01(t / 0.03f) * Mathf.Exp(-t * 3.8f);
                 float sample = pop * 0.65f + (lp * 0.55f + Mathf.Sin(phase) * 0.18f) * hissEnv;
                 data[i] = Mathf.Clamp(sample * 0.92f, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildDistantDoorBang(string name, float duration)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            var rng = new System.Random(8812);
+            float[] hits = { 0.04f, 0.34f, 0.60f };
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float s = 0f;
+                lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), 0.14f);
+                for (int h = 0; h < hits.Length; h++)
+                {
+                    float dt = t - hits[h];
+                    if (dt < 0f || dt > 0.25f) continue;
+                    float env = Mathf.Exp(-dt * 18f);
+                    float thud = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(92f, 46f, dt * 4f) * dt);
+                    s += (thud * 0.72f + lp * 0.35f) * env * (h == 2 ? 0.55f : 0.88f);
+                }
+                data[i] = Mathf.Clamp(s * 0.75f, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildElectricalBuzz(string name, float duration)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            var rng = new System.Random(6060);
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float fade = Mathf.Sin(Mathf.Clamp01(t / duration) * Mathf.PI);
+                float hum = Mathf.Sin(2f * Mathf.PI * 120f * t) * 0.45f + Mathf.Sin(2f * Mathf.PI * 240f * t) * 0.25f;
+                float crackle = (rng.NextDouble() > 0.985) ? (float)(rng.NextDouble() * 2.0 - 1.0) * 0.85f : 0f;
+                data[i] = Mathf.Clamp((hum + crackle) * fade * 0.36f, -1f, 1f);
+            }
+            var c = AudioClip.Create(name, n, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildDistantFootsteps(string name, float duration)
+        {
+            const int sr = 22050;
+            int n = Mathf.CeilToInt(sr * duration);
+            float[] data = new float[n];
+            var rng = new System.Random(3141);
+            float[] steps = { 0.05f, 0.42f, 0.80f };
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / sr;
+                float s = 0f;
+                lp = Mathf.Lerp(lp, (float)(rng.NextDouble() * 2.0 - 1.0), 0.16f);
+                for (int k = 0; k < steps.Length; k++)
+                {
+                    float dt = t - steps[k];
+                    if (dt < 0f || dt > 0.14f) continue;
+                    float env = Mathf.Exp(-dt * 28f);
+                    float thud = Mathf.Sin(2f * Mathf.PI * 115f * dt * Mathf.Exp(-dt * 12f));
+                    s += (thud * 0.55f + lp * 0.48f) * env * (0.65f - k * 0.12f);
+                }
+                data[i] = Mathf.Clamp(s * 0.65f, -1f, 1f);
             }
             var c = AudioClip.Create(name, n, 1, sr, false);
             c.SetData(data, 0);

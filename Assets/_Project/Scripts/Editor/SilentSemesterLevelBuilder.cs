@@ -50,16 +50,16 @@ namespace SilentSemester.EditorTools
 
         private static readonly LevelMapSpec[] AllLevelSpecs =
         {
-            new LevelMapSpec { LevelNumber = 1,  SceneName = "Level_01_HostelCorridor", AmbientHex = "#111826", FogHex = "#070B12", FogDensity = 0.027f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 2,  SceneName = "Level_02_HostelLockdown", AmbientHex = "#180F16", FogHex = "#0C070B", FogDensity = 0.029f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 3,  SceneName = "Level_03_Cafeteria",      AmbientHex = "#131B26", FogHex = "#080C13", FogDensity = 0.025f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 4,  SceneName = "Level_04_CafeteriaRush",  AmbientHex = "#18130E", FogHex = "#0C0907", FogDensity = 0.027f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 5,  SceneName = "Level_05_Library",        AmbientHex = "#0E1422", FogHex = "#060A12", FogDensity = 0.028f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 6,  SceneName = "Level_06_LibraryArchive", AmbientHex = "#0D0F20", FogHex = "#060713", FogDensity = 0.030f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 7,  SceneName = "Level_07_ComputerLab",    AmbientHex = "#0B1524", FogHex = "#060B15", FogDensity = 0.026f, PlaceFuses = true  },
-            new LevelMapSpec { LevelNumber = 8,  SceneName = "Level_08_ServerWing",     AmbientHex = "#091722", FogHex = "#040B13", FogDensity = 0.029f, PlaceFuses = true  },
-            new LevelMapSpec { LevelNumber = 9,  SceneName = "Level_09_AuditoriumHall", AmbientHex = "#16101E", FogHex = "#0A070F", FogDensity = 0.026f, PlaceFuses = false },
-            new LevelMapSpec { LevelNumber = 10, SceneName = "Level_10_ProctorBoss",    AmbientHex = "#140E1E", FogHex = "#090610", FogDensity = 0.021f, PlaceFuses = false }
+            new LevelMapSpec { LevelNumber = 1,  SceneName = "Level_01_HostelCorridor", AmbientHex = "#0D131E", FogHex = "#06090F", FogDensity = 0.015f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 2,  SceneName = "Level_02_HostelLockdown", AmbientHex = "#120C11", FogHex = "#090609", FogDensity = 0.017f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 3,  SceneName = "Level_03_Cafeteria",      AmbientHex = "#0E151E", FogHex = "#060A0F", FogDensity = 0.014f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 4,  SceneName = "Level_04_CafeteriaRush",  AmbientHex = "#130F0B", FogHex = "#090705", FogDensity = 0.016f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 5,  SceneName = "Level_05_Library",        AmbientHex = "#0B101B", FogHex = "#05080F", FogDensity = 0.016f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 6,  SceneName = "Level_06_LibraryArchive", AmbientHex = "#0A0C18", FogHex = "#05060F", FogDensity = 0.018f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 7,  SceneName = "Level_07_ComputerLab",    AmbientHex = "#09111D", FogHex = "#040910", FogDensity = 0.015f, PlaceFuses = true  },
+            new LevelMapSpec { LevelNumber = 8,  SceneName = "Level_08_ServerWing",     AmbientHex = "#07121B", FogHex = "#03090F", FogDensity = 0.017f, PlaceFuses = true  },
+            new LevelMapSpec { LevelNumber = 9,  SceneName = "Level_09_AuditoriumHall", AmbientHex = "#110C17", FogHex = "#08050C", FogDensity = 0.015f, PlaceFuses = false },
+            new LevelMapSpec { LevelNumber = 10, SceneName = "Level_10_ProctorBoss",    AmbientHex = "#100B18", FogHex = "#07050D", FogDensity = 0.013f, PlaceFuses = false }
         };
 
         private static readonly Quaternion FbxYFix = Quaternion.Euler(0f, 180f, 0f);
@@ -202,7 +202,11 @@ namespace SilentSemester.EditorTools
                     link.endPoint = -normal * 0.95f;
                     if (isSpawnRoomDoor) link.enabled = false;
 
-                    doorComp.Configure(DoorBehavior.PassableRoomDoor, swingAngle, manualInteract: isSpawnRoomDoor, navLink: link);
+                    // Leave 1-2 eerie non-spawn dorm/side doors cracked slightly ajar (20-24 deg) for survival-horror tension!
+                    float ajar = (!isSpawnRoomDoor && (roomDoors == 2 || roomDoors == 4))
+                        ? (swingAngle > 0f ? 22f : -22f)
+                        : 0f;
+                    doorComp.Configure(DoorBehavior.PassableRoomDoor, swingAngle, manualInteract: isSpawnRoomDoor, navLink: link, ajarAngle: ajar);
 
                     foreach (var c in t.GetComponentsInChildren<Collider>(true))
                     {
@@ -398,6 +402,7 @@ namespace SilentSemester.EditorTools
 
             // 9. Gameplay Props (UpgradeStation flush against clean wall, QuietZone, ExitZone, Medkit, Ammo, Fuses, Clues)
             PlaceGameplayProps(spec.LevelNumber, stationPos, stationRot, quietPos, exitPos, mainCluster, playerSpawn, spec.PlaceFuses);
+            AddCampusHorrorStorytelling(spec.LevelNumber, area.transform, GameObject.Find("GameplayProps")?.transform, overallFloorBounds, playerSpawn, exitPos);
             GroundAllSceneMedkits();
 
             // 9b. Atmospheric Nighttime Campus Exterior Diorama (dark asphalt road, trees, streetlamps & moon
@@ -1744,6 +1749,10 @@ namespace SilentSemester.EditorTools
 
             int fluoIdx = 0;
             int flickerCount = 0;
+            int shadowSpotCount = 0;
+            var lightRoot = new GameObject("Level_AtmosphericLighting");
+            lightRoot.transform.SetParent(areaRoot, false);
+
             foreach (var l in areaRoot.GetComponentsInChildren<Light>(true))
             {
                 l.shadows = LightShadows.None;
@@ -1753,33 +1762,51 @@ namespace SilentSemester.EditorTools
                 if (n.Contains("Fluorescent") || pn.Contains("Fluorescent"))
                 {
                     bool isBroken = n.Contains("Broken") || pn.Contains("Broken");
-                    // Alternate slightly brighter/dimmer pools so corridors have natural light-and-shadow contrast
-                    float poolScale = isBroken ? 0.58f : ((fluoIdx % 3 == 0) ? 1.15f : (fluoIdx % 3 == 1 ? 0.85f : 0.72f));
+                    // Alternate brighter/dimmer pools so corridors have natural light-and-shadow rhythm
+                    float poolScale = isBroken ? 0.50f : ((fluoIdx % 3 == 0) ? 1.12f : (fluoIdx % 3 == 1 ? 0.80f : 0.65f));
                     l.color = fluoColor;
                     l.intensity = baseInt * poolScale;
-                    l.range = baseRange * (isBroken ? 0.80f : 1.0f);
+                    l.range = baseRange * (isBroken ? 0.78f : 1.0f);
+
+                    // Give up to 2 primary non-broken corridor fluorescents a realistic downward shadow-casting Spot Light
+                    // (Total shadow lights <= 4: Moon + Flashlight + 2 Overhead Spots = crisp shadows & 0 URP atlas warnings!)
+                    if (!isBroken && shadowSpotCount < 2 && fluoIdx % 2 == 0)
+                    {
+                        var spGo = new GameObject($"HeroCeilingShadowSpot_{++shadowSpotCount}");
+                        spGo.transform.SetParent(lightRoot.transform, false);
+                        spGo.transform.position = l.transform.position + Vector3.down * 0.14f;
+                        spGo.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                        var sp = spGo.AddComponent<Light>();
+                        sp.type = LightType.Spot;
+                        sp.color = fluoColor;
+                        sp.intensity = baseInt * 1.45f;
+                        sp.range = 8.6f;
+                        sp.spotAngle = 114f;
+                        sp.innerSpotAngle = 46f;
+                        sp.shadows = LightShadows.Soft;
+                        sp.shadowStrength = 0.78f;
+                        sp.shadowBias = 0.04f;
+                        sp.shadowNormalBias = 0.35f;
+                        l.intensity *= 0.42f; // let the shadow-casting Spot carry primary directional illumination!
+                    }
 
                     if ((isBroken || (fluoIdx % 4 == 2 && flickerCount < 3)) && flickerCount < 4)
                     {
                         var fl = l.GetComponent<SSLightFlicker>() ?? l.gameObject.AddComponent<SSLightFlicker>();
-                        fl.minIntensity = l.intensity * 0.12f;
+                        fl.minIntensity = l.intensity * 0.10f;
                         fl.maxIntensity = l.intensity;
-                        fl.flickerChance = isBroken ? 0.32f : flickerProb;
+                        fl.flickerChance = isBroken ? 0.34f : flickerProb;
                         flickerCount++;
                     }
                     fluoIdx++;
                 }
                 else if (n.Contains("Lamp") || pn.Contains("Lamp_Desk"))
                 {
-                    // Rich warm/emerald desk reading lamps (especially iconic in Levels 5 & 6 Library!)
-                    l.color = (levelNumber == 5 || levelNumber == 6) ? new Color(1.0f, 0.76f, 0.42f) : new Color(1.0f, 0.82f, 0.56f);
-                    l.intensity = (levelNumber == 5 || levelNumber == 6) ? 2.5f : 1.9f;
-                    l.range = 5.4f;
+                    l.color = (levelNumber == 5 || levelNumber == 6) ? new Color(0.95f, 0.74f, 0.44f) : new Color(0.95f, 0.80f, 0.56f);
+                    l.intensity = (levelNumber == 5 || levelNumber == 6) ? 2.3f : 1.75f;
+                    l.range = 5.2f;
                 }
             }
-
-            var lightRoot = new GameObject("Level_AtmosphericLighting");
-            lightRoot.transform.SetParent(areaRoot, false);
 
             void AddAccentLight(string name, Vector3 pos, string hex, float intensity, float range, bool flicker = false, float fChance = 0.18f)
             {
@@ -1802,7 +1829,7 @@ namespace SilentSemester.EditorTools
                 }
             }
 
-            // 1. Subtle Moonlight leaking through perimeter windows (capped at 6 per level for smooth FPS)
+            // 1. Realistic Cool Steel-Blue Moonlight angled diagonally through campus windows onto floor tiles!
             int moonCount = 0;
             foreach (Transform t in areaRoot.GetComponentsInChildren<Transform>(true))
             {
@@ -1812,16 +1839,28 @@ namespace SilentSemester.EditorTools
                 Vector3 toCenter = buildingBounds.center - wb.center;
                 toCenter.y = 0f;
                 Vector3 inward = toCenter.sqrMagnitude > 0.01f ? toCenter.normalized : Vector3.zero;
-                Vector3 spillPos = new Vector3(wb.center.x, 1.85f, wb.center.z) + inward * 1.15f;
-                AddAccentLight($"MoonSpill_Light_{++moonCount}", spillPos, "#7CA8FF", 1.55f, 5.8f);
+                Vector3 spillPos = new Vector3(wb.center.x, 2.05f, wb.center.z) + inward * 0.75f;
+                var mGo = new GameObject($"MoonSpill_Light_{++moonCount}");
+                mGo.transform.SetParent(lightRoot.transform, false);
+                mGo.transform.position = spillPos;
+                mGo.transform.rotation = Quaternion.LookRotation((inward * 1.4f + Vector3.down * 1.0f).normalized, Vector3.up);
+                var ml = mGo.AddComponent<Light>();
+                ml.type = LightType.Spot;
+                ColorUtility.TryParseHtmlString("#6F96CF", out var mCol);
+                ml.color = mCol;
+                ml.intensity = 3.2f;
+                ml.range = 7.6f;
+                ml.spotAngle = 78f;
+                ml.innerSpotAngle = 28f;
+                ml.shadows = LightShadows.None;
             }
 
             // 2. Theme-specific hero lights matching each campus wing
             switch (levelNumber)
             {
-                case 1: // Hostel: weak warm bedside glow + eerie corridor end red emergency lamp
-                    AddAccentLight("Accent_Dorm101Warm", new Vector3(-2.0f, 1.9f, -5.8f), "#FFB973", 1.7f, 5.0f);
-                    AddAccentLight("EmergencyLamp_WestDecoy", new Vector3(-15.2f, 2.4f, -2.0f), "#FF322E", 2.1f, 5.6f, flicker: true, fChance: 0.22f);
+                case 1: // Hostel: dim warm dorm bedside glow + realistic muted crimson emergency wall glow at decoy corridor end
+                    AddAccentLight("Accent_Dorm101Warm", new Vector3(-2.0f, 1.85f, -5.8f), "#E8A666", 1.55f, 4.8f);
+                    AddAccentLight("EmergencyLamp_WestDecoy", new Vector3(-15.35f, 2.35f, -2.0f), "#B82220", 1.95f, 4.8f, flicker: true, fChance: 0.18f);
                     break;
                 case 2: // Hostel Lockdown: tense crimson lockdown warning lights down main wing & cross-wing
                     AddAccentLight("EmergencyLamp_LockdownMid", new Vector3(-10.0f, 2.55f, -4.0f), "#FF2B2B", 2.4f, 6.8f, flicker: true, fChance: 0.20f);
@@ -2395,6 +2434,150 @@ namespace SilentSemester.EditorTools
                 fl.minIntensity = 0.25f;
                 fl.maxIntensity = 1.65f;
                 fl.flickerChance = 0.28f;
+            }
+        }
+
+        /// <summary>
+        /// Adds realistic abandoned-university horror storytelling details across ALL 10 levels
+        /// without touching NavMesh lanes or existing door interactions:
+        /// - Subtle floating airborne dust motes (Ambient_DustMotes)
+        /// - Warm under-door light leaks beneath selected closed dorm/side doors
+        /// - Crooked damaged wall noticeboards
+        /// - Dark wall blood smears near tense corridors & locked decoy exits
+        /// - Overturned chair / knocked-over trash bin + scattered corridor debris tucked safely along walls
+        /// </summary>
+        private static void AddCampusHorrorStorytelling(int levelNumber, Transform areaRoot, Transform propsRoot, Bounds buildingBounds, Vector3 playerSpawn, Vector3 exitPos)
+        {
+            Transform parent = propsRoot != null ? propsRoot : areaRoot;
+            var horrorRoot = new GameObject("Campus_HorrorStorytelling");
+            horrorRoot.transform.SetParent(parent, false);
+
+            var dustMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_Horror_DustMote.mat");
+            var leakMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_Horror_UnderDoorGlow.mat");
+            var wallBloodMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Mat_Clue_WallBlood.mat");
+
+            // 1. Subtle Airborne Dust Motes drifting lazily through moonlight & flashlight beams
+            if (dustMat != null)
+            {
+                var dustGo = new GameObject("Ambient_DustMotes");
+                dustGo.transform.SetParent(horrorRoot.transform, false);
+                dustGo.transform.position = new Vector3(buildingBounds.center.x, 1.55f, buildingBounds.center.z);
+                var ps = dustGo.AddComponent<ParticleSystem>();
+                var m = ps.main;
+                m.loop = true;
+                m.maxParticles = 32;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(6f, 11f);
+                m.startSpeed = new ParticleSystem.MinMaxCurve(0.03f, 0.10f);
+                m.startSize = new ParticleSystem.MinMaxCurve(0.018f, 0.042f);
+                m.startColor = new Color(0.86f, 0.90f, 0.96f, 0.28f);
+                m.simulationSpace = ParticleSystemSimulationSpace.World;
+                m.prewarm = true;
+                var em = ps.emission;
+                em.rateOverTime = 4.5f;
+                var sh = ps.shape;
+                sh.shapeType = ParticleSystemShapeType.Box;
+                sh.scale = new Vector3(Mathf.Min(20f, buildingBounds.size.x * 0.85f), 2.2f, Mathf.Min(16f, buildingBounds.size.z * 0.85f));
+                var pr = dustGo.GetComponent<ParticleSystemRenderer>();
+                pr.sharedMaterial = dustMat;
+            }
+
+            // 2. Under-Door Light Leaks beneath up to 3 closed non-spawn, non-exit interior doors
+            int leakCount = 0;
+            foreach (var d in areaRoot.GetComponentsInChildren<InteractiveDoor>(true))
+            {
+                if (leakCount >= 3) break;
+                if (d.Behavior != DoorBehavior.PassableRoomDoor || d.RequireInteractKey) continue;
+                var db = GetHierarchyBounds(d.transform);
+                // Place a whisper-thin glowing strip right along the door floor gap + tiny 1.5m warm light
+                var strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                strip.name = $"UnderDoor_LightLeak_{++leakCount}";
+                strip.transform.SetParent(horrorRoot.transform, false);
+                strip.transform.position = new Vector3(db.center.x, 0.012f, db.center.z);
+                bool wideX = db.size.x >= db.size.z;
+                strip.transform.localScale = wideX ? new Vector3(0.82f, 0.014f, 0.07f) : new Vector3(0.07f, 0.014f, 0.82f);
+                Object.DestroyImmediate(strip.GetComponent<Collider>());
+                if (leakMat != null) strip.GetComponent<Renderer>().sharedMaterial = leakMat;
+
+                var lg = new GameObject($"UnderDoor_Glow_{leakCount}");
+                lg.transform.SetParent(horrorRoot.transform, false);
+                lg.transform.position = new Vector3(db.center.x, 0.16f, db.center.z);
+                var l = lg.AddComponent<Light>();
+                l.type = LightType.Point;
+                l.color = new Color(0.95f, 0.66f, 0.34f);
+                l.intensity = 0.85f;
+                l.range = 1.9f;
+                l.shadows = LightShadows.None;
+            }
+
+            // 3. Slightly tilt existing NoticeBoards for abandoned campus realism
+            int tiltedIdx = 0;
+            foreach (Transform t in areaRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("PF_SM_NoticeBoard"))
+                {
+                    float tilt = (tiltedIdx++ % 2 == 0) ? 7.5f : -8.5f;
+                    t.localRotation *= Quaternion.Euler(0f, 0f, tilt);
+                }
+            }
+
+            // 4. Subtle wall blood streak near locked exterior decoy doors (or corridor end)
+            if (wallBloodMat != null)
+            {
+                int streakCount = 0;
+                foreach (var d in areaRoot.GetComponentsInChildren<InteractiveDoor>(true))
+                {
+                    if (streakCount >= 2) break;
+                    if (d.Behavior != DoorBehavior.LockedExteriorDoor && d.Behavior != DoorBehavior.PassableRoomDoor) continue;
+                    if (d.RequireInteractKey) continue;
+                    var db = GetHierarchyBounds(d.transform);
+                    if (Vector2.Distance(new Vector2(db.center.x, db.center.z), new Vector2(exitPos.x, exitPos.z)) < 3f) continue;
+
+                    var streak = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    streak.name = $"Wall_BloodSmear_{++streakCount}";
+                    streak.transform.SetParent(horrorRoot.transform, false);
+                    bool wideX = db.size.x >= db.size.z;
+                    streak.transform.position = db.center + (wideX ? new Vector3(0.68f, -0.05f, 0.14f) : new Vector3(0.14f, -0.05f, 0.68f));
+                    streak.transform.localScale = wideX ? new Vector3(0.28f, 0.58f, 0.012f) : new Vector3(0.012f, 0.58f, 0.28f);
+                    Object.DestroyImmediate(streak.GetComponent<Collider>());
+                    streak.GetComponent<Renderer>().sharedMaterial = wallBloodMat;
+                }
+            }
+
+            // 5. Fallen / overturned small furniture (no colliders so NavMesh & walking stay 100% clear!)
+            var chairSrc = LoadEnvPrefab("SM_Chair_Student");
+            var binSrc = LoadEnvPrefab("SM_TrashBin");
+            if (levelNumber == 1)
+            {
+                // Hostel Corridor overturned chair & knocked-over trash bin tucked neatly along wall edges
+                if (chairSrc != null)
+                {
+                    var ch = (GameObject)PrefabUtility.InstantiatePrefab(chairSrc, horrorRoot.transform);
+                    ch.name = "Fallen_Chair_Corridor";
+                    ch.transform.position = new Vector3(-7.6f, 0.22f, -3.55f);
+                    ch.transform.rotation = Quaternion.Euler(82f, 34f, 12f);
+                    foreach (var c in ch.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                }
+                if (binSrc != null)
+                {
+                    var bn = (GameObject)PrefabUtility.InstantiatePrefab(binSrc, horrorRoot.transform);
+                    bn.name = "Fallen_TrashBin_Corridor";
+                    bn.transform.position = new Vector3(-12.4f, 0.18f, -0.42f);
+                    bn.transform.rotation = Quaternion.Euler(78f, -25f, 18f);
+                    foreach (var c in bn.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                }
+            }
+            else if (chairSrc != null)
+            {
+                // Place one realistic overturned chair tucked near a quiet hall corner in Levels 2-10
+                Vector3 spot = Vector3.Lerp(playerSpawn, exitPos, 0.42f);
+                if (NavMesh.SamplePosition(spot, out NavMeshHit hit, 2.5f, NavMesh.AllAreas))
+                {
+                    var ch = (GameObject)PrefabUtility.InstantiatePrefab(chairSrc, horrorRoot.transform);
+                    ch.name = "Fallen_Chair_HorrorProp";
+                    ch.transform.position = hit.position + Vector3.up * 0.22f;
+                    ch.transform.rotation = Quaternion.Euler(84f, levelNumber * 47f, 15f);
+                    foreach (var c in ch.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                }
             }
         }
 
