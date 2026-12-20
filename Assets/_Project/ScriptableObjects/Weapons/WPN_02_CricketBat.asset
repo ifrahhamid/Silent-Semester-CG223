@@ -16,20 +16,20 @@ MonoBehaviour:
   displayName: Cricket Bat
   weaponKind: 1
   isAutomatic: 0
-  damage: 25
+  damage: 16
   fireRate: 1.65
   range: 1.45
   spreadDegrees: 0.5
   meleeRadius: 0.3
-  knockbackForce: 4.5
+  knockbackForce: 2.6
   magazineSize: 0
   startingReserveAmmo: 0
   maxReserveAmmo: 0
   reloadDuration: 0
   noisePerShot: 0
   hearingRadius: 0
-  impulseForce: 0.14
-  visualKick: 58
+  impulseForce: 0.08
+  visualKick: 46
   unlockCost: 0
   unlockedByDefault: 1
   minUnlockLevel: 1

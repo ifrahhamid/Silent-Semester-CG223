@@ -677,7 +677,7 @@ namespace SilentSemester.Combat
                 if (enemy != null && !enemy.IsDead)
                 {
                     bool isHead = hitbox != null && hitbox.IsHead;
-                    enemy.ApplyHitImpact(w.damage * _damageMultiplier, ray.direction, w.knockbackForce * 1.4f, isHead);
+                    enemy.ApplyHitImpact(w.damage * _damageMultiplier, ray.direction, w.knockbackForce, isHead);
                     if (_audioSource != null) _audioSource.PlayOneShot(ProceduralSfx.GetBatImpact(), SaveManager.SfxVolume);
 
                     GameObject fx = bloodVfxPrefab != null ? bloodVfxPrefab : hitSparkPrefab;

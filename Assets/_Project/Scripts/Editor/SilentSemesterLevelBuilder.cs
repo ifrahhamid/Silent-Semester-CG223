@@ -1079,13 +1079,13 @@ namespace SilentSemester.EditorTools
                 else if (dirToMain == Vector2Int.left) { edgeCenter = new Vector3(x - 4f, 1.5f, z - 2f); wallPos = new Vector3(x - 4f, 0f, z); wallYaw = -90f; }
                 else                                   { edgeCenter = new Vector3(x, 1.5f, z - 2f);      wallPos = new Vector3(x, 0f, z);      wallYaw = -90f; }
 
-                // Remove any existing plain wall occupying this shared edge
+                // Remove ANY existing wall or window (Plain, Window, Damaged, Window_Insert) occupying this shared edge!
                 var toRemove = new List<GameObject>();
                 foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
                 {
-                    if (!t.name.Contains("PF_MOD_Wall_4m_Plain")) continue;
+                    if (!t.name.Contains("PF_MOD_Wall_4m_") && !t.name.Contains("PF_MOD_Window_4m_")) continue;
                     var wb = GetHierarchyBounds(t);
-                    if (Vector2.Distance(new Vector2(wb.center.x, wb.center.z), new Vector2(edgeCenter.x, edgeCenter.z)) <= 0.8f)
+                    if (Vector2.Distance(new Vector2(wb.center.x, wb.center.z), new Vector2(edgeCenter.x, edgeCenter.z)) <= 0.95f)
                         toRemove.Add(t.gameObject);
                 }
                 foreach (var w in toRemove) Object.DestroyImmediate(w);
