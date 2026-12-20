@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Silent Semester — CG223 Week 15 Final Presentation</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; background: #0b1120; color: #111827; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide {
+    width: 1280px; height: 720px; position: relative; overflow: hidden;
+    page-break-after: always; break-after: page;
+    background: #f3f6fb; padding: 38px 54px 48px;
+    display: flex; flex-direction: column;
+  }
+  .slide.dark { background: #0b1120; color: #f8fafc; justify-content: center; padding: 64px 76px; }
+  .pill {
+    display: inline-block; align-self: flex-start; padding: 6px 20px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.9px; color: #fff; text-transform: uppercase;
+    box-shadow: 0 3px 10px rgba(15,23,42,0.16); margin-bottom: 14px;
+  }
+  .p-indigo { background: #5b5ce6; }
+  .p-teal { background: #0284a8; }
+  .p-magenta { background: #d81b60; }
+  .p-green { background: #059669; }
+  .p-amber { background: #d97706; }
+  .p-red { background: #dc2626; }
+  h1.stitle { font-size: 36px; font-weight: 800; color: #0f172a; line-height: 1.15; margin-bottom: 6px; }
+  .ssub { font-size: 16px; color: #526075; font-style: italic; margin-bottom: 22px; }
+  .footer {
+    position: absolute; left: 54px; right: 54px; bottom: 18px;
+    display: flex; justify-content: space-between; font-size: 12px; color: #7c8aa0;
+  }
+  .dark .footer { color: #64748b; left: 76px; right: 76px; }
+  .card {
+    background: #ffffff; border-radius: 14px; padding: 18px 22px;
+    box-shadow: 0 4px 16px rgba(15,23,42,0.07); border: 1px solid #e2e8f0;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; flex: 1; align-items: stretch; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .callout {
+    border-radius: 10px; padding: 13px 18px; font-size: 14.5px; line-height: 1.45;
+    border-left: 5px solid #5b5ce6; background: #eef2ff; color: #1e293b;
+  }
+  .callout.red { border-left-color: #dc2626; background: #fef2f2; }
+  .callout.green { border-left-color: #059669; background: #ecfdf5; }
+  .callout.amber { border-left-color: #d97706; background: #fffbeb; }
+  .callout.teal { border-left-color: #0284a8; background: #ecfeff; }
+  .hdr-card { border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 4px 16px rgba(15,23,42,0.07); border: 1px solid #e2e8f0; display: flex; flex-direction: column; }
+  .hdr-card .hd { padding: 11px 16px; color: #fff; font-weight: 800; font-size: 15px; letter-spacing: 0.3px; }
+  .hdr-card .bd { padding: 14px 16px; font-size: 13.8px; line-height: 1.5; color: #1e293b; flex: 1; }
+  ul.clean { list-style: none; }
+  ul.clean li { position: relative; padding: 4px 0 4px 18px; font-size: 14.2px; line-height: 1.45; }
+  ul.clean li::before { content: "•"; position: absolute; left: 2px; font-weight: 900; color: #0284a8; }
+  table.nice { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 3px 12px rgba(15,23,42,0.06); font-size: 13.2px; }
+  table.nice th { background: #5b5ce6; color: #fff; text-align: left; padding: 9px 12px; font-weight: 700; }
+  table.nice td { padding: 8px 12px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+  table.nice tr:nth-child(even) td { background: #f8fafc; }
+  .code-box {
+    background: #0b1120; color: #e2e8f0; border-radius: 14px; padding: 16px 20px;
+    font-family: Consolas, 'Courier New', monospace; font-size: 12.6px; line-height: 1.46;
+    box-shadow: 0 6px 20px rgba(15,23,42,0.22); white-space: pre; overflow: hidden;
+  }
+  .code-title { color: #38bdf8; font-weight: 700; margin-bottom: 8px; display: block; font-size: 13px; }
+  .kw { color: #c084fc; } .cm { color: #34d399; } .num { color: #fbbf24; }
+  .flow-row { display: flex; align-items: center; gap: 10px; }
+  .flow-box { flex: 1; border-radius: 12px; padding: 14px 12px; color: #fff; text-align: center; box-shadow: 0 4px 12px rgba(15,23,42,0.14); }
+  .flow-box .t { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+  .flow-box .s { font-size: 12.2px; opacity: 0.94; line-height: 1.3; }
+  .arrow { font-size: 24px; font-weight: 900; color: #64748b; }
+  .shot { width: 100%; border-radius: 12px; border: 2px solid #cbd5e1; object-fit: cover; display: block; box-shadow: 0 5px 18px rgba(15,23,42,0.16); }
+  .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .bar-lbl { width: 145px; font-size: 13px; font-weight: 700; color: #1e293b; }
+  .bar-track { flex: 1; background: #e2e8f0; height: 22px; border-radius: 6px; position: relative; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 8px; color: #fff; font-size: 11.5px; font-weight: 800; }
+  .badge-num { width: 32px; height: 32px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<!-- SLIDE 1: COVER (0:00) -->
+<section class="slide dark" id="slide-1">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:50px;">
+    <div style="flex:1;">
+      <div style="color:#2dd4bf; font-size:14px; font-weight:800; letter-spacing:1.4px; margin-bottom:14px;">AIR UNIVERSITY · BSCGD-V · CG223 GAME PROGRAMMING</div>
+      <div style="color:#f472b6; font-size:15px; font-weight:700; letter-spacing:1.2px; margin-bottom:26px;">WEEK 15 · FINAL PROJECT PRESENTATION (10 MINUTES)</div>
+      <div style="font-size:66px; font-weight:900; color:#ffffff; line-height:1.05; margin-bottom:12px;">Silent Semester</div>
+      <div style="font-size:36px; font-weight:800; color:#2dd4bf; line-height:1.15; margin-bottom:24px;">Survive the Outbreak. Don't Wake the Siren.</div>
+      <div style="font-size:18px; color:#cbd5e1; font-style:italic; line-height:1.5; max-width:680px;">
+        A 3D First-Person Campus Zombie Survival FPS built in Unity 6 (URP) — inspired by <em>Walkers Attack</em>, elevated with Noise/Siren tension, room-based AI, and 10 hidden-exit campus levels.
+      </div>
+      <div style="margin-top:46px; font-size:15px; color:#94a3b8; line-height:1.7;">
+        <strong style="color:#f8fafc;">Ifrah Hamid</strong> · Roll No. <strong style="color:#f8fafc;">243374</strong> · Section <strong style="color:#f8fafc;">A</strong> (Individual)<br>
+        Instructor: <strong style="color:#e2e8f0;">Muhammad Saqib Raza</strong> · Fall 2026
+      </div>
+    </div>
+    <div style="flex:0 0 330px; text-align:center;">
+      <img src="Store_Assets/A_243374_PROJECT_Icon_512x512.png" style="width:310px; height:310px; border-radius:36px; box-shadow:0 16px 46px rgba(0,0,0,0.65); border:3px solid #dc2626;" alt="Silent Semester Icon">
+      <div style="margin-top:14px; font-size:13px; color:#94a3b8;">Windows .exe · Android .apk · WebGL HTML5</div>
+    </div>
+  </div>
+  <div class="footer"><span>AIR UNIVERSITY · DEPARTMENT OF COMPUTER GAMES DEVELOPMENT</span><span>1 / 12</span></div>
+</section>
+
+<!-- SLIDE 2: PITCH & INSPIRATION (0:00 - 0:45) -->
+<section class="slide" id="slide-2">
+  <span class="pill p-indigo">01 · Pitch &amp; Inspiration (0:00 – 0:45)</span>
+  <h1 class="stitle">From <em>Walkers Attack</em> to Silent Semester</h1>
+  <div class="ssub">Keeping the satisfying horde-clearing loop while fixing flat rooms and adding real survival horror tension.</div>
+
+  <div class="grid-2" style="margin-bottom:16px;">
+    <div class="hdr-card">
+      <div class="hd" style="background:#64748b;">Original Reference: Walkers Attack (VOODOO)</div>
+      <div class="bd">
+        <ul class="clean">
+          <li><strong>Genre:</strong> Top-down horde survivor with passive auto-fire.</li>
+          <li><strong>Strength:</strong> Fast rooms, clear coin upgrades, visible gun goals.</li>
+          <li><strong>Weakness #1:</strong> Repeating pink/grey rooms with zero landmarks.</li>
+          <li><strong>Weakness #2:</strong> Firing nonstop has zero risk or tactical decision.</li>
+          <li><strong>Weakness #3:</strong> Basic enemies that feel identical across stages.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="hdr-card">
+      <div class="hd" style="background:#5b5ce6;">My Remake: Silent Semester (3D FPS Horror)</div>
+      <div class="bd">
+        <ul class="clean">
+          <li><strong>Perspective:</strong> Immersive <strong>3D First-Person FPS</strong> with arms, reloading, crouch, flashlight &amp; headshots.</li>
+          <li><strong>Setting:</strong> Abandoned <strong>midnight university campus</strong> across 10 unique wings (Hostel → Cafeteria → Library → Labs → Auditorium).</li>
+          <li><strong>Core Twist:</strong> <strong>Noise &amp; Campus Siren (0–100)</strong> turns every shot into a risk-vs-reward decision.</li>
+          <li><strong>Audience:</strong> PC &amp; indie survival-horror fans (<em>CoD Zombies</em> feel).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout teal">
+    <strong>Core Design Goal:</strong> Make the university feel genuinely infected — zombies emerge from real dark dorms and classrooms, lighting creates dread, and every level forces players to explore for a hidden escape route.
+  </div>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project · Roll No. 243374</span><span>2 / 12</span></div>
+</section>
+
+<!-- SLIDE 3: CORE TWIST — NOISE & SIREN (0:45 - 1:30) -->
+<section class="slide" id="slide-3">
+  <span class="pill p-red">02 · Core Twist (0:45 – 1:30)</span>
+  <h1 class="stitle">The Noise Meter &amp; Campus Siren System</h1>
+  <div class="ssub">Firearms kill faster — but every shot brings the Campus Siren closer to waking six armored Runners.</div>
+
+  <div class="flow-row" style="margin-bottom:20px;">
+    <div class="flow-box" style="background:#059669;"><div class="t">0 – 39 SILENT</div><div class="s">Cricket Bat (0 noise)<br>Decay: -6/sec</div></div>
+    <div class="arrow">→</div>
+    <div class="flow-box" style="background:#0284a8;"><div class="t">40 – 69 QUIET</div><div class="s">Pistol (+2) / SMG (+3)<br>Quiet Zone: -12/sec (2×)</div></div>
+    <div class="arrow">→</div>
+    <div class="flow-box" style="background:#d97706;"><div class="t">70 – 99 LOUD</div><div class="s">Rifle (+5) / Screamer (+4/s)<br>Alarm Decoy [G] lures horde</div></div>
+    <div class="arrow">→</div>
+    <div class="flow-box" style="background:#dc2626;"><div class="t">100 SIREN!</div><div class="s">6 Armored Runners emerge<br>Red lights pulse · Resets to 50</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-weight:800; color:#0f172a; margin-bottom:10px; font-size:15px;">Weapon Noise vs Power Balance</div>
+      <table class="nice">
+        <tr><th>Slot &amp; Weapon</th><th>Unlock</th><th>Dmg</th><th>Noise</th><th>Mag / Reserve</th></tr>
+        <tr><td><strong>[1] Cricket Bat</strong></td><td>Default</td><td>16</td><td><strong>0 (Silent)</strong></td><td>Infinite Melee</td></tr>
+        <tr><td><strong>[2] Campus Pistol</strong></td><td>Default</td><td>10 (Semi)</td><td>+2 / shot</td><td>12 / 72</td></tr>
+        <tr><td><strong>[3] Micro SMG</strong></td><td>Shop (60c)</td><td>8 (Auto)</td><td>+3 / shot</td><td>28 / 140</td></tr>
+        <tr><td><strong>[4] Assault Rifle</strong></td><td>Shop (120c)</td><td>18 (Auto)</td><td>+5 / shot</td><td>30 / 150</td></tr>
+      </table>
+    </div>
+    <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+      <div>
+        <div style="font-weight:800; color:#0f172a; margin-bottom:10px; font-size:15px;">Tactical Counterplay Tools</div>
+        <ul class="clean">
+          <li><strong>Silent Cricket Bat [1]:</strong> Finish lone Walkers cleanly at 0 noise (<code>1.45m</code> reach).</li>
+          <li><strong>Teal Quiet Zones:</strong> Double noise decay (<code>-12/s</code>) to cool down between waves.</li>
+          <li><strong>Alarm-Clock Decoy [G]:</strong> Real <code>Rigidbody</code> physics throw that rings for 6s and lures zombies within 14m away from tight doors.</li>
+          <li><strong>4 Persistent Shop Upgrades [B]:</strong> Damage, Max HP, Move Speed, Fire Rate (<code>ScriptableObjects</code> saved via <code>PlayerPrefs</code>).</li>
+        </ul>
+      </div>
+      <div class="callout amber" style="margin-top:8px; font-size:13px;">
+        <strong>Fairness Rule:</strong> Siren-spawned Runners are tagged separately so they never break the level's main wave kill counter.
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project · Roll No. 243374</span><span>3 / 12</span></div>
+</section>
+
+<!-- SLIDE 4: CORE LOOP & TRAILER (1:30 - 2:00) -->
+<section class="slide" id="slide-4">
+  <span class="pill p-magenta">03 · Gameplay Trailer &amp; Core Loop (1:30 – 2:00)</span>
+  <h1 class="stitle">Core Gameplay Loop &amp; Live Trailer</h1>
+  <div class="ssub">Every level opens inside a safe room and escalates from quiet scouting to high-stakes extraction.</div>
+
+  <div class="flow-row" style="margin-bottom:18px;">
+    <div class="flow-box" style="background:#5b5ce6;"><div class="t">1. Breach [E]</div><div class="s">Open safe starting room into dark campus wing</div></div>
+    <div class="arrow">→</div>
+    <div class="flow-box" style="background:#0284a8;"><div class="t">2. Survive &amp; Aim</div><div class="s">Headshots, reloads, noise &amp; decoy tactics</div></div>
+    <div class="arrow">→</div>
+    <div class="flow-box" style="background:#d97706;"><div class="t">3. Scavenge &amp; Shop</div><div class="s">Collect coins, ammo, fuses &amp; buy upgrades</div></div>
+    <div class="arrow">→</div>
+    <div class="flow-box" style="background:#059669;"><div class="t">4. Find Hidden Exit</div><div class="s">Follow blood &amp; flicker clues to escape!</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <img src="Store_Assets/Shot_01_HostelCorridor.png" class="shot" style="height:280px;" alt="Hostel Corridor">
+      <div style="font-size:12.5px; color:#475569; text-align:center;"><strong>Real In-Engine Footage:</strong> Hostel Corridor — URP SSAO shadows, under-door leaks, crooked props &amp; muted crimson decoy exit.</div>
+    </div>
+    <div class="card" style="background:#0b1120; color:#f8fafc; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; border:2px solid #d81b60;">
+      <div style="width:74px; height:74px; border-radius:50%; background:#d81b60; display:flex; align-items:center; justify-content:center; font-size:32px; margin-bottom:16px; box-shadow:0 0 28px rgba(216,27,96,0.5);">▶</div>
+      <div style="font-size:22px; font-weight:800; margin-bottom:8px;">PLAY 30–60s GAMEPLAY TRAILER</div>
+      <div style="font-size:14px; color:#94a3b8; max-width:410px; line-height:1.55;">
+        Captured directly from <code>SilentSemester.exe</code> — featuring Hostel breach, Bat/Pistol combat, Siren Runner surge, Green-Head Toxic Burst, Upgrade Shop, and Boss Proctor showdown.
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project · Roll No. 243374</span><span>4 / 12</span></div>
+</section>
+
+<!-- SLIDE 5: 10 UNIQUE LEVELS & HIDDEN EXITS -->
+<section class="slide" id="slide-5">
+  <span class="pill p-teal">04 · 10 Unique Levels &amp; Exploration</span>
+  <h1 class="stitle">10 Distinct Campus Wings — Every Exit Hidden</h1>
+  <div class="ssub">Six distinct CoD-style lighting palettes, realistic horror details, and zero exits visible from spawn.</div>
+
+  <div class="grid-2" style="grid-template-columns: 1.35fr 1fr; gap:20px;">
+    <table class="nice" style="font-size:12px;">
+      <tr><th>#</th><th>Campus Wing</th><th>Objective</th><th>Hidden Exit Discovery</th></tr>
+      <tr><td><strong>01</strong></td><td>Hostel Corridor</td><td>5 Walkers</td><td>Locked end decoy → <strong>Dorm 105 SW</strong></td></tr>
+      <tr><td><strong>02</strong></td><td>Hostel Lockdown</td><td>8 Zombies</td><td>Past fire door → <strong>South Cross-Wing</strong></td></tr>
+      <tr><td><strong>03</strong></td><td>University Cafeteria</td><td>10 Zombies</td><td>Kitchen trail → <strong>SW Loading Alcove</strong></td></tr>
+      <tr><td><strong>04</strong></td><td>Cafeteria Rush</td><td>12 Zombies</td><td>Warehouse → <strong>NW Loading Annex</strong></td></tr>
+      <tr><td><strong>05</strong></td><td>Silent Library</td><td>13 (+Screamer)</td><td>Bookshelf aisles → <strong>SW Archive Vault</strong></td></tr>
+      <tr><td><strong>06</strong></td><td>Library Archive</td><td>15 Zombies</td><td>Private Vault → <strong>NW Manuscripts Annex</strong></td></tr>
+      <tr><td><strong>07</strong></td><td>Computer Lab</td><td><strong>3 Fuses</strong> + 14</td><td>Network Wing → <strong>SW Server Storage</strong></td></tr>
+      <tr><td><strong>08</strong></td><td>Server Wing</td><td><strong>3 Fuses</strong> + 16</td><td>Twin Vaults → <strong>SW Cold Backup</strong></td></tr>
+      <tr><td><strong>09</strong></td><td>Auditorium Hall</td><td>18 Zombies</td><td>Backstage → <strong>NW Prop Stairwell</strong></td></tr>
+      <tr><td><strong>10</strong></td><td>Proctor Arena</td><td><strong>Boss (450 HP)</strong></td><td>Stage wing → <strong>SW Backstage Escape</strong></td></tr>
+    </table>
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <img src="Store_Assets/Shot_03_SilentLibrary.png" class="shot" style="height:195px;" alt="Silent Library">
+      <img src="Store_Assets/Shot_02_ComputerLab_Fuses.png" class="shot" style="height:195px;" alt="Computer Lab">
+      <div class="callout green" style="font-size:12.5px; padding:9px 12px;">
+        <strong>Horror Storytelling:</strong> Blood trails, flickering cue lights, under-door light leaks, ajar dorm doors, dust motes &amp; 3D distant door bangs.
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project · Roll No. 243374</span><span>5 / 12</span></div>
+</section>
+
+<!-- SLIDE 6: SPECIAL INFECTED & BOSS PROCTOR -->
+<section class="slide" id="slide-6">
+  <span class="pill p-amber">05 · Enemy AI &amp; Boss Roster</span>
+  <h1 class="stitle">4 Distinct Infected Archetypes + 3-Phase Boss</h1>
+  <div class="ssub">Body bullet resistance vs headshot armor-bypass rewards skillful FPS aiming under pressure.</div>
+
+  <div class="grid-4" style="margin-bottom:16px;">
+    <div class="hdr-card">
+      <div class="hd" style="background:#475569;">1. Walker</div>
+      <div class="bd">
+        <strong>25 HP · 12 Dmg · 1.75 m/s</strong><br><br>
+        • Roams corridors &amp; rooms<br>
+        • Flanks around furniture<br>
+        • <code>2.0×</code> headshot bonus<br>
+        • Reward: <strong>3 Coins</strong>
+      </div>
+    </div>
+    <div class="hdr-card">
+      <div class="hd" style="background:#dc2626;">2. Runner (Red Shorts)</div>
+      <div class="bd">
+        <strong>55 HP · 22 Dmg · 3.55 m/s</strong><br><br>
+        • <strong>30% body bullet armor</strong><br>
+        • <code>2.6×</code> headshot bypass!<br>
+        • 65% KB res + forward lunge<br>
+        • Reward: <strong>8 Coins</strong>
+      </div>
+    </div>
+    <div class="hdr-card">
+      <div class="hd" style="background:#059669;">3. Screamer (Green Head)</div>
+      <div class="bd">
+        <strong>75 HP · 45% Body Armor</strong><br><br>
+        • Stalks + emits <strong>+4 noise/s</strong><br>
+        • <code>1.1s</code> pulsing glow telegraph<br>
+        • <strong>Toxic Spore Burst</strong> (24 AoE)<br>
+        • <code>2.4×</code> HS · <strong>12 Coins</strong>
+      </div>
+    </div>
+    <div class="hdr-card">
+      <div class="hd" style="background:#7c3aed;">4. The Proctor (Boss)</div>
+      <div class="bd">
+        <strong>450 HP · 3 Phases (Lvl 10)</strong><br><br>
+        • Speed scales with Noise!<br>
+        • <strong>Ph II:</strong> Charge + Wall Stun<br>
+        • <strong>Ph III:</strong> Ground Slam AoE<br>
+        • Live Boss HUD Bar
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="grid-template-columns: 1.2fr 1fr; align-items:center;">
+    <div class="callout" style="font-size:13.8px;">
+      <strong>Play Mode Verified Combat Math (10 Raw Pistol Shot):</strong><br>
+      • Red-Shorts Runner: <code>7.0</code> body dmg (30% armor) vs <code>26.0</code> headshot (bypasses armor!)<br>
+      • Green-Head Screamer: <code>5.5</code> body dmg (45% armor) vs <code>24.0</code> headshot + readable dodgeable Spore Nova!
+    </div>
+    <img src="Store_Assets/Shot_04_ProctorBoss_Auditorium.png" class="shot" style="height:155px;" alt="Auditorium Boss">
+  </div>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project · Roll No. 243374</span><span>6 / 12</span></div>
+</section>
+
+<!-- SLIDE 7: LIVE BUILD DEMO (2:00 - 6:00) -->
+<section class="slide" id="slide-7">
+  <span class="pill p-green">06 · Live Build Demo (2:00 – 6:00)</span>
+  <h1 class="stitle">Live Demonstration — <code>SilentSemester.exe</code></h1>
+  <div class="ssub">Running the standalone compiled Windows build outside the Unity Editor.</div>
+
+  <div class="grid-2" style="margin-bottom:18px;">
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+        <span class="badge-num" style="background:#5b5ce6;">1</span>
+        <div><strong style="font-size:16px;">Main Menu, Settings &amp; Online Feature</strong><br><span style="font-size:13px; color:#64748b;">Signpost UI · 4-Tab Settings · Credits · Offline/Online Leaderboard</span></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+        <span class="badge-num" style="background:#0284a8;">2</span>
+        <div><strong style="font-size:16px;">Level 1 Breach &amp; FPS Combat</strong><br><span style="font-size:13px; color:#64748b;">Dorm 101 [E] Door · Cricket Bat [1] · Semi-Auto Pistol [2] · Reload [R] · Headshots</span></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+        <span class="badge-num" style="background:#d97706;">3</span>
+        <div><strong style="font-size:16px;">Noise Twist, Decoy &amp; Upgrade Shop</strong><br><span style="font-size:13px; color:#64748b;">Quiet Zone 2× Decay · Alarm-Clock [G] · Shop [B] Upgrades · PlayerPrefs Save</span></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span class="badge-num" style="background:#059669;">4</span>
+        <div><strong style="font-size:16px;">Hidden Exit Discovery &amp; Special Infected</strong><br><span style="font-size:13px; color:#64748b;">Locked Decoy Door → Blood Trail → Dorm 105 SW Exit (plus Boss/Lab showcase)</span></div>
+      </div>
+    </div>
+    <div class="card" style="background:#0b1120; color:#f8fafc; display:flex; flex-direction:column; justify-content:center; padding:26px;">
+      <div style="color:#2dd4bf; font-size:13px; font-weight:800; letter-spacing:1px; margin-bottom:10px;">QUICK DEMO CONTROLS</div>
+      <div style="font-family:Consolas, monospace; font-size:14.5px; line-height:1.95; color:#e2e8f0;">
+        <strong style="color:#fbbf24;">WASD / Shift / C</strong> — Move / Sprint / Crouch<br>
+        <strong style="color:#fbbf24;">LMB / R / 1-4</strong>    — Attack / Reload / Switch<br>
+        <strong style="color:#fbbf24;">E / B</strong>            — Open Door or Shop<br>
+        <strong style="color:#fbbf24;">F / G</strong>            — Flashlight / Alarm Decoy<br>
+        <strong style="color:#fbbf24;">ESC / TAB</strong>        — Pause &amp; Settings / Help
+      </div>
+      <div style="margin-top:18px; padding:10px 14px; background:#1e293b; border-radius:8px; font-size:12.5px; color:#94a3b8;">
+        Build verified on clean save: <strong>Level 1 unlocked, Levels 2–10 locked</strong>, 0 crashes.
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project · Roll No. 243374</span><span>7 / 12</span></div>
+</section>
+
+<!-- SLIDE 8: ARCHITECTURE & ALL 8 COURSE TOPICS (6:00 - 6:45) -->
+<section class="slide" id="slide-8">
+  <span class="pill p-indigo">07 · Architecture &amp; Course Topics (6:00 – 6:45)</span>
+  <h1 class="stitle">Event-Driven Architecture &amp; 100% CG223 Coverage</h1>
+  <div class="ssub">Every required course topic integrated naturally into gameplay — zero bolted-on dummy systems.</div>
+
+  <table class="nice" style="margin-bottom:16px; font-size:13px;">
+    <tr><th style="width:23%;">CG223 Course Topic</th><th style="width:32%;">Core Scripts / Assets</th><th>How It Powers Silent Semester</th></tr>
+    <tr><td><strong>Physics (Wk 8)</strong></td><td><code>AlarmClockDecoy</code>, <code>PickupItem</code>, <code>ZombieHitbox</code></td><td><code>Rigidbody</code> ballistic decoy throw + trigger pickups &amp; head-bone hitboxes.</td></tr>
+    <tr><td><strong>Controllers &amp; Cam (Wk 9)</strong></td><td><code>FirstPersonController</code>, Cinemachine 3</td><td>Stamina sprint, crouch clearance check, footsteps + Cinemachine Impulse shake.</td></tr>
+    <tr><td><strong>UI &amp; PlayerPrefs (Wk 10)</strong></td><td><code>PrototypeHUD</code>, <code>MainMenu</code>, <code>SaveManager</code></td><td>Full menu/HUD/shop/settings/credits flow + safe <code>PlayerPrefs</code> persistence.</td></tr>
+    <tr><td><strong>AI &amp; NavMesh (Wk 11–12)</strong></td><td><code>EnemyStateMachine</code>, <code>ZombieRoomSpawner</code></td><td>11-state FSM + doorway <code>NavMeshLink</code>s + room-based emergence &amp; flanking.</td></tr>
+    <tr><td><strong>Animation (Wk 13)</strong></td><td><code>SK_FP_Arms</code>, <code>AC_FP_Weapons</code>, Zombie ACs</td><td>6-state FPS weapon overrides + 5-state Humanoid animators on all 4 zombies.</td></tr>
+    <tr><td><strong>ScriptableObjects (Wk 14)</strong></td><td><code>WeaponData</code>, <code>EnemyData</code>, <code>UpgradeData</code>, <code>LevelData</code></td><td><strong>22 data assets</strong> driving all weapons, enemies, shop upgrades &amp; 10 levels.</td></tr>
+    <tr><td><strong>Optimization (Wk 15)</strong></td><td><code>PoolManager</code>, URP Static Batching</td><td>Generic <code>IPoolable</code> pool + Profiler pass (<strong>-67% Draw Calls</strong>, <strong>0 B GC</strong>).</td></tr>
+    <tr><td><strong>Online API (Wk 9)</strong></td><td><code>OnlineLeaderboardService</code></td><td><code>UnityWebRequest</code> REST/Firebase JSON leaderboard + graceful offline fallback.</td></tr>
+  </table>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project · Roll No. 243374</span><span>8 / 12</span></div>
+</section>
+
+<!-- SLIDE 9: TECHNICAL DEEP DIVE (6:45 - 7:20) -->
+<section class="slide" id="slide-9">
+  <span class="pill p-teal">08 · Technical Deep Dive (6:45 – 7:20)</span>
+  <h1 class="stitle">Hardest System: Room-Based Spawning &amp; 11-State FSM</h1>
+  <div class="ssub">Zero-GC state machine + LOS/occupancy-checked room emergence + headshot armor bypass.</div>
+
+  <div class="grid-2">
+    <div class="code-box"><span class="code-title">EnemyController.cs — Armor &amp; Headshot Bypass</span><span class="kw">public void</span> ApplyHitImpact(<span class="kw">float</span> rawDmg, Vector3 dir,
+    <span class="kw">float</span> kb, <span class="kw">bool</span> isHeadshot)
+{
+    <span class="cm">// Headshots bypass body armor &amp; multiply damage!</span>
+    <span class="kw">float</span> finalDmg = isHeadshot
+        ? rawDmg * data.headshotMultiplier
+        : rawDmg * (<span class="num">1f</span> - data.bodyDamageResistance);
+
+    health.TakeDamage(finalDmg);
+
+    <span class="cm">// High-poise special infected resist knockback</span>
+    <span class="kw">float</span> push = kb * (<span class="num">1f</span> - data.knockbackResistance);
+    <span class="kw">if</span> (push &gt; <span class="num">0.05f</span> &amp;&amp; agent.isOnNavMesh)
+        agent.Move(dir.normalized * push * <span class="num">0.12f</span>);
+}</div>
+
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <div class="card">
+        <div style="font-weight:800; color:#0f172a; margin-bottom:8px; font-size:15px;">How <code>ZombieRoomSpawner</code> Works</div>
+        <ul class="clean">
+          <li>Each level places <strong>4 <code>RoomSpawnPoint</code>s</strong> inside real dorms/classrooms.</li>
+          <li>Checks: <strong>not occupied by player</strong>, <strong>outside camera LOS</strong>, <strong>valid NavMesh</strong>, and <strong>cooldown</strong> (no repeating same room).</li>
+          <li>Spawns pooled zombie inside room → enters <code>EnemyEmergeState</code> → opens swinging door → patrols or hunts with <strong>ring-flanking offsets</strong> (prevents doorway jamming!).</li>
+          <li><strong>Max 8 active cap</strong> keeps combat tense, smooth, and fair.</li>
+        </ul>
+      </div>
+      <div class="callout teal" style="font-size:13.5px;">
+        <strong>11 Pre-Allocated FSM States (0 GC):</strong> <code>Idle</code> · <code>Emerge</code> · <code>Patrol</code> · <code>Investigate</code> · <code>Chase</code> · <code>Attack</code> · <code>Scream</code> · <code>ScreamerToxicBurst</code> · <code>BossCharge</code> · <code>BossSlam</code> · <code>Dead</code>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project · Roll No. 243374</span><span>9 / 12</span></div>
+</section>
+
+<!-- SLIDE 10: PROFILER OPTIMIZATION (7:20 - 8:00) -->
+<section class="slide" id="slide-10">
+  <span class="pill p-red">09 · Profiler Optimization (7:20 – 8:00)</span>
+  <h1 class="stitle">Unity Profiler Pass: Before vs After (Level 10 Boss)</h1>
+  <div class="ssub">Fixed URP shadow-atlas overflow, enabled static batching, and eliminated per-frame FindObjectsByType GC.</div>
+
+  <div class="grid-2" style="gap:24px;">
+    <div class="card">
+      <div style="font-weight:800; color:#0f172a; margin-bottom:14px; font-size:15px;">Measured GPU &amp; CPU Reductions (1920×1080 URP)</div>
+      <div class="bar-row"><div class="bar-lbl">Draw Calls</div><div class="bar-track"><div class="bar-fill" style="width:100%; background:#dc2626;">Before: 2,669</div></div></div>
+      <div class="bar-row"><div class="bar-lbl" style="color:#059669;">After (-67%)</div><div class="bar-track"><div class="bar-fill" style="width:33%; background:#059669;">881</div></div></div>
+
+      <div class="bar-row" style="margin-top:14px;"><div class="bar-lbl">SetPass Calls</div><div class="bar-track"><div class="bar-fill" style="width:100%; background:#d97706;">Before: 109</div></div></div>
+      <div class="bar-row"><div class="bar-lbl" style="color:#059669;">After (-55%)</div><div class="bar-track"><div class="bar-fill" style="width:45%; background:#059669;">49</div></div></div>
+
+      <div class="bar-row" style="margin-top:14px;"><div class="bar-lbl">Frame Time</div><div class="bar-track"><div class="bar-fill" style="width:100%; background:#5b5ce6;">Before: 3.01 ms</div></div></div>
+      <div class="bar-row"><div class="bar-lbl" style="color:#059669;">After (-37.9%)</div><div class="bar-track"><div class="bar-fill" style="width:62%; background:#059669;">1.87 ms</div></div></div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <div class="hdr-card">
+        <div class="hd" style="background:#0f172a;">3 Profiler-Guided Fixes Applied</div>
+        <div class="bd">
+          <ul class="clean">
+            <li><strong>Shadow Atlas Cap:</strong> Cut 64 overflowing shadow maps down to <strong>≤4 shadow lights</strong> (Moon + Flashlight + 2 overhead spots) → <strong>0 URP warnings</strong>!</li>
+            <li><strong>Static Batching:</strong> Marked all non-animated walls, floors, ceilings &amp; exterior vistas <code>BatchingStatic</code> → Triangles dropped <strong>1.93M → 591K (-69.4%)</strong>.</li>
+            <li><strong>Zero-GC Enemy Registry:</strong> Replaced per-frame <code>FindObjectsByType</code> with static <code>EnemyController.ActiveEnemies</code> + <code>PoolManager</code> recycling.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout green" style="font-size:13.5px;">
+        <strong>Result:</strong> Butter-smooth <strong>60+ FPS</strong> even during 6-Runner Siren waves with URP SSAO, ACES post-processing &amp; dust particles enabled.
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project · Roll No. 243374</span><span>10 / 12</span></div>
+</section>
+
+<!-- SLIDE 11: RELEASE PACKAGE, BUILDS & AI DISCLOSURE (8:00 - 8:30) -->
+<section class="slide" id="slide-11">
+  <span class="pill p-green">10 · Shipped Builds, Store Page &amp; Ethics (8:00 – 8:30)</span>
+  <h1 class="stitle">Complete Release Package &amp; Transparent AI Log</h1>
+  <div class="ssub">Cross-platform builds, store page mock, 31 GitHub commits, and honest AI disclosure.</div>
+
+  <div class="grid-3" style="margin-bottom:18px;">
+    <div class="hdr-card">
+      <div class="hd" style="background:#0284a8;">3 Working Builds</div>
+      <div class="bd">
+        • <strong>Windows x64:</strong> <code>SilentSemester.exe</code> (153 MB ZIP)<br>
+        • <strong>Android APK:</strong> <code>ARM64 IL2CPP</code> (126 MB)<br>
+        • <strong>WebGL HTML5:</strong> Ready for itch.io (119 MB ZIP)
+      </div>
+    </div>
+    <div class="hdr-card">
+      <div class="hd" style="background:#5b5ce6;">GitHub &amp; Docs</div>
+      <div class="bd">
+        • <strong>31 commits</strong> on <code>main</code> + Unity <code>.gitignore</code><br>
+        • Final <strong>GDD</strong> &amp; <strong>Technical Report</strong> (<code>.docx</code>)<br>
+        • <strong>Google Play Store Mock</strong> (Icon + 4 1080p shots)
+      </div>
+    </div>
+    <div class="hdr-card">
+      <div class="hd" style="background:#059669;">Honest AI-Use Log</div>
+      <div class="bd">
+        • Tools declared: Antigravity MCP + Claude/Blender scripts<br>
+        • Full 5-column log in <code>AI_USE_LOG.md</code> &amp; Tech Report<br>
+        • Every script reviewed for full viva defense
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="display:flex; align-items:center; gap:22px; padding:14px 20px;">
+    <img src="A_243374_PROJECT_StorePage.png" style="height:190px; border-radius:8px; border:1px solid #cbd5e1;" alt="Store Page Mock">
+    <div>
+      <div style="font-size:17px; font-weight:800; color:#0f172a; margin-bottom:6px;">Store Page Mock &amp; Playtesting Summary</div>
+      <ul class="clean">
+        <li><strong>Playtest Round 1 Fixes:</strong> Safe <code>[E]</code> starting rooms on all 10 levels, max-8 active cap, Bat reach tightened to <code>1.45m</code>, Pistol made default &amp; SMG/Rifle shop-only.</li>
+        <li><strong>Playtest Round 2 Fixes:</strong> Hidden all 10 exits, fixed Level 3 window blocking exit doorway &amp; Dorm 105 floating props, upgraded URP SSAO &amp; Black Ops lighting.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project · Roll No. 243374</span><span>11 / 12</span></div>
+</section>
+
+<!-- SLIDE 12: THANK YOU & Q&A (8:30 - 10:00) -->
+<section class="slide dark" id="slide-12">
+  <div style="color:#2dd4bf; font-size:14px; font-weight:800; letter-spacing:1.4px; margin-bottom:18px;">CG223 GAME PROGRAMMING · WEEK 15 FINAL DEMO</div>
+  <div style="font-size:70px; font-weight:900; color:#ffffff; margin-bottom:14px;">Thank You!</div>
+  <div style="font-size:28px; color:#cbd5e1; margin-bottom:32px;">Questions &amp; Live Code Viva</div>
+  <div style="font-size:20px; font-weight:700; color:#2dd4bf; margin-bottom:44px;">
+    Ready to walk through any C# script, Prefab, FSM state, or Profiler metric.
+  </div>
+  <div style="background:#131c31; border:1px solid #263554; border-radius:12px; padding:18px 24px; max-width:740px; font-size:15px; color:#e2e8f0; line-height:1.7;">
+    <strong>GitHub Repository:</strong> <span style="color:#38bdf8;">https://github.com/ifrahhamid/Silent-Semester-CG223</span> (31 Commits)<br>
+    <strong>Student:</strong> Ifrah Hamid · Roll No. 243374 · Section A · BSCGD-V<br>
+    <strong>Instructor:</strong> Muhammad Saqib Raza · Air University, Islamabad
+  </div>
+  <div class="footer"><span>SILENT SEMESTER · CG223 Final Project</span><span>12 / 12</span></div>
+</section>
+
+<script>
+  const p = new URLSearchParams(window.location.search).get('slide');
+  if (p) {
+    document.querySelectorAll('.slide').forEach(s => { if (s.id !== 'slide-' + p) s.style.display = 'none'; });
+  }
+</script>
+</body>
+</html>
