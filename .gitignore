@@ -51,11 +51,14 @@ ExportedObj/
 # Unity3D generated file on crash reports
 sysinfo.txt
 
-# Builds
+# Builds & Unity Android/WebGL build artifacts (keep >100MB binaries out of GitHub!)
+.utmp/
 *.apk
 *.aab
 *.unitypackage
 *.app
+Deliverables_A_243374_SilentSemester/*.zip
+Deliverables_A_243374_SilentSemester/A_243374_PROJECT_SilentSemester_WebGL/
 
 # Crashlytics generated file
 crashlytics-build.properties
